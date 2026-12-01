@@ -430,7 +430,6 @@
       img.src = m.src;
     } else if (m.kind === 'video') {
       var v = document.createElement('video');
-      if (/^https?:$/.test(location.protocol)) v.crossOrigin = 'anonymous';
       v.muted = true; v.preload = 'auto'; v.playsInline = true;
       v.onloadedmetadata = function () {
         if (!def.duration) m.duration = self.fr(v.duration);
@@ -450,7 +449,6 @@
       v.src = m.src;
     } else if (m.kind === 'audio') {
       var a = document.createElement('audio');
-      if (/^https?:$/.test(location.protocol)) a.crossOrigin = 'anonymous';
       a.preload = 'metadata';
       a.onloadedmetadata = function () { if (!def.duration) m.duration = self.fr(a.duration); redraw(); };
       a.onerror = function () { m.offline = true; redraw(); };
@@ -1238,13 +1236,7 @@
         var c = L.clip, m = self.mediaById(c.mediaId);
         if (!m || m.offline) return;
         var a = self.audioCache.get(c.id);
-        if (!a) {
-          a = new Audio();
-          if (/^https?:$/.test(location.protocol)) a.crossOrigin = 'anonymous';
-          a.preload = 'auto';
-          a.src = m.src;
-          self.audioCache.set(c.id, a);
-        }
+        if (!a) { a = new Audio(m.src); a.preload = 'auto'; self.audioCache.set(c.id, a); }
         used.add(c.id);
         var g = L.fx.opacity == null ? 1 : L.fx.opacity;
         a.volume = clamp(c.volume * g * (self.masterMute ? 0 : 1), 0, 1);

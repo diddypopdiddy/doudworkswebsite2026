@@ -1,5 +1,6 @@
 (function () {
   const T = window.Textbook, D = T.draw;
+  const reel = T.mediaRecord('p7-coverage');
   T.topic({
   "slug": "record-coverage-and-takes",
   "minutes": 12,
@@ -45,7 +46,7 @@
       "blocks": [
         {
           "type": "text",
-          "html": "<p>S04 is the wide master of the complete library action. Each repeat gets another [[take number]]. Record a [[safety take]] after a usable attempt if time allows.</p><p>S05 and S06 change the framing. They add [[coverage]] of the same movement. [[B-roll]] can show a relevant detail, such as the clock the Reader looks toward.</p>"
+          "html": "<p>S04 is the wide master of the complete classroom action. Each repeat gets another [[take number]]. Record a [[safety take]] after a usable attempt if time allows.</p><p>S05 and S06 change the framing. They add [[coverage]] of the same movement. [[B-roll]] can show a relevant detail, such as the clock the Reader looks toward.</p>"
         },
         {
           "type": "figure",
@@ -57,7 +58,7 @@
     },
     {
       "title": "Watch the full coverage reel",
-      "intro": "See the same library action recorded at three sizes.",
+      "intro": "See the same action recorded at three shot sizes.",
       "blocks": [
         {
           "type": "text",
@@ -66,31 +67,31 @@
         {
           "type": "video-segments",
           "media": "p7-coverage",
-          "caption": "C2 stand-in. These three coverage views come from the generated Part 6 library footage. Film each setup separately on the actual shoot.",
+          "caption": "The wide master, medium and book detail are separate takes from the shoot. Watch how the timing changes.",
           "segments": [
             {
               "label": "S04 master",
               "from": 0,
-              "to": 15.5
+              "to": reel.events.medium
             },
             {
               "label": "S05 medium",
-              "from": 15.5,
-              "to": 26.75
+              "from": reel.events.medium,
+              "to": reel.events.detail
             },
             {
               "label": "S06 detail",
-              "from": 26.75,
-              "to": 32.25
+              "from": reel.events.detail,
+              "to": reel.duration
             }
           ],
           "pauses": [
             {
-              "at": 7.8,
+              "at": 8.45,
               "prompt": "What movement must the medium take repeat to match this sit?"
             },
             {
-              "at": 28.5,
+              "at": reel.events.detail + 3.5,
               "prompt": "Where in this close shot could you match the opening of the book?"
             }
           ]

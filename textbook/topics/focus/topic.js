@@ -32,7 +32,13 @@
         intro: 'Slide the focus from the mug to the person to the shelves.',
         blocks: [
           { type: 'text', html: '<p>[[Focus]] decides which part of the picture is sharp. Eyes go to the sharpest thing first, so focus is a way of pointing: “look here.” For people, focus on the eyes.</p>' },
-          { type: 'lens-sim', controls: ['focus'], start: { focus: 2, fstop: 1.8 } }
+          { type: 'lens-sim', controls: ['focus'], start: { focus: 2, fstop: 1.8 } },
+          { type: 'text', html: '<p>Now be the camera operator. The director tells you where viewers should look. Pick the shot that sends their eyes there.</p>' },
+          { type: 'picture-choice', closing: 'Focus points viewers’ eyes.', rounds: [
+            { prompt: 'Viewers should watch the person’s face as they listen.', options: [ scene(MUG, 'Mug sharp.', 'A', 'The mug is sharp, so eyes go there.'), scene(PERSON, 'Person sharp.', 'B'), scene(SHELF, 'Shelves sharp.', 'C', 'The shelves are sharp, not the person.') ], answer: 1, explain: 'The person is sharp, so viewers look at them.' },
+            { prompt: 'The mug holds a clue. Make sure nobody misses it.', options: [ scene(PERSON, 'Person sharp.', 'A', 'The mug is blurry here.'), scene(SHELF, 'Shelves sharp.', 'B', 'The mug is blurry here.'), scene(MUG, 'Mug sharp.', 'C') ], answer: 2, explain: 'A sharp mug in front pulls every eye.' },
+            { prompt: 'In this interview, autofocus grabbed the background. Which shot is that?', options: [ scene(SHELF, 'Shelves sharp, person blurry.', 'A'), scene(PERSON, 'Person sharp.', 'B', 'The person is sharp. That is the right focus.'), scene(MUG, 'Mug sharp.', 'C', 'The mug is in the foreground, in front of the person.') ], answer: 0, explain: 'The background is sharp and the person is soft. Lock focus on the eyes.' }
+          ] }
         ]
       },
       {
@@ -50,17 +56,6 @@
         blocks: [
           { type: 'text', html: '<p>A [[rack focus]] shifts the sharp area from one thing to another while the camera rolls. It can reveal something in the background, or move attention from an object to a person’s reaction, all without a cut.</p>' },
           { type: 'video-segments', media: 'p3-rack-focus', label: 'Rack focus', caption: 'The focus moves from the mug to the person.' }
-        ]
-      },
-      {
-        title: 'Practice: point with focus',
-        intro: 'The director tells you where viewers should look. Pick the shot.',
-        blocks: [
-          { type: 'picture-choice', closing: 'Focus points viewers’ eyes.', rounds: [
-            { prompt: 'Viewers should watch the person’s face as they listen.', options: [ scene(MUG, 'Mug sharp.', 'A', 'The mug is sharp, so eyes go there.'), scene(PERSON, 'Person sharp.', 'B'), scene(SHELF, 'Shelves sharp.', 'C', 'The shelves are sharp, not the person.') ], answer: 1, explain: 'The person is sharp, so viewers look at them.' },
-            { prompt: 'The mug holds a clue. Make sure nobody misses it.', options: [ scene(PERSON, 'Person sharp.', 'A', 'The mug is blurry here.'), scene(SHELF, 'Shelves sharp.', 'B', 'The mug is blurry here.'), scene(MUG, 'Mug sharp.', 'C') ], answer: 2, explain: 'A sharp mug in front pulls every eye.' },
-            { prompt: 'In this interview, autofocus grabbed the background. Which shot is that?', options: [ scene(SHELF, 'Shelves sharp, person blurry.', 'A'), scene(PERSON, 'Person sharp.', 'B', 'The person is sharp. That is the right focus.'), scene(MUG, 'Mug sharp.', 'C', 'The mug is in the foreground, in front of the person.') ], answer: 0, explain: 'The background is sharp and the person is soft. Lock focus on the eyes.' }
-          ] }
         ]
       },
       {
@@ -83,14 +78,6 @@
               check: s => s.takes.some(t => t.covers('crossing', 'crossing', .8) && t.sharpOn('reader') && t.settings.focusLocked && t.played) }
           ] } }, doneText: 'The take shows where you put the viewer’s attention.'
         }]
-      },
-      {
-        id: 'studio-practice', title: 'Try it in the studio',
-        intro: 'Lose focus on purpose, then find it again.',
-        blocks: [
-          { type: 'text', html: '<p>Zoom in, turn the focus slider and watch the Sharp and Soft readout on the monitor.</p>' },
-          { type: 'studio-room', lesson: 'focus' }
-        ]
       }
     ],
     check: [

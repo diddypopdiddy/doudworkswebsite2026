@@ -16,19 +16,49 @@ Textbook.postTopic({
       "Why intercut a stopwatch with shoes pounding a track?",
       "To suggest pressure to finish",
       "To prove the clock and shoes touch",
-      "The viewer links time with effort."
+      "The viewer links time with effort.",
+      [
+        [
+          "To show what brand of shoes they wear",
+          "The cut links time and effort."
+        ],
+        [
+          "To make the scene longer",
+          "Montage usually compresses time."
+        ]
+      ]
     ],
     [
       "Which pair suggests a team's progress over weeks?",
       "An empty practice sheet, then a sheet full of scores",
       "Two copies of the same blank sheet",
-      "The changed record stands for learning across time."
+      "The changed record stands for learning across time.",
+      [
+        [
+          "A wide shot of the school",
+          "A school building does not show change over time."
+        ],
+        [
+          "The same practice shot repeated three times",
+          "Nothing changes between the shots."
+        ]
+      ]
     ],
     [
       "What could you claim about the stairs illustration?",
       "It models how shots can work together",
       "It reproduces original film frames",
-      "An original teaching storyboard can demonstrate a relationship without showing historical footage."
+      "An original teaching storyboard can demonstrate a relationship without showing historical footage.",
+      [
+        [
+          "It is a frame from Battleship Potemkin",
+          "It is an original illustration, not historical footage."
+        ],
+        [
+          "It proves Eisenstein invented editing",
+          "The illustration models a technique; it proves nothing about history."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -69,5 +99,13 @@ Textbook.postTopic({
       "Image that changes its meaning"
     ],
     "think": "What idea appears only when the viewer connects both images?"
-  }
+  },
+  "teachTitle": "Ideas built from shots",
+  "teachIntro": "Two images together can say what neither says alone.",
+  "teach": [
+    "After the Russian Revolution, Soviet filmmakers such as Sergei Eisenstein argued that editing could create ideas, not just show events. Cut marching boots next to a scattering crowd and the audience feels force and fear, even without a single line of dialogue. This kind of editing is called [[montage|montage]].",
+    "Montage depends on [[juxtaposition|juxtaposition]]: the viewer connects each image to the next. A [[motif|motif]], such as a stopwatch that keeps returning, can repeat through the sequence and tie the images together.",
+    "Today you see montage in training sequences, “weeks later” moments and music videos. A few shots, such as a blank score sheet, sweaty shoes and a full score sheet, can show weeks of progress in ten seconds."
+  ],
+  "practiceTitle": "Build the idea"
 });

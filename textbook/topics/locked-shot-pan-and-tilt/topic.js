@@ -1,6 +1,7 @@
 /* 3.15 Locked shot, pan and tilt. The viewfinder in pan-and-tilt mode (no zoom) over the library photo. */
 (function () {
   const T = Textbook, D = T.draw;
+  const { door, sitEnd } = T.mediaRecord('room-wide').events;
   let last = null;
   // Name the move from the last frame change.
   const move = m => {
@@ -48,7 +49,7 @@
         intro: 'Most good shots don’t move at all.',
         blocks: [
           { type: 'text', html: '<p>In a [[locked-off shot]] the camera doesn’t move. It sits on a [[tripod]] and lets the action happen in the frame. Locked-off shots feel calm and let viewers look around. They also cut together easily.</p>' },
-          { type: 'video-segments', media: 'room-wide', label: 'Locked off', segments: [ { label: 'Enter and sit', from: 1.5, to: 9.5 } ], caption: 'The camera never moves. The person moves through the frame.' },
+          { type: 'video-segments', media: 'room-wide', label: 'Locked off', segments: [ { label: 'Enter and sit', from: door - 0.5, to: sitEnd + 0.5 } ], caption: 'The camera stays still as the Reader enters and sits.' },
           { type: 'callout', kind: 'onset', html: 'Locked off means locked: tighten every knob on the [[tripod head]] so a bump doesn’t shift the frame halfway through a take.' }
         ]
       },

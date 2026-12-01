@@ -16,19 +16,49 @@ Textbook.postTopic({
       "What changes the words without replacing the footage?",
       "Edit the title clip’s text field",
       "Trim the underlying picture",
-      "The graphic and picture are separate elements."
+      "The graphic and picture are separate elements.",
+      [
+        [
+          "Re-record the interview",
+          "The title is a separate layer."
+        ],
+        [
+          "Delete the video track",
+          "The footage is fine."
+        ]
+      ]
     ],
     [
       "The words are correct, but the lettering style is wrong. What should change?",
       "The font",
       "The title’s start time",
-      "Typeface controls the form of each letter."
+      "Typeface controls the form of each letter.",
+      [
+        [
+          "The colour of the background",
+          "The background is not the letters."
+        ],
+        [
+          "The spelling",
+          "The words are already correct."
+        ]
+      ]
     ],
     [
       "How should you confirm someone’s name before delivery?",
       "Compare the exported graphic with the approved spelling",
       "Choose the spelling with the fewest letters",
-      "A source can confirm a name that a spellchecker accepts either way."
+      "A source can confirm a name that a spellchecker accepts either way.",
+      [
+        [
+          "Ask a friend to guess",
+          "Use an approved source."
+        ],
+        [
+          "Use whatever autocorrect suggests",
+          "Autocorrect does not know names."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Approved spelling"
     ],
     "think": "Whose source should settle a disagreement about the speaker’s name?"
-  }
+  },
+  "teachTitle": "Get the words right first",
+  "teachIntro": "A title is only useful if every letter is correct.",
+  "teach": [
+    "A [[title|title]] is any text shown on screen: a show name, a person’s name, a location. In the editor, a title sits in its own [[text box|text-box]] on a track above the video, so you can change the words without touching the footage.",
+    "Accuracy comes first. A misspelled name is disrespectful to the person and embarrassing for the production. Copy names and roles from an approved source, such as a signed release form or a list from the teacher, and check every letter. A spellchecker cannot tell Chen from Chne in a name.",
+    "Then choose how the letters look. The [[font|font]] is the design of the letters. Simple, clean fonts stay readable on small screens. Decorative fonts can make letters such as 1 and I look alike."
+  ],
+  "practiceTitle": "Fix the title"
 });

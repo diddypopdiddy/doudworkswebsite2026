@@ -31,7 +31,8 @@
     teachTitle: 'Separate the problem from the words',
     intro: 'The noise pattern helps identify the source.',
     teach:
-      'A steady hum can come from a vent. [[Wind noise]] rumbles in gusts. [[Echo]] repeats after words. Traffic swells and recedes. A close mic and a quieter location improve [[clarity]].',
+      ["[[Clarity]] is how easily a listener can understand the words. The enemies of clarity are sounds you did not mean to record. Train your ears to name them, because each one has a different fix.","[[Background noise]] such as a heating vent, fridge or projector makes a steady hum that fills every pause. [[Wind noise]] is a deep rumble that comes in gusts when air hits the microphone. [[Echo]] is the voice bouncing off hard walls, floors and windows, so each word has a tail. Traffic and hallway voices rise and fall.","Fix noise before you record, because it mixes into the voice and editing software cannot fully remove it. Switch off the vent, close the door, put a foam or fluffy windscreen on the mic, or move to a smaller room with carpet, curtains and furniture. When a truck or bell interrupts, wait for it to pass and record the line again."],
+    practiceTitle: "Fix the noise",
     activities: [
       H.section(
         'Hear each problem and its fix',
@@ -66,7 +67,7 @@
         0,
         'What first action targets a steady HVAC hum?',
         'Move away from the vent or switch it off if allowed',
-        'Raise the mic gain',
+        [["Raise the mic gain","Think about the continuous source."],["Add music over it","Music hides words too."],["Record closer to the vent","That makes the hum louder."]],
         'Think about the continuous source.',
         'Removing the source improves the recorded signal.',
       ],
@@ -74,7 +75,7 @@
         1,
         'Which location reduces the reflected tail?',
         'A smaller soft-furnished space',
-        'An empty tiled stairwell',
+        [["An empty tiled stairwell","Consider reflective surfaces."],["A school gym","Large hard rooms make long echoes."],["A bathroom","Tiles reflect sound."]],
         'Consider reflective surfaces.',
         'Soft materials absorb reflected sound.',
       ],
@@ -82,7 +83,7 @@
         null,
         'A truck interrupts a quiet outdoor answer. What should you do?',
         'Wait for it to pass and retake the line',
-        'Boost the entire answer',
+        [["Boost the entire answer","Listen for when the traffic disappears."],["Keep going and hope nobody notices","The noise covers the words."],["Turn off the headphones","Not hearing it does not remove it."]],
         'Listen for when the traffic disappears.',
         'A clean retake avoids the passing noise.',
       ],

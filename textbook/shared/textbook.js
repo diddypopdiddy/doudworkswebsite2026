@@ -260,16 +260,27 @@
   // Sections are laid out in rows (FOUNDATION T2, revised): reading text sits beside its picture or clip,
   // callouts tuck under the text (or beside it when there is no media), and wide tools take the full width.
   const TEXT_BLOCKS = { text: 1, steps: 1 };
+  // Hands-on sections get the "Your turn" band. A section counts as practice when its data says so
+  // (practice: true/false), its title starts with "Practice", it opens straight into a full-width tool,
+  // or (after the first section) it embeds the studio or a camera simulator.
+  const HANDS_ON = { 'studio-room': 1, 'camera-sim': 1 };
+  function isPractice(s, i, firstWide) {
+    if (typeof s.practice === 'boolean') return s.practice;
+    if (/^practice\b/i.test(String(s.title || ''))) return true;
+    if (firstWide) return true;
+    return i > 0 && s.blocks.some(b => HANDS_ON[b.type]);
+  }
   function renderSection(s, i) {
     // The number only shows in the 'card' section style, the default (data.sectionStyle: 'plain' turns it off).
     const head = el('div', { className: 'section-head' }, el('span', { className: 'sec-num', 'aria-hidden': 'true', text: String(i + 1) }),
       el('div', {}, el('h2', { html: T.rich(s.title) }), s.intro ? el('p', { className: 'intro', html: T.rich(s.intro) }) : null));
     const sec = el('section', { className: 'section', id: s.id }, head);
     const body = el('div', { className: 'section-body' });
-    let row = null;
+    let row = null, firstWide = null;
     const start = () => (row = { text: [], media: [], more: [], callouts: [] });
     s.blocks.forEach(b => {
       const { node, out } = T.renderBlock(b);
+      if (firstWide === null) firstWide = !!out.wide;
       if (out.wide) { flushRow(body, row); row = null; body.append(el('div', { className: 'row row-wide' }, node)); return; }
       if (out.callout) { (row || start()).callouts.push(node); return; }
       if (TEXT_BLOCKS[b.type]) { if (!row || row.media.length || row.callouts.length) { flushRow(body, row); start(); } row.text.push(node); return; }
@@ -278,6 +289,7 @@
     });
     flushRow(body, row);
     sec.append(body);
+    if (isPractice(s, i, firstWide)) sec.classList.add('practice');
     return sec;
   }
   function flushRow(body, r) {

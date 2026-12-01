@@ -18,7 +18,7 @@
     teachTitle: 'Build a scene around one line',
     intro: 'Listen to the words, paper, chime and pulse as separate jobs.',
     teach:
-      '[[Dialogue]] carries words. The paper rustle is [[natural sound]] if collected during the action. An added chime is a [[sound effect|sound-effects]]. [[Room tone]] is the steady sound of this room when nobody speaks.',
+      ["Close your eyes during a film scene and you will hear more than people talking. Most soundtracks are built from separate layers, and each one has a job.","[[Dialogue]] is the words people speak. [[Natural sound]] is what the location really sounds like during the action: footsteps, a page turning, a chair scraping. [[Sound effects|sound-effects]] are sounds added in the edit to mark an action, like a chime when someone finds a note. [[Music]] shapes the mood and the pace.","One more layer is easy to forget. [[Room tone]] is 30 seconds of the location with nobody talking. Every room has a quiet hum. When you cut out a pause or a cough, the background suddenly drops to dead silence, and listeners notice. A short piece of room tone fills the gap so the cut is invisible. Record it at every location."],
     activities: [
       H.section(
         'Mix The Note',
@@ -39,7 +39,7 @@
         0,
         'What can fill an otherwise silent cut between words?',
         'The room’s steady sound',
-        'A second copy of the words',
+        [["A second copy of the words","Listen for the location between phrases."],["Complete silence","Dead silence makes the cut easy to hear."],["A loud sound effect","That would draw attention to the gap."]],
         'Listen for the location between phrases.',
         'Room tone joins the background on either side.',
       ],
@@ -47,7 +47,7 @@
         null,
         'A chair scrape recorded during the take belongs to which layer?',
         'Natural sound',
-        'A composed score',
+        [["A composed score","Think about where the sound originated."],["Dialogue","Dialogue is spoken words."],["Room tone","Room tone is the quiet background, not an action."]],
         'Think about where the sound originated.',
         'The set produced the scrape during the action.',
       ],
@@ -55,7 +55,7 @@
         null,
         'A chime is added later to draw attention to the note. What is its job?',
         'An added sound effect',
-        'Room tone',
+        [["Room tone","Ask whether it represents the steady room."],["Dialogue","Nobody is speaking."],["Natural sound","It was added later, not recorded during the action."]],
         'Ask whether it represents the steady room.',
         'The chime marks an individual action.',
       ],

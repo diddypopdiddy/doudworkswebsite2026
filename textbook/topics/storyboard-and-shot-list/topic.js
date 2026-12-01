@@ -13,13 +13,13 @@
       },
       {
         "id": "p7-note-insert",
-        "caption": "Generated S06 example"
+        "caption": "Filmed S06"
       }
     ],
     "question": "Which detail did the crew keep from the drawing?",
     "options": [
       "Hands and book fill the shot.",
-      "The whole library is visible."
+      "The whole classroom is visible."
     ],
     "answer": 0,
     "reveal": "The hands and book fill both frames. A [[storyboard]] uses a [[panel]] to plan what viewers will see."
@@ -66,7 +66,7 @@
             },
             {
               "id": "p7-note-insert",
-              "caption": "Generated S06 example"
+              "caption": "Filmed S06"
             }
           ]
         }
@@ -78,11 +78,11 @@
       "blocks": [
         {
           "type": "text",
-          "html": "<p>Assign each setup a [[shot number]]. Write its size, angle, action and purpose on the [[shot list]]. S06 is a close-up from above the shoulder. The right hand opens the book and the note falls out.</p><p>Keep the numbers when the shooting order changes. They connect the drawing to the slate, the files and the editor’s notes.</p>"
+          "html": "<p>Assign each setup a [[shot number]]. Write its size, angle, action and purpose on the [[shot list]]. S06 is a close-up of the book as the note falls onto the table.</p><p>Keep the numbers when the shooting order changes. They connect the drawing to the slate, the files and the editor’s notes.</p>"
         },
         {
           "type": "figure",
-          "svg": D.editCards("The Note  •  camera list", [["S04   Wide, level", "Library: Reader sits.", "Purpose: show place."], ["S06   Close, high", "Right hand opens book.", "Purpose: show action."]]),
+          "svg": D.editCards("The Note  •  camera list", [["S04   Wide, level", "Classroom: Reader sits.", "Purpose: show place."], ["S06   Close", "Note falls from book.", "Purpose: reveal clue."]]),
           "alt": "Two shot-list rows from The Note.",
           "caption": "S04 establishes the whole action. S06 isolates the hand and book. Revisit <a href=\"../shot-purpose/index.html\">shot purpose</a> before writing the row."
         }
@@ -96,10 +96,10 @@
           "type": "quiz",
           "items": [
             {
-              "media": { "id": "still-room-wide", "alt": "Wide library frame with the Reader at the table." },
+              "media": { "id": "still-room-wide", "alt": "Wide classroom frame with the Reader at the table." },
               "q": "S04 shows the Reader at a table with the room visible. Which row matches?",
               "options": [
-                "S04, wide master, Reader sits, establish the library",
+                "S04, wide master, Reader sits, establish the classroom",
                 {
                   "text": "S04, close insert, clock face, show the time",
                   "clue": "Look for the people and space the drawing contains."
@@ -123,13 +123,12 @@
               "explain": "A close shot records the opening in detail."
             },
             {
-              "svg": D.svg('<rect width="320" height="180" fill="#e7e3d8"/><path d="M45 26l229 8-11 124-224-13z" fill="#f3db81" stroke="#171b1f"/><path d="M155 30l-9 124" stroke="#c1a657"/><text x="87" y="101" fill="#171b1f" font-size="32">Look up.</text>'),
-              "alt": "Overhead panel with a folded yellow note and two readable words.",
-              "q": "S08 fills the frame with “Look up.” What purpose belongs on its row?",
+              "media": "p3-note-pov",
+              "q": "S08 lets us read “It’s TIME!” What purpose belongs on its row?",
               "options": [
                 "Let viewers read the note",
                 {
-                  "text": "Identify the whole library",
+                  "text": "Identify the whole classroom",
                   "clue": "What can be read in the frame?"
                 }
               ],
@@ -144,7 +143,7 @@
           "prompt": "Build the discovery in story order.",
           "items": [
             {
-              "text": "Reader sees the words “Look up.”",
+              "text": "Reader reads “It’s TIME!”",
               "clue": "What has to fall out first?"
             },
             {
@@ -177,7 +176,7 @@
       "options": [
         "S06, a close view of the book",
         {
-          "text": "S04, the library master",
+          "text": "S04, the classroom master",
           "clue": "Read the frame edges and shot label."
         }
       ],

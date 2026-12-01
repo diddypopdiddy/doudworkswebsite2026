@@ -13,7 +13,8 @@
   const ids = ['p8-note-wide', 'p8-note-medium'];
   const meta = ids.map(id => T.mediaRecord(id));
   const cut = meta.map(a => [a.events.trimIn, a.events.trimOut]);
-  const marks = [0, 17].flatMap((start, i) => [['In', start + cut[i][0]], ['Out', start + cut[i][1]]]);
+  const starts = [0, Math.ceil(meta[0].duration) + 1];
+  const marks = starts.flatMap((start, i) => [['In', start + cut[i][0]], ['Out', start + cut[i][1]]]);
   const guide = line('Trim the waiting time', 'Timeline showing unwanted waiting, useful action, and unused tail.', 10, [['Wait', 0, 2, 'gap'], ['Action', 2, 8], ['Tail', 8, 10, 'gap']], [['In', 2], ['Out', 8]]);
   T.topic({
     slug: 'trim-beginnings-and-endings', minutes: 15, bigIdea: "Cut off what the viewer doesn't need.",
@@ -25,7 +26,7 @@
         '<p>The [[head]] is at the beginning. Drag its left handle later to choose the [[in point]]. The [[tail]] is at the end. Drag the right handle earlier to choose the [[out point]].</p><p>When you [[trim]] a clip, your source file stays whole. Leave room on either end if another cut still needs it.</p>',
         figure(guide, 'The strip between In and Out is the part viewers will see.')),
       practice('Practice: trim to the marks', 'Trim each clip to its two markers. Zoom in for a one-frame adjustment.',
-        exercise(1, ids, { video: 1, audio: 1, clips: meta.map((a, i) => ({ media: ids[i], track: 'V1', start: i * 17, duration: a.duration })), markers: marks.map(([, t]) => t) },
+        exercise(1, ids, { video: 1, audio: 1, clips: meta.map((a, i) => ({ media: ids[i], track: 'V1', start: starts[i], duration: a.duration })), markers: marks.map(([, t]) => t) },
           'Tighten the take', '“Start each shot at the movement and end it after the important action.”', [
             step('Trim both heads to their In markers.', 'Drag the left ends to the first and third markers. In the keyboard controls, use source seconds ' + cut[0][0] + ' and ' + cut[1][0] + '.', api => api.clips('V1').length === 2 && api.clips('V1').every((c, i) => api.near(c.in, cut[i][0]))),
             step('Trim both tails to their Out markers.', 'Drag the right ends to the second and fourth markers. The source Out times are ' + cut[0][1] + ' and ' + cut[1][1] + ' seconds.', api => api.clips('V1').length === 2 && api.clips('V1').every((c, i) => api.near(c.out, cut[i][1])))

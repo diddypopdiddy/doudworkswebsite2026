@@ -249,7 +249,11 @@
         (function tick() { if (!playing) return; if (frame.video.currentTime >= end - 0.001 || frame.video.ended) { stop(); frame.show(Math.min(end, rec.duration - 0.001), 'Last frame'); return; } raf = requestAnimationFrame(tick); })();
       } catch (e) { stop(); status.textContent = 'This needs a media file that is not here yet: ' + e.message; }
     }
-    const api = { el: host, get, stop, set: x => { start = x.in; end = x.out; refresh('First frame', start, true); }, hint: () => { a.hint(rec.events.enter - 0.6); z.hint((rec.events.exit == null ? rec.events.bookEnd : rec.events.exit) + 0.6); } };
+    const api = { el: host, get, stop, set: x => { start = x.in; end = x.out; refresh('First frame', start, true); },
+      hint: room => {
+        a.hint((room ? rec.events.door ?? rec.events.enter : rec.events.enter) - 0.6);
+        z.hint((room ? rec.events.bookEnd : rec.events.exit) + 0.6);
+      } };
     T.players.add(api); refresh('First frame', start, false);
     return api;
   };
@@ -257,9 +261,13 @@
   // Judge a trim (from Basic Sequences unit 2).
   T.trimError = (id, start, end, room) => {
     const e = clip(id).events;
-    if (start > e.enter - 0.2 + 1e-8) return 'The shot starts with the person already in the frame. Start earlier, on the empty frame.';
-    if (start < e.enter - 1.5 - 1e-8) return 'Too much empty frame at the start. Trim closer to the moment the person enters.';
-    if (room) return end < e.bookEnd + 0.3 - 1e-8 ? 'The shot ends before the book is open. End a little later.' : null;
+    const enter = room ? e.door ?? e.enter : e.enter;
+    if (start > enter - 0.2 + 1e-8) return 'Start a little earlier, on the empty frame.';
+    if (start < enter - 1.5 - 1e-8) return 'Too much empty frame at the start. Trim closer to the moment the person enters.';
+    if (room) {
+      if (end < e.bookEnd + 0.3 - 1e-8) return 'The shot ends before viewers can see the open book. End a little later.';
+      return end > e.bookEnd + 1.5 + 1e-8 ? 'The shot keeps going after the book opens. Trim closer to the opening.' : null;
+    }
     if (end < e.exit + 0.2 - 1e-8) return 'The shot ends with the person still in the frame. End later, after they have gone.';
     if (end > e.exit + 1.5 + 1e-8) return 'Too much empty frame at the end. Trim closer to the moment the person leaves.';
     return null;
@@ -340,7 +348,7 @@
     function makeTool(br) {
       if (br.tool === 'trim') {
         const t = T.trim(br.media, { in: br.in, out: br.out });
-        return { el: t.el, get: t.get, stop: t.stop, judge: x => T.trimError(br.media, x.in, x.out, br.room), hint: t.hint, hintLine: 'Yellow marks show good places to start and end.' };
+        return { el: t.el, get: t.get, stop: t.stop, judge: x => T.trimError(br.media, x.in, x.out, br.room), hint: () => t.hint(br.room), hintLine: 'Yellow marks show good places to start and end.' };
       }
       const t = T.cut(br.a, br.b, br.action, { pA: br.pA, pB: br.pB });
       return { el: t.el, get: t.get, stop: t.stop, judge: x => { const s = T.cutState(x.pA, x.pB); return s.id === 'match' ? null : s.title + '. ' + s.text; }, hint: t.hint, hintLine: 'Yellow marks show the middle of the move in each shot.' };
@@ -375,7 +383,11 @@
   /* ---------------------------------------------------------- Explore: coverage switcher (multi-angle) */
   T.blocks['coverage-switcher'] = b => {
     const master = clip(b.master);
-    const angles = b.angles.map(a => Object.assign({ rec: clip(a.media), offset: a.media === b.master ? 0 : (clip(a.media).offsetFrom ? clip(a.media).offsetFrom.seconds : 0) }, a));
+    const angles = b.angles.map(a => {
+      const rec = clip(a.media);
+      return { offset: rec.offsetFrom?.seconds || 0, ...a, rec,
+        points: (a.match || []).map(event => [master.events[event], rec.events[event]]) };
+    });
     const box = T.monitor(angles[0].label);
     const vids = angles.map((a, i) => { const v = videoEl(); v.src = T.mediaURL(a.rec); v.style.opacity = i ? '0' : '1'; box.prepend(v); T.mediaUsed.add(a.media); return v; });
     if (angles.some(a => a.rec.status === 'standin')) box.append(T.standinTag());
@@ -387,14 +399,36 @@
     let current = 0, playing = false, raf = 0, cuts = [];
     angles.forEach((a, i) => { const c = el('button', { type: 'button', className: 'chip', 'aria-pressed': String(i === 0), text: a.label }); c.addEventListener('click', () => choose(i)); chips.append(c); });
     const masterV = vids[0];
-    function localTime(i, t) { return t - angles[i].offset; }
-    function available(i, t) { const lt = localTime(i, t); return lt >= 0 && lt <= angles[i].rec.duration - 0.05; }
+    // Independent takes reach the same action at different speeds.
+    function timing(i, t) {
+      const { points, offset } = angles[i];
+      if (!points.length) return { time: t - offset, rate: 1 };
+      const next = points.findIndex(([at]) => t < at);
+      if (next <= 0) {
+        const [at, local] = next === 0 ? points[0] : points.at(-1);
+        return { time: local + t - at, rate: 1 };
+      }
+      const [at, local] = points[next - 1];
+      const [end, localEnd] = points[next];
+      const rate = (localEnd - local) / (end - at);
+      return { time: local + (t - at) * rate, rate };
+    }
+    function available(i, t) {
+      const local = timing(i, t).time;
+      return i === 0 || (local >= 0 && local <= angles[i].rec.duration - 0.05);
+    }
+    function sync(i, t, force) {
+      const { time: local, rate } = timing(i, t);
+      const video = vids[i];
+      if (video.playbackRate !== rate) video.playbackRate = rate;
+      if (force || Math.abs(video.currentTime - local) > 0.14) video.currentTime = local;
+    }
     function choose(i) {
       const t = masterV.currentTime;
       if (!available(i, t)) { info.textContent = angles[i].label + ' was not filmed at this moment. Coverage only helps if you filmed it.'; return; }
       info.textContent = '';
       if (i === current) return;
-      vids[i].currentTime = localTime(i, t);
+      if (i !== 0) sync(i, t, true);
       vids.forEach((v, j) => { v.style.opacity = j === i ? '1' : '0'; });
       box.querySelector('.pill').textContent = angles[i].label;
       chips.querySelectorAll('.chip').forEach((c, j) => c.setAttribute('aria-pressed', String(i === j)));
@@ -410,13 +444,16 @@
       if (!cuts.length) cuts.push({ t: masterV.currentTime, label: angles[current].label });
       drawLog(); playing = true; playBtn.textContent = '■ Stop';
       masterV.play().catch(() => stop());
-      if (current) { vids[current].currentTime = localTime(current, masterV.currentTime); vids[current].play().catch(() => {}); }
+      if (current) { sync(current, masterV.currentTime, true); vids[current].play().catch(() => {}); }
       tick();
     }
     function tick() {
       if (!playing) return;
       const t = masterV.currentTime; time.textContent = fmt(t) + ' / ' + fmt(master.duration);
-      if (current) { const want = localTime(current, t); if (Math.abs(vids[current].currentTime - want) > 0.15) vids[current].currentTime = want; if (!available(current, t)) { choose(0); info.textContent = 'That angle ran out, so the scene went back to the master shot.'; } }
+      if (current) {
+        if (available(current, t)) sync(current, t, false);
+        else { choose(0); info.textContent = 'That angle ran out, so the scene went back to the master shot.'; }
+      }
       angles.forEach((a, i) => { chips.children[i].disabled = i !== 0 && !available(i, t); });
       if (masterV.ended || t >= master.duration - 0.05) { stop(); info.textContent = 'Scene over. You made ' + Math.max(0, cuts.length - 1) + ' cut' + (cuts.length === 2 ? '' : 's') + '. Play again to try a different edit.'; return; }
       raf = requestAnimationFrame(tick);

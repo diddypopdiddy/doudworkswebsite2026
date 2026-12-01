@@ -27,7 +27,7 @@
     teachTitle: 'Choose a feeling for the scene',
     intro: 'Compare the same interview under different looks.',
     teach:
-      'A [[color palette]] is the group of colors you plan to use. A [[color grade]] changes the image to support that plan. Lower [[saturation]] makes colors less intense.',
+      ["Colour changes how a scene feels, even when nothing else changes. Warm oranges and yellows can feel cosy, happy or nostalgic. Cool blues and greens can feel calm, lonely or tense. This feeling is the scene’s [[mood]].","Filmmakers plan colour before they shoot. A [[color palette]] is the small group of colours chosen for a scene, through costumes, props, walls and light. After shooting, a [[color grade]] adjusts colour and contrast in the edit so the whole scene follows that plan.","Two controls do most of the work. Shifting the hue makes the picture warmer or cooler. Changing [[saturation]] makes colours stronger or weaker; low saturation looks faded, like an old memory. There is no rule that sad means blue. Choose the look that fits your story, then test it on viewers."],
     afterTeach: [
       H.compare(
         frames[1],
@@ -92,7 +92,7 @@
         3,
         'What changed most here?',
         'Color intensity fell',
-        'The frame became blue',
+        [["The frame became blue","Check several colors."],["The picture got brighter","Compare the colours, not the brightness."],["The contrast went up","Look at how strong each colour is."]],
         'Check several colors.',
         'Reduced saturation affects color strength.',
       ],
@@ -100,7 +100,7 @@
         null,
         'A character feels isolated. What could justify a cool grade?',
         'It supports the intended reading of the scene',
-        'Every sad scene must be blue',
+        [["Every sad scene must be blue","Think about this story and its audience."],["Cool grades always look better","There is no single best grade."],["The camera recorded it that way","A grade is a choice made in the edit."]],
         'Think about this story and its audience.',
         'Mood is a creative choice grounded in the scene.',
       ],
@@ -108,7 +108,7 @@
         null,
         'How could you test whether viewers read the intended mood?',
         'Show two grades of the same action and ask what they felt',
-        'Change the acting and grade together',
+        [["Change the acting and grade together","Keep one variable fixed."],["Ask viewers which colour they like best","Ask what they felt, not what they like."],["Show the grade only once","Comparing two versions shows what the grade changes."]],
         'Keep one variable fixed.',
         'The same action isolates the grade.',
       ],

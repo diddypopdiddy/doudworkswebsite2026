@@ -16,19 +16,49 @@ Textbook.postTopic({
       "The logo is the right size but too far right. Which single control should change?",
       "Horizontal position",
       "Scale",
-      "Moving the logo keeps the letters their current size."
+      "Moving the logo keeps the letters their current size.",
+      [
+        [
+          "Rotation",
+          "Rotating does not move it away from the edge."
+        ],
+        [
+          "Opacity",
+          "Fading does not move it."
+        ]
+      ]
     ],
     [
       "A centered card is too wide for the guide. What would preserve its center?",
       "Reduce scale",
       "Move it farther left at the same size",
-      "Both outer edges need to come inward."
+      "Both outer edges need to come inward.",
+      [
+        [
+          "Increase scale",
+          "Bigger makes it wider still."
+        ],
+        [
+          "Rotate it",
+          "Rotation does not shrink the width."
+        ]
+      ]
     ],
     [
       "What must fit inside the guide?",
       "The entire visible graphic",
       "Only its anchor point",
-      "Letters can cross the guide even when their anchor is inside."
+      "Letters can cross the guide even when their anchor is inside.",
+      [
+        [
+          "Only the first letter",
+          "Every edge must fit."
+        ],
+        [
+          "Nothing; the guide is optional",
+          "Graphics outside it may be cropped."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Full logo inside"
     ],
     "think": "Which control changed the logo’s size and which moved it?"
-  }
+  },
+  "teachTitle": "Keep graphics inside the guide",
+  "teachIntro": "Move and resize graphics so nothing gets cut off.",
+  "teach": [
+    "Different screens crop the picture slightly differently. A TV, a projector or a phone app may cut off the outer edges. The [[safe area|safe-area]] is a guide line inside the frame. Anything inside it is very likely to be seen on every screen.",
+    "Two controls fix most problems. [[Position|position]] moves a graphic up, down, left or right without changing its size. [[Scale|scale]] makes it bigger or smaller around its anchor point, which is usually the centre.",
+    "If a logo is the right size but too close to the edge, change the position. If a graphic is too wide to fit between the guides, reduce the scale. Then check every edge of the graphic, not just its centre point."
+  ],
+  "practiceTitle": "Fit the graphic"
 });

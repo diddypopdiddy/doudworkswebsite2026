@@ -47,23 +47,34 @@
   T.shots180 = SHOTS;
 
   /* ------------------------------------------------------------------ 6.03 Camera map (180-degree rule) */
-  const CAMS = { 1: [95, 236], 2: [200, 262], 3: [305, 236], 4: [95, 64], 5: [200, 38], 6: [305, 64] };
+  const CAMS = { 1: [95, 236], 2: [200, 254], 3: [305, 236], 4: [95, 64], 5: [200, 46], 6: [305, 64] };
   const TARGET = { 1: [262, 150], 2: [200, 150], 3: [138, 150], 4: [262, 150], 5: [200, 150], 6: [138, 150] };
+  /* Bird's-eye maps share one look with the lighting floor plans (lighting.js H.floorPlan) and the Live 3D
+     Studio's plan: dark floor, thin frame, blue cameras with a view wedge, grey labels, a small view label. */
+  const PLAN = { out: '#0f1113', floor: '#16191c', edge: '#ffffff26', text: '#a3abb2', strong: '#d7dbdf', cam: '#7ea2ff', camText: '#abbffd',
+    idle: '#20252a', idleEdge: '#ffffff59', line: '#ff9a7b', table: '#2b3036', a: '#6c8ff5', b: '#e58f5e', dark: '#101214' };
+  const planText = (x, y, s, o = {}) => '<text x="' + x + '" y="' + y + '" font-family="Inter,sans-serif" font-size="' + (o.size || 12) + '" font-weight="' + (o.weight || 700) +
+    '" fill="' + (o.fill || PLAN.text) + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + (o.spacing ? ' letter-spacing="' + o.spacing + '"' : '') + '>' + s + '</text>';
+  // The frame, and a faint blue tint on the camera side of the line (from lineY down).
+  const planFloor = (w, h, lineY) => '<rect width="' + w + '" height="' + h + '" fill="' + PLAN.out + '"/><rect x="6" y="6" width="' + (w - 12) + '" height="' + (h - 12) + '" rx="8" fill="' + PLAN.floor + '" stroke="' + PLAN.edge + '" stroke-width="1.2"/>' +
+    (lineY != null ? '<path d="M6 ' + lineY + ' H' + (w - 6) + ' V' + (h - 14) + ' a8 8 0 0 1 -8 8 H14 a8 8 0 0 1 -8 -8z" fill="#7ea2ff12"/>' : '') +
+    planText(w - 14, h - 14, 'BIRD’S-EYE VIEW', { size: 9.5, anchor: 'end', spacing: 0.9, weight: 650 });
+  const planLine = (w, y, visible) => visible ? '<line x1="14" y1="' + y + '" x2="' + (w - 14) + '" y2="' + y + '" stroke="' + PLAN.line + '" stroke-width="2.2" stroke-dasharray="8 6"/>' + planText(w - 14, y - 8, 'the line', { anchor: 'end', fill: PLAN.line }) : '';
+  D.plan = { PLAN, text: planText, floor: planFloor, line: planLine };
   function mapSVG(selected, lineVisible) {
     let s = '<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" class="cam-map" role="group" aria-label="Top-down map of two people talking, with six camera positions">';
-    s += '<rect x="0" y="0" width="400" height="150" fill="#f4f5f3"/><rect x="0" y="150" width="400" height="150" fill="#eef1f8"/>';
-    s += '<text x="12" y="22" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#5d6469">SIDE 2</text><text x="12" y="290" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#3157c8">SIDE 1</text>';
-    if (lineVisible) s += '<line x1="10" y1="150" x2="390" y2="150" stroke="#a8442a" stroke-width="2.5" stroke-dasharray="8 6"/><text x="388" y="142" text-anchor="end" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#a8442a">the line</text>';
-    s += '<rect x="168" y="132" width="64" height="36" rx="6" fill="#d9cfbd"/>';
-    s += '<circle cx="138" cy="150" r="17" fill="' + A_COL + '"/><path d="M155 150 l10 -6 v12z" fill="' + A_COL + '"/><text x="138" y="155" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="14" fill="#fff">A</text>';
-    s += '<circle cx="262" cy="150" r="17" fill="' + B_COL + '"/><path d="M245 150 l-10 -6 v12z" fill="' + B_COL + '"/><text x="262" y="155" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="14" fill="#fff">B</text>';
+    s += planFloor(400, 300, 150) + planText(16, 26, 'SIDE 2') + planText(16, 284, 'SIDE 1', { fill: PLAN.camText });
+    s += planLine(400, 150, lineVisible);
+    s += '<rect x="168" y="132" width="64" height="36" rx="6" fill="' + PLAN.table + '" stroke="' + PLAN.edge + '"/>';
+    s += '<circle cx="138" cy="150" r="17" fill="' + PLAN.a + '"/><path d="M155 150 l10 -6 v12z" fill="' + PLAN.a + '"/><text x="138" y="155" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="14" fill="' + PLAN.dark + '">A</text>';
+    s += '<circle cx="262" cy="150" r="17" fill="' + PLAN.b + '"/><path d="M245 150 l-10 -6 v12z" fill="' + PLAN.b + '"/><text x="262" y="155" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="14" fill="' + PLAN.dark + '">B</text>';
     Object.keys(CAMS).forEach(n => {
       const [x, y] = CAMS[n], [tx, ty] = TARGET[n], ang = Math.atan2(ty - y, tx - x) * 180 / Math.PI, on = selected.indexOf(Number(n)) >= 0;
       s += '<g class="cam" data-cam="' + n + '" tabindex="0" role="button" aria-pressed="' + on + '" aria-label="Camera ' + n + ', side ' + SHOTS[n].side + ': ' + SHOTS[n].name + '">';
-      if (on) s += '<path d="M' + x + ' ' + y + ' L' + (x + Math.cos((ang - 18) * Math.PI / 180) * 120) + ' ' + (y + Math.sin((ang - 18) * Math.PI / 180) * 120) + ' L' + (x + Math.cos((ang + 18) * Math.PI / 180) * 120) + ' ' + (y + Math.sin((ang + 18) * Math.PI / 180) * 120) + 'Z" fill="rgba(49,87,200,.12)"/>';
-      s += '<circle class="ring" cx="' + x + '" cy="' + y + '" r="22" fill="' + (on ? '#3157c8' : '#fff') + '" stroke="' + (on ? '#3157c8' : '#9aa0a4') + '" stroke-width="2"/>';
-      s += '<g transform="translate(' + x + ' ' + y + ') rotate(' + ang + ')"><rect x="-11" y="-7" width="16" height="14" rx="2" fill="' + (on ? '#fff' : INK) + '"/><path d="M5 -5 L12 -9 V9 L5 5z" fill="' + (on ? '#fff' : INK) + '"/></g>';
-      s += '<text x="' + x + '" y="' + (y + (y > 150 ? 36 : -28)) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="800" fill="' + INK + '">' + n + '</text></g>';
+      if (on) s += '<path d="M' + x + ' ' + y + ' L' + (x + Math.cos((ang - 18) * Math.PI / 180) * 120) + ' ' + (y + Math.sin((ang - 18) * Math.PI / 180) * 120) + ' L' + (x + Math.cos((ang + 18) * Math.PI / 180) * 120) + ' ' + (y + Math.sin((ang + 18) * Math.PI / 180) * 120) + 'Z" fill="#7ea2ff26" stroke="#7ea2ff80" stroke-width="1"/>';
+      s += '<circle class="ring" cx="' + x + '" cy="' + y + '" r="22" fill="' + (on ? PLAN.cam : PLAN.idle) + '" stroke="' + (on ? PLAN.cam : PLAN.idleEdge) + '" stroke-width="2"/>';
+      s += '<g transform="translate(' + x + ' ' + y + ') rotate(' + ang + ')"><rect x="-11" y="-7" width="16" height="14" rx="2" fill="' + (on ? PLAN.dark : PLAN.cam) + '"/><path d="M5 -5 L12 -9 V9 L5 5z" fill="' + (on ? PLAN.dark : PLAN.cam) + '"/></g>';
+      s += '<text x="' + x + '" y="' + (y + (y > 150 ? 36 : -28)) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="800" fill="' + PLAN.strong + '">' + n + '</text></g>';
     });
     return s + '</svg>';
   }
@@ -257,7 +268,7 @@
         const up = T.button('↑', () => move(pos, -1), 'small'), down = T.button('↓', () => move(pos, 1), 'small');
         up.setAttribute('aria-label', 'Move ' + sh.label + ' earlier'); down.setAttribute('aria-label', 'Move ' + sh.label + ' later');
         up.disabled = pos === 0; down.disabled = pos === order.length - 1;
-        return el('li', {}, el('span', { className: 'n', text: pos + 1 }), T.media({ id: sh.segment.media, t: sh.thumbAt, small: true }), el('span', {}, el('strong', { text: sh.label }), el('br'), el('span', { className: 'muted', style: 'font-size:14px', text: sh.desc })), el('span', { className: 'moves' }, up, down));
+        return el('li', {}, el('span', { className: 'n', text: pos + 1 }), T.media({ id: sh.still || sh.segment.media, t: sh.thumbAt, small: true }), el('span', {}, el('strong', { text: sh.label }), el('br'), el('span', { className: 'muted', style: 'font-size:14px', text: sh.desc })), el('span', { className: 'moves' }, up, down));
       }));
       player.setSegments(order.map(i => b.shots[i].segment));
       fb.replaceChildren();
@@ -343,13 +354,12 @@
   const SPOTS = { a: [200, 268, 'far', 1], b: [118, 205, 'mid', 1], c: [262, 168, 'near', 1], d: [200, 22, 'far', 2], e: [300, 210, 'mid', 1], f: [96, 52, 'mid', 2] };
   function planSVG(assign) {
     let s = '<svg viewBox="0 0 400 290" xmlns="http://www.w3.org/2000/svg" class="cam-map" role="group" aria-label="Top-down plan of a person at a table, with six possible camera spots">';
-    s += '<rect width="400" height="290" fill="#eef1f8"/><rect width="400" height="118" fill="#f4f5f3"/>';
-    s += '<line x1="10" y1="118" x2="390" y2="118" stroke="#a8442a" stroke-width="2.5" stroke-dasharray="8 6"/><text x="388" y="110" text-anchor="end" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#a8442a">the line</text>';
-    s += '<rect x="150" y="122" width="100" height="40" rx="6" fill="#d9cfbd"/><rect x="186" y="132" width="26" height="18" fill="#3157c8"/><text x="200" y="176" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#5d6469">TABLE + BOOK</text>';
-    s += '<circle cx="200" cy="100" r="16" fill="#b86533"/><path d="M200 116 l-6 9 h12z" fill="#b86533"/><text x="200" y="105" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="800" fill="#fff">P</text>';
+    s += planFloor(400, 290, 118) + planLine(400, 118, true);
+    s += '<rect x="150" y="122" width="100" height="40" rx="6" fill="' + PLAN.table + '" stroke="' + PLAN.edge + '"/><rect x="186" y="132" width="26" height="18" rx="2" fill="' + PLAN.a + '"/>' + planText(200, 177, 'TABLE + BOOK', { size: 11, anchor: 'middle' });
+    s += '<circle cx="200" cy="96" r="16" fill="' + PLAN.b + '"/><path d="M200 112 l-6 9 h12z" fill="' + PLAN.b + '"/><text x="200" y="101" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="800" fill="' + PLAN.dark + '">P</text>';
     Object.keys(SPOTS).forEach(k => {
       const [x, y] = SPOTS[k], role = Object.keys(assign).find(r => assign[r] === k);
-      s += '<g class="cam" data-spot="' + k + '" tabindex="0" role="button" aria-label="Camera spot ' + k.toUpperCase() + (role ? ', assigned ' + role : '') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="20" fill="' + (role ? '#3157c8' : '#fff') + '" stroke="' + (role ? '#3157c8' : '#9aa0a4') + '" stroke-width="2"/><text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="800" fill="' + (role ? '#fff' : '#171b1f') + '">' + k.toUpperCase() + '</text>' + (role ? '<text x="' + x + '" y="' + (y + 36) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="800" fill="#3157c8">' + role.toUpperCase() + '</text>' : '') + '</g>';
+      s += '<g class="cam" data-spot="' + k + '" tabindex="0" role="button" aria-label="Camera spot ' + k.toUpperCase() + (role ? ', assigned ' + role : '') + '"><circle class="ring" cx="' + x + '" cy="' + y + '" r="20" fill="' + (role ? PLAN.cam : PLAN.idle) + '" stroke="' + (role ? PLAN.cam : PLAN.idleEdge) + '" stroke-width="2"/><text x="' + x + '" y="' + (y + 5) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="14" font-weight="800" fill="' + (role ? PLAN.dark : PLAN.strong) + '">' + k.toUpperCase() + '</text>' + (role ? '<text x="' + x + '" y="' + (y > 240 ? y - 27 : y + 36) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="800" fill="' + PLAN.camText + '">' + role.toUpperCase() + '</text>' : '') + '</g>';
     });
     return s + '</svg>';
   }

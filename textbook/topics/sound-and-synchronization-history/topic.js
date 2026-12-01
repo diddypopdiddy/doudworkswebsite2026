@@ -28,7 +28,7 @@
     teachTitle: 'Who made the sound in the room?',
     intro: 'Compare a live player with a linked recording.',
     teach:
-      'A pianist could follow the action or change the mood. [[Synchronized sound]] holds a recorded performance in time with the image. [[Sound-on-film|sound-on-film]] records a soundtrack on the film itself.',
+      ["Early films are called [[silent film|silent-film]], but audiences rarely sat in silence. A pianist, an organist or even a full orchestra played live in the theatre, matching the music to the action. Written cards called intertitles showed important words.","Inventors tried for decades to add recorded voices. One early method played a sound disc on a separate player beside the projector. If the disc started a little late, or the film skipped a frame, the voices drifted away from the lips. Audiences laughed at the wrong moments.","The fix was [[sound on film|sound-on-film]]: printing the soundtrack as a thin stripe right beside the pictures on the same strip of film. Picture and sound could no longer drift apart. <i>The Jazz Singer</i> (1927) helped make [[synchronized sound]] popular, and within a few years most studios had stopped making silent films."],
     activities: [
       H.section(
         'Two early sound experiments',
@@ -57,7 +57,7 @@
         1,
         'If the disc starts late, what will the audience notice?',
         'The mouth moves before its sound',
-        'The projected picture turns blue',
+        [["The projected picture turns blue","Compare the starts of the two devices."],["The sound comes before the mouth moves","The disc is late, so the sound is late."],["Nothing; they still match","Two separate machines started at different times."]],
         'Compare the starts of the two devices.',
         'The late disc leaves the voice behind the mouth.',
       ],
@@ -65,7 +65,7 @@
         null,
         'How could a silent-era audience learn what someone said?',
         'An intertitle showing written words',
-        'Only a microphone hidden by the screen',
+        [["Only a microphone hidden by the screen","Think about information visible in the picture."],["Subtitles added by the theatre","Think about cards filmed as part of the movie."],["The pianist sang the lines","Pianists played music, not dialogue."]],
         'Think about information visible in the picture.',
         'Written intertitles supplied dialogue or story details.',
       ],
@@ -73,7 +73,7 @@
         null,
         'Which system carries the recording on the same strip as the picture?',
         'Sound-on-film',
-        'A live pianist',
+        [["A live pianist","Think about the physical carrier."],["A separate sound disc","A disc is a second object that can drift."],["Intertitles","Intertitles are written words, not recorded sound."]],
         'Think about the physical carrier.',
         'The soundtrack lies on the film.',
       ],

@@ -44,7 +44,9 @@
     teachTitle: 'Read the face and the room',
     intro: 'Compare the same interview at three simulated settings.',
     teach:
-      '[[Exposure]] controls how bright the image records. An [[underexposed]] face loses shadow detail. An [[overexposed]] wall loses bright detail.',
+      ["[[Exposure]] is how bright or dark the camera records the picture. Your eyes can see into a dark corner and out a bright window at the same time. A camera cannot. It has to choose one brightness for the whole frame.","If the picture is [[underexposed]], the shadows turn black and you lose the detail in a face. If it is [[overexposed]], bright areas such as a white wall or a sky turn pure white. That lost detail is gone. You cannot bring it back in the edit.","So set exposure for the most important thing, which is usually the face. Turn on [[zebras]] to see stripes over areas that are about to turn white. If the picture is too dark, add light to the scene first. Raising [[ISO]] also brightens the picture, but it adds grain."],
+    practiceIntro: "Read each brief, then pick the frame with the right brightness.",
+    practiceTitle: "Set the exposure",
     activities: [
       H.section(
         'Move through seven stops',
@@ -117,7 +119,7 @@
         6,
         'What is the clearest exposure warning here?',
         'Bright surfaces have merged',
-        'The hairstyle changed',
+        [["The hairstyle changed","Inspect the pale surfaces."],["The face is too small","Size is framing, not exposure. Look at the brightest areas."],["The colours look warmer","That is colour, not brightness. Look for areas with no detail."]],
         'Inspect the pale surfaces.',
         'Bright surfaces have lost visible differences.',
       ],
@@ -125,7 +127,7 @@
         0,
         'Which adjustment helps this face while protecting a bright window?',
         'Add light to the face',
-        'Raise the whole frame several stops',
+        [["Raise the whole frame several stops","Consider what happens to the window."],["Point the camera at the window and let it adjust","The camera would darken everything, including the face."],["Fix it later in the edit","Detail lost to white cannot be recovered."]],
         'Consider what happens to the window.',
         'Local light changes the face independently.',
       ],
@@ -133,7 +135,7 @@
         null,
         'Why lock exposure before someone in white walks past?',
         'Prevent the camera changing brightness mid-answer',
-        'Increase the resolution',
+        [["Increase the resolution","Think about what auto metering measures."],["Make the white clothing look grey","Locking does not change colours. Think about brightness jumping."],["Turn on the zebras","Zebras warn you. They do not stop the camera from changing."]],
         'Think about what auto metering measures.',
         'A locked setting keeps the face steady.',
       ],

@@ -10,6 +10,8 @@
   const step = (text, hint, check, sticky = false) => ({ text, hint, check, sticky });
 
   const ids = ['p8-note-hall', 'p8-note-medium', 'p8-note-detail', 'p8-note-reaction'];
+  const sourceIns = [T.mediaRecord(ids[0]).events.enter - 0.25,
+    T.mediaRecord(ids[1]).events.sitStart - 0.25, T.mediaRecord(ids[2]).events.bookStart, T.mediaRecord(ids[3]).events.lookStart - 0.5];
   const gap = line('Normal delete', 'A from zero to two, empty space from two to four, C from four to six, D from six to eight.', 8, [['A', 0, 2], ['Gap', 2, 4, 'gap'], ['C', 4, 6], ['D', 6, 8]]);
   const closed = line('Ripple delete', 'A from zero to two, C from two to four, D from four to six.', 8, [['A', 0, 2], ['C', 2, 4], ['D', 4, 6]]);
   const pick = (api, id) => api.clips('V1').find(c => c.media === id);
@@ -23,7 +25,7 @@
         '<p>A normal delete removes the clip and leaves its time free. [[Ripple delete]] closes that space. In this lesson’s timeline, the clips to its right move earlier.</p><p>A [[ripple edit]] can also be a trim. When the clip gets shorter, the clips after it slide in.</p>',
         { type: 'compare', a: { ...gap, label: 'Normal delete' }, b: { ...closed, label: 'Ripple delete' }, labels: ['Normal delete', 'Ripple delete'], mode: 'toggle' }),
       practice('Practice: delete and then ripple', 'Try both kinds of delete on the medium shot. Undo the first result so you can compare with the same starting clips.',
-        exercise(2, ids, { video: 1, audio: 1, clips: ids.map((media, i) => ({ media, duration: 2, start: i * 2 })) },
+        exercise(2, ids, { video: 1, audio: 1, clips: ids.map((media, i) => ({ media, duration: 2, start: i * 2, in: sourceIns[i] })) },
           'Keep the sequence moving', '“Lose the middle shot without leaving the viewer looking at a blank screen.”', [
             step('Normal-delete the medium shot to leave a two-second gap.', 'Select the medium shot and press Delete. Notice that the book stays at 4 seconds.', api =>
               !pick(api, ids[1]) && api.gaps('V1').some(g => api.near(g.start, 2) && api.near(g.end, 4)), true),

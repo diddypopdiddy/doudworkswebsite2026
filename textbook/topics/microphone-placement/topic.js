@@ -20,7 +20,8 @@
     teachTitle: 'Place the microphone near the source',
     intro: 'Look at the camera border before choosing a position.',
     teach:
-      'A [[lavalier mic]] clips near the mouth. Aim a [[shotgun mic]] just outside the picture. Its [[pickup pattern]] favors some directions, but distant room sound can still enter.',
+      ["The single best way to improve sound is to get the microphone closer to the mouth. As [[mic distance]] grows, the voice gets quieter while the echo and noise of the room stay the same. Turning up the volume later makes both louder, so the voice never sounds close again.","A [[lavalier mic]] (a lav) clips onto clothing about a hand’s width below the chin. It moves with the speaker and stays close all the time. Hide the cable under the shirt, and keep the mic away from jackets, necklaces and hair, which rub and rustle.","A [[shotgun mic]] on a boom pole hangs just above the frame, pointed at the mouth. Its [[pickup pattern]] hears best in the direction it points, so aim it carefully. Check the monitor before every take. If the mic tip dips into the frame, the shot is ruined."],
+    practiceTitle: "Place the mic",
     afterTeach: [
       H.row(
         [H.pickup('Omnidirectional lav'), 'One lav pattern accepts sound around the capsule.'],
@@ -91,7 +92,7 @@
         3,
         'What is wrong with this boom placement?',
         'The tip crosses the frame edge',
-        'The mic is too far outside the picture',
+        [["The mic is too far outside the picture","Trace the blue boundary."],["The boom is pointing at the mouth","Pointing at the mouth is correct. Look at the frame edge."],["The mic is too close to the mouth","Close is good. Look at whether the mic is in the shot."]],
         'Trace the blue boundary.',
         'The mic is visible above the actor.',
       ],
@@ -99,7 +100,7 @@
         1,
         'What might you hear if a jacket brushes this mic?',
         'Fabric rubbing against the capsule',
-        'A delayed color shift',
+        [["A delayed color shift","Think about what touches the capsule."],["A clearer voice","Rubbing adds noise, not clarity."],["Nothing","Lavs are very sensitive to touch."]],
         'Think about what touches the capsule.',
         'The lav picks up nearby clothing movement.',
       ],
@@ -107,7 +108,7 @@
         null,
         'What is the clearest first move for a distant, roomy voice?',
         'Move the microphone closer',
-        'Raise gain at the distant position',
+        [["Raise gain at the distant position","Consider what else raising gain amplifies."],["Add music to cover it","Music hides the problem and makes words harder to hear."],["Point the mic at the ceiling","Point it at the mouth."]],
         'Consider what else raising gain amplifies.',
         'A closer mic improves direct voice relative to room sound.',
       ],

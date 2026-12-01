@@ -1,7 +1,10 @@
 /* 6.02 Screen direction. Content data per FOUNDATION T4. */
 (function () {
   const T = Textbook;
-  const walk = [1.4, 5.6], room = [1.4, T.time('room-wide', 'sit', 0.5)];
+  const walk = (id, mirror = false) => {
+    const { enter, exit } = T.mediaRecord(id).events;
+    return T.seg(id, enter - 0.45, exit + 0.45, mirror);
+  };
   const a = T.lookCrop('interview-a', false), b = T.lookCrop('interview-b', false), bFlip = T.lookCrop('interview-b', true);
 
   T.topic({
@@ -9,11 +12,11 @@
     minutes: 15,
     bigIdea: 'Pick a side before you record. Then stick to it.',
     hook: {
-      sequence: [T.seg('hall-walk', walk[0], walk[1]), T.seg('room-wide', room[0], room[1], true)],
-      question: 'The person walks out of the hallway and into the room. What seems to happen between the two shots?',
+      sequence: [walk('hall-walk'), walk('hall-reverse')],
+      question: 'The Reader walks past the doorway and then the lockers. What seems to happen between the two shots?',
       options: ['They keep walking the same way', 'They turn around', 'They stop and wait'],
       answer: 1,
-      reveal: 'They exit on screen right, then enter from screen right, so it looks like they turned around. Nothing changed in the walk; only the direction on screen did.'
+      reveal: 'They exit on screen right, then enter from screen right, so it looks like they turned around. The two shots show the walk in opposite directions.'
     },
     notes: {
       sketch: 'A friend exits Shot 1 on screen right. Sketch Shot 2 so they keep moving the same way. Draw an arrow for the direction.',
@@ -44,14 +47,13 @@
         title: 'Keep them moving the same way',
         intro: 'A walk that continues across a cut should keep its direction.',
         blocks: [
-          { type: 'sequence-compare', prompt: 'Play each version. Watch which way the person walks out of the hallway and into the room.',
+          { type: 'sequence-compare', prompt: 'Play each version. Watch which edge the Reader leaves and which edge they come in from.',
             predict: { q: 'One of these versions will look like the person turned around. Which one?', options: ['Same direction', 'Direction flip', 'Both reversed'] },
             versions: [
-              { label: 'Same direction', note: 'Out of the hallway on screen right, into the room from screen left. The walk carries on.', segments: [T.seg('hall-walk', walk[0], walk[1]), T.seg('room-wide', room[0], room[1])] },
-              { label: 'Direction flip', note: 'Out on screen right, then in from screen right. It looks like the person turned around. This is a [[direction flip]].', segments: [T.seg('hall-walk', walk[0], walk[1]), T.seg('room-wide', room[0], room[1], true)] },
-              { label: 'Both reversed', note: 'Out on screen left, in from screen right. Everything is reversed, but the walk still carries on, so it works.', segments: [T.seg('hall-walk', walk[0], walk[1], true), T.seg('room-wide', room[0], room[1], true)] }
-            ] },
-          { type: 'video-segments', media: 'direction-walk-set', label: 'Three shots of one walk', caption: 'Shots A and B keep the direction. Shot C was filmed from the other side.' }
+              { label: 'Same direction', note: 'Out on screen right, then in from screen left. The walk carries on.', segments: [walk('hall-walk'), walk('hall-medium')] },
+              { label: 'Direction flip', note: 'Out on screen right, then in from screen right. The recorded reverse pass makes it look like the Reader turned around. This is a [[direction flip]].', segments: [walk('hall-walk'), walk('hall-reverse')] },
+              { label: 'Both reversed', note: 'The wide shot is mirrored to match the reverse pass. Out on screen left, then in from screen right. Both shots move left.', segments: [walk('hall-walk', true), walk('hall-reverse')] }
+            ] }
         ]
       },
       {
@@ -89,7 +91,7 @@
       }
     ],
     check: [
-      { pair: [ { id: 'still-hall-mid', caption: 'Shot 1' }, { id: 'still-room-sit', caption: 'Shot 2' } ], q: 'Shot 1: the person walks toward screen right. In Shot 2 they came in from screen left. Does the screen direction hold?', options: [
+      { pair: [ { id: 'still-hall-mid', caption: 'Shot 1' }, { id: 'still-hall-medium', caption: 'Shot 2' } ], q: 'In Shot 1 the Reader walks toward screen right. Does the next shot keep that direction?', options: [
         'Yes. They keep moving the same way.',
         { text: 'No. It is a direction flip.', clue: 'A flip would mean entering from screen right.' }
       ], answer: 0, explain: 'Exit right, enter left: the walk continues.' },

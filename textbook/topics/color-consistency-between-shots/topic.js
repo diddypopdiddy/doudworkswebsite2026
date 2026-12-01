@@ -24,7 +24,8 @@
     teachTitle: 'Follow the same surface',
     intro: 'Compare the same wall and skin across the cut.',
     teach:
-      '[[Mixed lighting]] combines differently colored sources. It can create a [[color cast]] on one side of a face. Choose one source or match sources before locking white balance.',
+      ["A scene is usually built from several shots: a wide, a medium and close-ups. If a white wall looks neutral in one shot and blue in the next, the audience notices the cut. Making the shots look alike is a [[color match]].","Shifts often come from [[mixed lighting]]: a room lit by orange lamps and bluish window light at the same time. Turn the camera to a new angle and the balance of the two sources changes. One side of a face can even turn orange while the other turns blue. That is a [[color cast]] that no single setting can fix.","Prevent it on set. Turn off the lamps or close the curtains so one type of light wins. Set the white balance by hand and keep it locked for every angle, so the camera does not re-guess. Then compare something that appears in every shot, such as a white wall or skin, before you move on."],
+    practiceTitle: "Match the shots",
     activities: [
       H.section(
         'Predict the cut',
@@ -79,7 +80,7 @@
         2,
         'After a neutral wide shot, what is the first clue here?',
         'A pale surface turns blue',
-        'The subject changes size',
+        [["The subject changes size","Use a reference visible in both shots."],["The camera moved closer","Size changes are normal between angles. Look at a neutral surface."],["The picture is darker","Brightness is close. Check the colour of the pale surfaces."]],
         'Use a reference visible in both shots.',
         'The wall reveals the cast.',
       ],
@@ -87,7 +88,7 @@
         null,
         'One cheek is orange and the other blue. Why can one preset fail?',
         'Different sources illuminate different parts',
-        'The camera cannot record a face',
+        [["The camera cannot record a face","Look at where each color lands."],["The ISO is too high","ISO affects grain and brightness, not two colours."],["The lens is dirty","A dirty lens softens the picture; it does not split the colours."]],
         'Look at where each color lands.',
         'One global correction cannot make both sources neutral.',
       ],
@@ -95,7 +96,7 @@
         null,
         'How can two angles keep the same color on set?',
         'Use consistent sources and lock the balance',
-        'Let the camera rebalance on every shot',
+        [["Let the camera rebalance on every shot","Think about reframing a white wall."],["Change white balance for each angle by eye","Guesses drift. Lock one setting."],["Shoot each angle on a different day","The light would change even more."]],
         'Think about reframing a white wall.',
         'A fixed balance prevents changes between angles.',
       ],

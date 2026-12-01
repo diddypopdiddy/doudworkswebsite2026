@@ -16,19 +16,49 @@ Textbook.postTopic({
       "Two takes share a clap. What should you line up first?",
       "Both clap moments against the same master sound",
       "The last frame of each take",
-      "The same event gives both takes a common time reference."
+      "The same event gives both takes a common time reference.",
+      [
+        [
+          "The first frame of each take",
+          "Takes start at different moments."
+        ],
+        [
+          "The brightest frame of each take",
+          "Brightness does not line up time."
+        ]
+      ]
     ],
     [
       "B starts halfway through the song in your edit. Which source moment belongs there?",
       "The same halfway point in B",
       "B’s first frame",
-      "The performance must stay on the master track’s musical moment."
+      "The performance must stay on the master track’s musical moment.",
+      [
+        [
+          "Whatever moment looks best",
+          "The take must stay in sync with the song."
+        ],
+        [
+          "The last frame of B",
+          "The song is halfway through, not ending."
+        ]
+      ]
     ],
     [
       "A good gesture arrives on B, but the lips are early. What should you fix before keeping it?",
       "B’s sync with the master",
       "The brightness of both pictures",
-      "A better gesture cannot fix a timing mismatch."
+      "A better gesture cannot fix a timing mismatch.",
+      [
+        [
+          "The colour of the shirt",
+          "Colour does not fix early lips."
+        ],
+        [
+          "Nothing; the gesture is worth it",
+          "Viewers notice lips that do not match."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Take B, second phrase"
     ],
     "think": "Why should B’s source time equal the time on the master pulse?"
-  }
+  },
+  "teachTitle": "One song, several takes",
+  "teachIntro": "Pick the best moment from each synced take.",
+  "teach": [
+    "Music videos are usually filmed by playing the song several times while the performer sings along. Each recording is a [[performance take|performance-take]], often from a different angle. The finished video cuts between them. This is [[A/B editing|a-b-editing]].",
+    "The key is [[sync|sync]]. Every take must line up with one master copy of the song, usually by matching a clap or the first beat. Then any moment in Take B happens at the same time as that moment in Take A, and you can cut between them while the lips still match the words.",
+    "Choose each take for what it shows: a clear face on one line, a strong gesture on the next. Never slide a take out of position to grab a moment, or the lips will stop matching the song."
+  ],
+  "practiceTitle": "Switch takes in sync"
 });

@@ -16,19 +16,49 @@ Textbook.postTopic({
       "Which order leaves the title readable over a box?",
       "Title on V3, box on V2, video on V1",
       "Box on V3, title on V2, video on V1",
-      "The letters need to be the frontmost layer where the elements overlap."
+      "The letters need to be the frontmost layer where the elements overlap.",
+      [
+        [
+          "Title on V1, box on V2, video on V3",
+          "The video would cover everything."
+        ],
+        [
+          "All three on V1",
+          "Clips on one track cannot overlap."
+        ]
+      ]
     ],
     [
       "The box is small and sits in a corner. What happens to the rest of the picture?",
       "Video stays visible outside the box",
       "The entire video disappears automatically",
-      "Only opaque pixels of the higher layer hide the lower one."
+      "Only opaque pixels of the higher layer hide the lower one.",
+      [
+        [
+          "The video turns black",
+          "Only what is behind the box is hidden."
+        ],
+        [
+          "The video moves to V3",
+          "Tracks do not change by themselves."
+        ]
+      ]
     ],
     [
       "The title disappears halfway through even though it is on top. What should you check next?",
       "The title clip’s end time",
       "The spelling of the text",
-      "A layer must exist at the current playhead time to appear."
+      "A layer must exist at the current playhead time to appear.",
+      [
+        [
+          "The font size",
+          "Size would not make it vanish."
+        ],
+        [
+          "The audio level",
+          "Audio does not affect the picture."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Name visible"
     ],
     "think": "What part of the video stays visible around a small backing box?"
-  }
+  },
+  "teachTitle": "Higher tracks sit in front",
+  "teachIntro": "Read the timeline from the top down.",
+  "teach": [
+    "Video editors stack clips on numbered tracks: V1 at the bottom, then V2, V3 and so on. At any moment, a clip on a higher [[track|track]] appears in front of clips below it, like sheets of paper laid on a desk.",
+    "This front-to-back order is the [[stacking order|stacking-order]]. Put the interview on V1, a dark backing box on V2 and the name on V3. The box covers part of the interview, and the name sits on top of the box. Swap V2 and V3 and the box hides the name.",
+    "An [[overlay|overlay]] only hides what is directly behind its solid parts. A small box in the corner leaves the rest of the picture visible. If something disappears, check two things: which track it is on, and whether its clip still covers the playhead."
+  ],
+  "practiceTitle": "Order the layers"
 });

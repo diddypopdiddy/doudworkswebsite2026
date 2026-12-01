@@ -3,8 +3,14 @@ Textbook.postTopic({
   "slug": "b-roll-relevance",
   "visual": {
     "pair": [
-      { "media": "p10-soccer-pass", "caption": "Ball at the players’ feet" },
-      { "media": "scene-shelf", "caption": "Books on a shelf" }
+      {
+        "media": "p10-soccer-pass",
+        "caption": "Ball at the players’ feet"
+      },
+      {
+        "media": "scene-shelf",
+        "caption": "Books on a shelf"
+      }
     ]
   },
   "hook": [
@@ -18,19 +24,49 @@ Textbook.postTopic({
       "The speaker says a page crease is a clue. Which shot shows evidence?",
       "The fingers following the crease",
       "A wide shot of the school sign",
-      "Viewers need to see the detail the speaker names."
+      "Viewers need to see the detail the speaker names.",
+      [
+        [
+          "The speaker’s face in a wide shot",
+          "The detail is too small to see."
+        ],
+        [
+          "A shot of the library shelves",
+          "The shelves do not show the crease."
+        ]
+      ]
     ],
     [
       "When should you return to the speaker’s face?",
       "When their expression carries the emotional point",
       "Whenever any cutaway reaches two seconds",
-      "Let the changing meaning of the line guide the return."
+      "Let the changing meaning of the line guide the return.",
+      [
+        [
+          "Never; B-roll is more interesting",
+          "Faces carry feeling."
+        ],
+        [
+          "Only at the very end",
+          "Return when the face matters."
+        ]
+      ]
     ],
     [
       "A library shot hides a soccer interview cut but confuses viewers. What would fix it?",
       "Use practice footage from the field",
       "Keep it because it hides the cut",
-      "A cover shot also makes a claim about what the line describes."
+      "A cover shot also makes a claim about what the line describes.",
+      [
+        [
+          "Make the library shot shorter",
+          "It still shows the wrong place."
+        ],
+        [
+          "Add music over it",
+          "Music does not fix a misleading image."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -51,5 +87,13 @@ Textbook.postTopic({
       "Misleading cover"
     ],
     "think": "Which words justify your selected image?"
-  }
+  },
+  "teachTitle": "Show what the words describe",
+  "teachIntro": "Cover shots make a claim about what the speaker means.",
+  "teach": [
+    "[[A-roll|a-roll]] is the main footage, usually the person talking in an interview. [[B-roll|b-roll]] is the extra footage you cut to while the voice keeps playing: the team practising, the book, the hallway. A [[cutaway|cutaway]] to B-roll can also hide a cut in the interview.",
+    "Good B-roll has [[relevance|relevance]]: it shows exactly what the words describe. If the speaker says “we practise passing,” show passing. If the speaker names a small detail, show that detail up close.",
+    "Pretty but unrelated shots confuse viewers, because the audience assumes what they see matches what they hear. Match each cover shot to a specific phrase, and return to the speaker’s face when their expression matters most."
+  ],
+  "practiceTitle": "Match the cover shots"
 });

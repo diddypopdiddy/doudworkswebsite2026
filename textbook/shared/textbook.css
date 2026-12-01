@@ -3,7 +3,7 @@
 
 :root {
   --paper: #fbfaf7; --card: #ffffff; --ink: #171b1f; --muted: #5d6469; --line: #d6d8d6; --warm: #f1eee6;
-  --cobalt: #3157c8; --cobalt-hover: #2747a8; --soft: #e8edfb; --orange: #b86533;
+  --cobalt: #3157c8; --cobalt-hover: #2747a8; --soft: #e8edfb; --orange: #a3562a;
   --good: #1f7a4d; --good-soft: #e5f3ec; --bad: #a8442a; --bad-soft: #f9ebe5; --screen: #0e1114; --hint: #ffd24a;
   --radius: 10px; --text: 720px; --margin: 260px; --gap: 40px; --content: 1320px;
 }
@@ -290,10 +290,10 @@ input[type="range"] { width: 100%; accent-color: var(--cobalt); height: 28px; }
 
 /* ---------- Part 6 interactives ---------- */
 .map-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 18px; align-items: start; }
-.cam-map { width: 100%; height: auto; background: #f4f5f3; border-radius: var(--radius); border: 1px solid var(--line); }
+.cam-map { width: 100%; height: auto; background: #0f1113; border-radius: var(--radius); border: 1px solid #0f1113; }
 .cam-map .cam { cursor: pointer; }
 .cam-map .cam:focus-visible { outline: none; }
-.cam-map .cam:focus-visible circle.ring { stroke: var(--cobalt); stroke-width: 4; }
+.cam-map .cam:focus-visible circle.ring { stroke: #fff; stroke-width: 4; }
 .stop-frame { position: relative; }
 .sequence-list { list-style: none; padding: 0; display: grid; gap: 8px; }
 .sequence-list li { display: grid; grid-template-columns: 28px 120px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
@@ -522,7 +522,7 @@ input[type="range"] { width: 100%; accent-color: var(--cobalt); height: 28px; }
 .sort-card.done { border-color: var(--good); background: var(--good-soft); }
 .sort-result { font-size: 14px; color: #154e33; }
 .practice-card .q + .sort-items { margin-top: 0; }
-.mini-diagram { margin-top: 10px; } .mini-diagram svg { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+.mini-diagram { margin-top: 12px; max-width: 300px; } .mini-diagram.plan-diagram { max-width: 420px; } .mini-diagram svg { display: block; width: 100%; height: auto; border-radius: 10px; }
 
 /* ---------- Narrower screens (FOUNDATION B2, T2) ---------- */
 @media (max-width: 1180px) {
@@ -653,3 +653,37 @@ input[type="range"] { width: 100%; accent-color: var(--cobalt); height: 28px; }
 .part-topics h2 { padding: 20px 0 10px; font-size: 22px; }
 .part-topics .topic-list { padding-left: 0; }
 .card.warm.part-story { margin-top: 20px; padding: 2px 0 2px 18px; border: 0; border-left: 3px solid var(--orange); border-radius: 0; background: none; }
+
+/* ---------- Lesson phase bands (chosen 29 Nov 2026 from the 4.02 mockups) ----------
+   The background changes across the full width of the lesson column when the lesson changes phase:
+   paper → title and Think first · warm → words and goals · white → reading sections
+   · cool → practice ("Your turn") · warm → Check yourself. No cards or borders.
+   The band is an oversized shadow clipped to the block's own height; the sidebar sits above it. */
+.layout:has(> .sections-card) { overflow-x: clip; }
+.layout:has(> .sections-card) > .sidebar { z-index: 6; }
+.sections-card > .hook { padding: 30px 0 40px; border-top: 0; border-bottom: 0; }
+.sections-card > .hook .q { font-size: 26px; line-height: 1.3; letter-spacing: -.01em; }
+.sections-card > .lesson-start,
+.sections-card > .section,
+.sections-card > .check {
+  --band: #ffffff; position: relative;
+  margin-top: 0 !important; border-top: 0 !important;
+  background: var(--band); box-shadow: 0 0 0 100vmax var(--band); clip-path: inset(0 -100vmax);
+}
+.sections-card > .lesson-start { --band: var(--warm); padding: 34px 0 40px; }
+.sections-card > .section { padding: 56px 0 56px; }
+.sections-card > .section.practice { --band: #e9edf2; }
+/* Two sections in the same band read as one sheet, split by a hairline at the content width. */
+.sections-card > .section:not(.practice) + .section:not(.practice),
+.sections-card > .section.practice + .section.practice { padding-top: 48px; }
+.sections-card > .section:not(.practice) + .section:not(.practice)::before,
+.sections-card > .section.practice + .section.practice::before { content: ''; position: absolute; top: 0; left: 0; right: 0; border-top: 1px solid rgba(23,27,31,.09); }
+.sections-card > .section.practice .section-head { flex-wrap: wrap; }
+.sections-card > .section.practice .section-head::before { content: 'Your turn'; flex-basis: 100%; margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cobalt); }
+.sections-card > .check { --band: var(--warm); padding: 56px 0 60px; }
+.sections-card > .lesson-end { padding-top: 44px; }
+.sections-card .sec-num { font-size: 22px; color: #9aa0a4; }
+@media print {
+  .sections-card > .lesson-start, .sections-card > .section, .sections-card > .check { background: none; box-shadow: none; clip-path: none; padding: 0; }
+  .sections-card > .section + .section::before, .sections-card > .section.practice .section-head::before { content: none; }
+}

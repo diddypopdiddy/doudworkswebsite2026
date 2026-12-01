@@ -1,6 +1,8 @@
 .editor-work[hidden], .editor-small[hidden] { display: none; }
 .editor-work { container: editor-work / inline-size; }
 .editor-exercise .nle { container: practice-editor / inline-size; }
+/* Dim labels at 5:1 on the dark panels (Foundation A); the pinned editor uses #6b6b72. */
+.editor-exercise .nle { --n-tx3: #909098; }
 .editor-actions, .editor-form-row { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem; }
 .editor-actions { margin-block: .65rem; align-items: center; }
 .editor-actions .hint-line { margin: 0; }

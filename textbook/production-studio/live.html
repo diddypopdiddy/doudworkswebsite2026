@@ -15,13 +15,15 @@
 <script type="text/textbook-script" src="../shared/vendor/three.bundle.js"></script>
 <script type="text/textbook-script" src="../shared/studio-models.js"></script>
 <script type="text/textbook-script" src="../shared/studio-live.js"></script>
+<script type="text/textbook-script" src="../shared/studio-lessons.js"></script>
 <script type="text/textbook-script">
 const host = document.getElementById('studio');
 const params = new URLSearchParams(location.search);
 const embed = window.parent !== window && params.get('embed') === '1';
 if (embed) document.body.classList.add('lv-embedded');
 // A lesson can narrow the studio to the departments it teaches: ?dept=light, ?dept=camera, ?dept=sound or a list.
-window.live = LiveStudio.mount(host, { embed, dept: params.get('dept') || '' });
+const lesson = (window.TEXTBOOK_STUDIO_LESSONS || {})[params.get('lesson')] || null;
+window.live = LiveStudio.mount(host, { embed, lesson, dept: params.get('dept') || (lesson ? Object.keys(lesson.departments || {}).filter(k => lesson.departments[k]).join(',') : '') });
 if (embed) {
   const targetOrigin = location.protocol === 'file:' ? '*' : location.origin;
   new ResizeObserver(([entry]) => {

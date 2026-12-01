@@ -21,7 +21,8 @@
     teachTitle: 'Scan behind the subject',
     intro: 'Check the edges of the head and the brightest background object.',
     teach:
-      'A pole can merge with a head. A bright window or busy noticeboard can steal attention. Create [[separation]] by moving the subject forward from the wall.',
+      ["When you frame a shot, it is easy to look only at the person. The camera records everything else too. Before you press record, scan the [[background]] for anything that pulls attention away. Anything that does is a [[distraction]].","Look closely around the edges of the head. A pole, lamp or plant behind someone can look like it is growing out of their head. A bright window steals attention because eyes go to the brightest area first. A busy noticeboard, moving people or a logo can do the same.","Fix most problems by moving, not by editing later. Step sideways or change the camera height, and the pole slides away from the head. Turn the shot so the window is behind the camera. Move the person a few steps away from the wall. That distance creates [[separation]], removes their shadow from the wall and lets the background go softer."],
+    practiceTitle: "Fix the background",
     practice: [
       {
         type: 'quick-check',
@@ -84,7 +85,7 @@
         0,
         'Which quick change separates the line from the head?',
         'Step sideways and reframe',
-        'Increase microphone gain',
+        [["Increase microphone gain","Watch where the pole falls."],["Zoom in on the pole","That makes the pole bigger."],["Ask the person to hold still","Holding still does not move the pole."]],
         'Watch where the pole falls.',
         'A new angle moves the pole off the outline.',
       ],
@@ -92,7 +93,7 @@
         4,
         'Which change helps this wall shadow?',
         'Move the subject forward',
-        'Press the subject against the wall',
+        [["Press the subject against the wall","Inspect the outline on the wall."],["Add a second lamp from the same side","That makes a second shadow."],["Lower the camera","The shadow is caused by the wall being too close."]],
         'Inspect the outline on the wall.',
         'More distance separates the wall and subject.',
       ],
@@ -100,7 +101,7 @@
         2,
         'What competes with the face?',
         'The bright window',
-        'The person’s shirt seam',
+        [["The person’s shirt seam","Look for the brightest patch."],["The person’s eyes","The eyes are the subject, not a distraction."],["The empty floor","Plain areas rarely compete. Find the brightest one."]],
         'Look for the brightest patch.',
         'The window attracts attention.',
       ],

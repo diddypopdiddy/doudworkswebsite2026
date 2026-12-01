@@ -16,19 +16,49 @@ Textbook.postTopic({
       "A reaction changes from shock to a smile at the end. Which hold earns its time?",
       "Keep the change to the smile",
       "Cut away before the expression shifts",
-      "The change adds story information."
+      "The change adds story information.",
+      [
+        [
+          "Cut as soon as the face appears",
+          "The change in expression comes later."
+        ],
+        [
+          "Hold the shot for exactly ten seconds",
+          "Length depends on what the shot shows."
+        ]
+      ]
     ],
     [
       "When might you hold an empty doorway?",
       "The pause makes viewers wait for someone",
       "Every shot must last eight seconds",
-      "Waiting can itself create suspense."
+      "Waiting can itself create suspense.",
+      [
+        [
+          "Never; empty shots are always mistakes",
+          "An empty frame can build suspense."
+        ],
+        [
+          "Whenever you need to fill time",
+          "A hold needs a purpose."
+        ]
+      ]
     ],
     [
       "A close-up flashes so quickly nobody reads the note. Which edit helps?",
       "Extend it until the words register",
       "Trim away its final frames",
-      "Information only counts if viewers have time to take it in."
+      "Information only counts if viewers have time to take it in.",
+      [
+        [
+          "Make it shorter still",
+          "The note is already too fast to read."
+        ],
+        [
+          "Replace it with a wide shot",
+          "A wide shot makes the words harder to read."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -69,5 +99,13 @@ Textbook.postTopic({
       "Clue readable"
     ],
     "think": "What would viewers lose if you cut one second earlier?"
-  }
+  },
+  "teachTitle": "Hold while there is something new",
+  "teachIntro": "A shot earns its time by showing the viewer something.",
+  "teach": [
+    "[[Shot length|shot-length]] is how long a shot stays on screen. A useful rule: hold a shot as long as it shows the viewer something new, then cut. [[New information|new-information]] can be an action, a detail, a change in expression or words that need time to read.",
+    "Cut too soon and the viewer misses the point, such as a note that flashes by before anyone can read it. Hold too long and the audience gets bored and starts to drift. Watch the shot and find the last moment where something changes.",
+    "There is one exception. Sometimes an extra hold is the point: an empty doorway can make the audience wait for someone to appear. If a hold adds suspense or feeling, keep it. If it adds nothing, trim it."
+  ],
+  "practiceTitle": "Trim to the information"
 });

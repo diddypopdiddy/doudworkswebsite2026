@@ -16,19 +16,49 @@ Textbook.postTopic({
       "Which graphic belongs before the first interview answer?",
       "An opening title naming the story",
       "A list of every production helper",
-      "Let viewers know what story they have entered."
+      "Let viewers know what story they have entered.",
+      [
+        [
+          "An end card with a website",
+          "End cards close the video."
+        ],
+        [
+          "A lower third with no name",
+          "The story needs a title first."
+        ]
+      ]
     ],
     [
       "Where should the crew’s names appear together?",
       "In the closing credits",
       "In the speaker’s role line",
-      "Crew attribution has a different job from identifying a speaker."
+      "Crew attribution has a different job from identifying a speaker.",
+      [
+        [
+          "Over the first answer",
+          "Crew names would distract from the speaker."
+        ],
+        [
+          "In the opening title",
+          "The opening title names the story."
+        ]
+      ]
     ],
     [
       "A PSA needs a final website and deadline. Which graphic fits?",
       "An end card",
       "A new lower third naming the speaker again",
-      "Viewers need a final piece of information they can act on."
+      "Viewers need a final piece of information they can act on.",
+      [
+        [
+          "An opening title",
+          "The PSA is ending, not starting."
+        ],
+        [
+          "The full crew credits",
+          "Credits name helpers, not the next step."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Speaker identification"
     ],
     "think": "Where should the camera operator’s name appear and why?"
-  }
+  },
+  "teachTitle": "Each graphic has a job",
+  "teachIntro": "Different text belongs at different moments.",
+  "teach": [
+    "An [[opening title|opening-title]] names the video at the start, so viewers know what they are watching. Keep it short and on screen just long enough to read.",
+    "A [[lower third|lower-third]] identifies a person on screen with their name and role, such as “Maya Chen, Art Club President.” It sits in the lower part of the frame, out of the way of the face, and usually appears the first time each person speaks.",
+    "At the end, [[credits|credits]] thank everyone who made the video: camera, sound, editing, interviewees and music. An [[end card|end-card]] gives the final message, such as a website, a date or “subscribe.” Each graphic has its own job, so do not mix them."
+  ],
+  "practiceTitle": "Build the lower third"
 });

@@ -16,19 +16,49 @@ Textbook.postTopic({
       "The spelling is fixed. What test catches a title covering the mouth?",
       "Watch the full shot with the title visible",
       "Read the title text in the inspector",
-      "The collision occurs between the graphic and the moving picture."
+      "The collision occurs between the graphic and the moving picture.",
+      [
+        [
+          "Check the font name",
+          "The problem is where it sits over the moving picture."
+        ],
+        [
+          "Make the name shorter",
+          "Shortening does not move it off the mouth."
+        ]
+      ]
     ],
     [
       "Which revision fixes white text over a moving bright window?",
       "Add a dark backing and test it through the shot",
       "Change the displayed name",
-      "The backing separates the letters from the changing image."
+      "The backing separates the letters from the changing image.",
+      [
+        [
+          "Make the text bigger",
+          "Bigger white text still washes out."
+        ],
+        [
+          "Change the font",
+          "The font is not the contrast problem."
+        ]
+      ]
     ],
     [
       "What final check tests the viewer’s actual experience?",
       "Watch the export at the smallest intended viewing size",
       "Check only the project’s filename",
-      "Export, display size and timing all matter to a viewer."
+      "Export, display size and timing all matter to a viewer.",
+      [
+        [
+          "Watch it only in the editor",
+          "The editor shows it large."
+        ],
+        [
+          "Read the script again",
+          "Watch the actual export."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Ready for viewers"
     ],
     "think": "Which problem required playback to spot?"
-  }
+  },
+  "teachTitle": "Check every graphic",
+  "teachIntro": "Run the same checks on every title before you export.",
+  "teach": [
+    "This review puts Part 11 together. Every graphic needs the same checks, in order. First, accuracy: compare each [[lower third|lower-third]] with the approved spelling of the name and role.",
+    "Next, [[readability|readability]]. Is the text big enough on a phone? Does it have enough contrast through the whole shot? Is it inside the [[safe area|safe-area]] and clear of faces?",
+    "Last, timing. Is the [[reading time|reading-time]] long enough for someone who has never seen it? Watch the exported video at the smallest viewing size, from start to finish, the way your audience will."
+  ],
+  "practiceTitle": "Repair the graphic"
 });

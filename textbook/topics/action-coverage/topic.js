@@ -1,20 +1,28 @@
 /* 6.08 Action coverage. Content data per FOUNDATION T4. */
 (function () {
   const T = Textbook;
-  const plan = '<svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="220" fill="#f4f5f3"/>'
-    + '<rect x="150" y="50" width="100" height="56" rx="6" fill="#d9cfbd"/><text x="200" y="83" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#5d6469">TABLE</text>'
-    + '<circle cx="200" cy="40" r="14" fill="#3157c8"/><text x="200" y="45" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="800" fill="#fff">P</text>'
-    + cam(200, 200, 'MASTER (wide)') + cam(130, 160, 'MEDIUM') + cam(270, 140, 'CLOSE-UP')
+  const master = T.mediaRecord('room-wide');
+  // Same bird's-eye look as the planner below and the lighting floor plans (shared/interactives.js D.plan).
+  const P = T.draw.plan, C = P.PLAN;
+  const plan = '<svg viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg">' + P.floor(400, 240)
+    + '<rect x="150" y="56" width="100" height="50" rx="6" fill="' + C.table + '" stroke="' + C.edge + '"/>' + P.text(200, 86, 'TABLE', { anchor: 'middle' })
+    + '<circle cx="200" cy="40" r="14" fill="' + C.b + '"/><path d="M200 54 l-5 8 h10z" fill="' + C.b + '"/><text x="200" y="45" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="800" fill="' + C.dark + '">P</text>'
+    + cam(200, 196, 'MASTER (wide)') + cam(112, 150, 'MEDIUM') + cam(288, 136, 'CLOSE-UP')
     + '</svg>';
-  function cam(x, y, label) { return '<g><circle cx="' + x + '" cy="' + y + '" r="14" fill="#171b1f"/><path d="M' + x + ' ' + (y - 14) + ' l-6 -10 h12z" fill="#171b1f"/><text x="' + x + '" y="' + (y + 30) + '" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="800" fill="#171b1f">' + label + '</text></g>'; }
+  function cam(x, y, label) {
+    const ang = Math.atan2(70 - y, 200 - x) * 180 / Math.PI;
+    return '<g><circle cx="' + x + '" cy="' + y + '" r="17" fill="' + C.idle + '" stroke="' + C.idleEdge + '" stroke-width="1.6"/>'
+      + '<g transform="translate(' + x + ' ' + y + ') rotate(' + ang + ')"><rect x="-9" y="-6" width="13" height="12" rx="2" fill="' + C.cam + '"/><path d="M4 -4 L10 -7.5 V7.5 L4 4z" fill="' + C.cam + '"/></g>'
+      + P.text(x, y + 32, label, { anchor: 'middle', fill: C.strong, weight: 800 }) + '</g>';
+  }
 
   T.topic({
     slug: 'action-coverage',
     minutes: 12,
     bigIdea: 'Film the whole action from more than one shot so you have choices.',
     hook: {
-      sequence: [T.seg('room-wide', 6.5, 13.5)],
-      question: 'This scene is one wide shot, all the way through. What can’t you see well?',
+      sequence: [T.seg('room-wide', master.events.sitStart - 1.4, master.events.bookEnd + 1.8)],
+      question: 'Watch the wide master while the Reader opens the book. What can’t you see well?',
       options: ['The book and the person’s face', 'Where the door is', 'How big the room is'],
       answer: 0,
       reveal: 'The wide shot shows the place, but the details that matter are tiny. With closer shots of the same action, the editor could show them. Those extra shots are called [[coverage]].'
@@ -39,17 +47,21 @@
           { type: 'text', html: '<p>[[Coverage]] means all the shots you film of one scene. A common set is a [[master shot]] (a [[wide shot]] of the whole action from start to finish), then a [[medium shot]] and a [[close-up]] of the same action. Each is a separate [[take]].</p><p>With coverage, the editor decides in the edit when to be wide and when to be close. Without it, they are stuck with one view.</p>' },
           { type: 'figure-row', items: [
             { media: 'still-room-wide', caption: '<strong>Master shot.</strong> The whole action.' },
-            { media: 'still-medium-seated', caption: '<strong>Medium.</strong> The person and the table.' },
-            { media: 'still-book-close', caption: '<strong>Close-up.</strong> The book.' }
+            { media: 'still-coverage-medium', caption: '<strong>Medium.</strong> The person and the book.' },
+            { media: 'still-coverage-close', caption: '<strong>Close-up.</strong> The hands and the book.' }
           ] }
         ]
       },
       {
         title: 'Be the editor',
-        intro: 'Three shots of the same action, playing in sync. You choose which one viewers see.',
+        intro: 'Three separate takes are lined up at the key movements. You choose which one viewers see.',
         blocks: [
           { type: 'coverage-switcher', master: 'room-wide',
-            angles: [ { media: 'room-wide', label: 'Master' }, { media: 'sit-medium', label: 'Medium' }, { media: 'book-close', label: 'Close-up' } ],
+            angles: [
+              { media: 'room-wide', label: 'Master' },
+              { media: 'sit-medium', label: 'Medium', match: ['sitStart', 'sitEnd', 'bookStart', 'bookEnd', 'lookStart', 'lookUp'] },
+              { media: 'book-close', label: 'Close-up', match: ['bookStart', 'bookEnd'] }
+            ],
             prompt: 'Play the scene and switch angles while it plays. Each switch is a cut. Notice when an angle isn’t available: that part was never filmed.' },
           { type: 'callout', kind: 'consider', html: 'The close-up only covers the book. What would you film differently so you could use a close-up when the person sits down?' }
         ]

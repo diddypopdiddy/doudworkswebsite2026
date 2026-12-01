@@ -6,6 +6,13 @@
    A topic places one with a block:  { type: 'studio-room', lesson: 'light-direction' }
    (specs/tools/make-shells.sh adds the studio scripts to any topic that uses the block.)
 
+   Lessons marked live run in the Live 3D Studio, and those with monitorPhoto show one stand-in photo per setup.
+   In those, offer only controls that change the photo. Light kit options for that:
+     height: false   no height slider or lifting (the position sets the height)
+     snap: true      a dragged light settles on the nearest of the kit's marks, shown as position buttons
+     pinned: true    lights stay where the lesson puts them; the panel shows On/Off and the light's job
+     dimmerRoles     only these jobs get a dimmer, e.g. ['fill']
+
    Goal tests receive the studio's current state:
      lights   { key: { level, soft }, … } keyed by mark      marks  ['key', 'fill', …]
      cam      { dist, focal, focus, pan, tilt, height, grid, shot, sharp }
@@ -18,14 +25,41 @@
   const CAMERA_ONLY = { light: false, camera: true, sound: false };
   const SOUND_ONLY = { light: false, camera: false, sound: true };
 
+  /* Stand-in photos for the monitor (STAND-IN-PHOTO-PROMPTS.md): one finished photo per setup.
+     They were made with the key on the left of the picture, the fill on the right and the back light
+     behind on the right, so a setup built the other way round shows the photo mirrored. */
+  const STANDIN = {
+    // One bare light in a zone ('front', 'angle', 'side', 'top', 'under', 'back') on side 'L' or 'R'.
+    bare: (zone, side) => zone === 'angle' ? 'standin-key-' + side.toLowerCase() + '-bare'
+      : zone === 'side' ? 'standin-side-' + side.toLowerCase() + '-bare' : 'standin-' + zone + '-bare',
+    keyFill: v => 'standin-' + (v === 0 ? 'key-l-soft' : v <= 37 ? 'key-fill-25' : v <= 62 ? 'key-fill-50' : v < 85 ? 'key-fill-75' : 'key-fill-100'),
+    threePoint(lights) {
+      const lit = r => lights[r]?.on && lights[r].level > 0 ? lights[r] : null;
+      const key = lit('key'), fill = lit('fill'), back = lit('back');
+      const keyed = (id, flip = key.side === 'R') => ({ id, flip });
+      if (key && fill) return keyed(back ? 'standin-three-point' : STANDIN.keyFill(Math.round(100 * fill.level / Math.max(1, key.level))));
+      if (key && back) return keyed('standin-key-back');
+      if (key) return key.soft ? keyed('standin-key-l-soft') : STANDIN.bare('angle', key.side);
+      if (fill) return { id: back ? 'standin-fill-back' : 'standin-fill-only', flip: fill.side === 'L' };
+      if (back) return { id: 'standin-back-only', flip: back.side === 'L' };
+      // A single light is named by where it is (Front light, Side light …), not by a three-point job.
+      const solo = ['front', 'side', 'top', 'under'].find(lit);
+      return solo ? STANDIN.bare(solo, lights[solo].side) : 'standin-all-off';
+    }
+  };
+
   const LESSONS = {
     /* ------------------------------------------------ Part 4: Lighting */
     'light-direction': {
       title: 'Studio: move one light',
-      brief: 'One light, five places. Drag the light around the set and watch where the shadows fall on the monitor.',
+      live: true,
+      // Until the relight photo set is shot, the monitor shows the stand-in photo for the light's zone and side.
+      monitorPhoto: s => s.firstOn ? STANDIN.bare(s.zone, s.side) : 'standin-all-off',
+      brief: 'One light, five places. Pick a place, or drag the stand, and watch where the shadows fall on the monitor.',
       departments: LIGHT_ONLY,
+      // Five photographed places: the light snaps to them, and height belongs to the place (Top and Under), not a slider.
       light: { marks: ['front', 'side', 'top', 'under', 'back'], max: 1, softbox: false, dimmer: false, removable: false,
-        setups: [], start: { front: {} } },
+        height: false, snap: true, setups: [], start: { front: {} } },
       goals: [
         { text: 'Move the light to the side of the subject.', test: s => s.marks.includes('side'),
           why: 'Side light. One cheek is lit and the other drops into shadow.' },
@@ -41,9 +75,15 @@
     },
     'hard-and-soft-light': {
       title: 'Studio: one light, hard or soft',
+      live: true,
+      monitorPhoto: s => {
+        const key = s.lights.key;
+        if (!key?.on) return 'standin-all-off';
+        return key.soft ? 'standin-key-l-soft' : 'standin-key-l-bare';
+      },
       brief: 'The light never moves here. Only its size changes. Watch the edge of the nose shadow on the monitor.',
       departments: LIGHT_ONLY,
-      light: { marks: ['key'], max: 1, softbox: true, dimmer: false, removable: false, setups: [], start: { key: { soft: false } } },
+      light: { marks: ['key'], max: 1, softbox: true, dimmer: false, removable: false, pinned: true, setups: [], start: { key: { soft: false } } },
       goals: [
         { text: 'Put the softbox on the light.', test: s => !!s.lights.key?.soft,
           why: 'The softbox makes the source bigger. The shadow edge now fades gradually.' },
@@ -55,12 +95,16 @@
     },
     'fill-shadows-and-contrast': {
       title: 'Studio: add and dim the fill',
+      live: true,
+      monitorPhoto: s => STANDIN.threePoint(s.lights),
       brief: 'The key light is set and stays put. Your job is the fill: add it, then use its dimmer to choose how dark the shadows get.',
       departments: LIGHT_ONLY,
-      light: { marks: ['fill'], fixed: ['key'], max: 2, softbox: false, dimmer: true, setups: [], start: { key: { soft: true } } },
+      // The fill goes on its mark and stays there: the dimmer is the one control, and every step of it changes the picture.
+      light: { marks: ['fill'], fixed: ['key'], max: 2, softbox: false, dimmer: true, removable: false, pinned: true,
+        setups: [], start: { key: { soft: true } } },
       goals: [
-        { text: 'Add a light on the fill mark, across from the key.', test: s => !!s.lights.fill,
-          why: 'The fill lifts the shadow side so you can see detail there.' },
+        { text: 'Add the fill light. It goes on the other side of the camera from the key.', test: s => !!s.lights.fill,
+          why: 'The fill lifts the shadow side so you can see detail there. A reflector does the same job with bounced light.' },
         { text: 'Dim the fill to 30% or lower.', test: s => s.lights.fill?.level <= 30,
           why: 'Low fill, high contrast. The shadow cheek is dark and the mood is dramatic.' },
         { text: 'Raise the fill to 85% or higher.', test: s => s.lights.fill?.level >= 85,
@@ -71,17 +115,26 @@
     },
     'three-point-lighting': {
       title: 'Studio: build three-point lighting',
-      brief: 'The studio is dark. Take three lights from the kit and give each one a job.',
+      live: true,
+      monitorPhoto: s => STANDIN.threePoint(s.lights),
+      brief: 'The studio is dark. Add three lights, one job each, then switch them off one at a time to see what each one does.',
       departments: LIGHT_ONLY,
-      light: { marks: ['key', 'fill', 'back'], max: 3, softbox: true, dimmer: true, setups: [], start: {} },
+      // Each light has one spot and one job. The controls are on and off: every press shows a different picture.
+      light: { marks: ['key', 'fill', 'back'], max: 3, softbox: false, dimmer: false, removable: false, pinned: true, setups: [], start: {} },
       goals: [
-        { text: 'Place the key light, 45° to camera left.', test: s => !!s.lights.key,
-          why: 'The key sets the direction of the light and shapes the cheek.' },
+        { text: 'Add the first light. It is the key, 45° to camera left.', test: s => !!s.lights.key,
+          why: 'The key sets the direction of the light and shapes the cheek. The far cheek is dark.' },
         { text: 'Add the fill on the other side of the camera.', test: s => !!s.lights.fill,
           why: 'The fill opens up the shadow side of the face.' },
         { text: 'Add the back light behind the subject.', test: s => !!s.lights.back,
-          why: 'The back light puts a rim on the hair and shoulders and separates them from the wall.' },
-        { text: 'Dim the fill to 50% or lower so the key stays in charge.', test: s => s.lights.fill?.level <= 50 && !!s.lights.key && !!s.lights.back,
+          why: 'The back light puts a rim on the hair and shoulder and separates them from the wall.' },
+        { text: 'Switch the key light off. Look at what is left.',
+          test: s => !!s.lights.key && !s.lights.key.on && !!s.lights.fill?.on && !!s.lights.back?.on,
+          why: 'Without the key the face is dim and flat. The fill and back light only support the key.' },
+        { text: 'Switch the key back on and the back light off.',
+          test: s => !!s.lights.key?.on && !!s.lights.fill?.on && !!s.lights.back && !s.lights.back.on,
+          why: 'The face reads well, but the hair and shoulders sink into the wall again.' },
+        { text: 'Finish with all three lights on.', test: s => !!s.lights.key?.on && !!s.lights.fill?.on && !!s.lights.back?.on,
           why: 'That is three-point lighting: shape from the key, detail from the fill, separation from the back light.' }
       ]
     },
@@ -257,32 +310,29 @@
       return { el: T.el('div', { className: 'placeholder' }, 'Studio activity unavailable.'), wide: true };
     }
 
+    const done = el => ({ el, wide: true, interactive: true, printNote: 'Studio activity: open this topic online to try it.' });
+
+    /* Lessons not marked live (camera, sound, the full interview) run in the stepped exercise: it has the goals,
+       the camera and sound controls they test, and the photo monitor. One tool per lesson, so no tabs. */
+    if (!lesson.live) {
+      const guide = T.el('div', { className: 'studio-room' });
+      const mountGuide = () => window.ProductionStudio.mount(guide, {
+        lockDepartments: true, ...lesson, ...(block.options || {}), embed: true, root: T.url('')
+      });
+      // Mount once the block is on the page, so the set can measure itself.
+      requestAnimationFrame(() => requestAnimationFrame(mountGuide));
+      return done(T.el('div', { className: 'st-lesson no-print' }, guide));
+    }
+
+    /* Live lessons run entirely in the Live 3D Studio: its own step bar carries the goals. */
     const url = new URL(T.url('production-studio/live.html'));
     url.searchParams.set('embed', '1');
+    url.searchParams.set('lesson', block.lesson);
     // Only the departments this topic teaches can be adjusted; the rest of the set stays as dressing.
     const departments = Object.keys(lesson.departments || {}).filter(key => lesson.departments[key]);
     if (departments.length) url.searchParams.set('dept', departments.join(','));
-    const id = T.uid();
-    const frame = T.el('iframe', { className: 'st-lesson-frame', id: id + '-live',
+    const frame = T.el('iframe', { className: 'st-lesson-frame', id: T.uid() + '-live',
       title: 'Live 3D Studio', src: url.href, loading: 'lazy', height: '620' });
-    const guide = T.el('div', { id: id + '-guided', className: 'studio-room', hidden: true });
-    const liveButton = T.el('button', { type: 'button', 'aria-pressed': 'true', 'aria-controls': frame.id,
-      onclick: () => chooseView(false) }, 'Live 3D Studio');
-    const guideButton = T.el('button', { type: 'button', 'aria-pressed': 'false', 'aria-controls': guide.id,
-      onclick: () => chooseView(true) }, 'Guided exercise');
-
-    function chooseView(showGuide) {
-      frame.hidden = showGuide;
-      guide.hidden = !showGuide;
-      liveButton.setAttribute('aria-pressed', String(!showGuide));
-      guideButton.setAttribute('aria-pressed', String(showGuide));
-      if (showGuide && !guide.firstChild) {
-        window.ProductionStudio.mount(guide, {
-          lockDepartments: true, ...lesson, ...(block.options || {}), embed: true, root: T.url('')
-        });
-      }
-    }
-
     const frameOrigin = url.protocol === 'file:' ? 'null' : url.origin;
     window.addEventListener('message', event => {
       if (event.source !== frame.contentWindow || event.origin !== frameOrigin ||
@@ -290,9 +340,6 @@
       const height = event.data.height;
       if (Number.isFinite(height) && height > 0) frame.height = Math.ceil(height);
     });
-    const viewControls = T.el('div', { className: 'st-lesson-views', role: 'group', 'aria-label': 'Studio view' },
-      liveButton, guideButton);
-    const activity = T.el('div', { className: 'st-lesson no-print' }, viewControls, frame, guide);
-    return { el: activity, wide: true, interactive: true, printNote: 'Studio activity: open this topic online to try it.' };
+    return done(T.el('div', { className: 'st-lesson no-print' }, frame));
   };
 })();

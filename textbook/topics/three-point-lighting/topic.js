@@ -17,7 +17,8 @@
     teachTitle: 'Give each light a job',
     intro: 'Follow the cheek shadow and the hairline independently.',
     teach:
-      'The [[key light]] establishes direction. A [[fill light]] reveals shadow detail. A [[back light]] catches the outline from behind.',
+      ["[[Three-point lighting|three-point-lighting]] is the standard setup for interviews and talking heads. It uses three lights, and each one has a job.","The [[key light]] is the main and brightest light. It usually sits to one side of the camera, angled toward the face, and it sets the direction of the shadows. The [[fill light]] goes on the other side of the camera. It is softer or farther away, and it lifts the shadows the key leaves behind. A reflector can do the fill’s job.","The [[back light]] sits behind the subject, high and pointed at the back of the head and shoulders. It draws a thin bright rim that separates the person from the background. Set the lights one at a time: key first, then fill, then back light, and check the face on the monitor after each one."],
+    practiceTitle: "Give each light its job",
     beforePractice: [
       H.quiz(
         H.q(
@@ -41,28 +42,28 @@
     ],
     activities: [
       H.section(
-        'Switch the lamps',
-        'Each position in the overhead map corresponds to a different job.',
-        H.text('Try each lamp alone, then combine the three.'),
+        'Read the floor plan',
+        'Three lamps, seen from above.',
         {
-          type: 'light-plot',
-          photos: Object.fromEntries(
-            ['off', 'key', 'fill', 'back', 'key-fill', 'key-back', 'fill-back', 'key-fill-back'].map(
-              (state) => [state, 'p4-plot-' + state],
-            ),
-          ),
+          type: 'text',
+          html: '<p>This is the setup from above. The key and the fill sit on either side of the camera. The back light sits behind the subject, out of the shot. The studio below uses the same three marks.</p><div class="mini-diagram plan-diagram">' + H.threePointMap() + '</div>',
         },
-      ),
-      H.section(
-        'Follow the setup',
-        'The setup begins with a key, then adds fill and a rim.',
-        H.text('Watch the order in which the three positions light up.'),
-        H.watch('study-three', 'Three-lamp plot', 2.75, 'Which lamp is behind the chair?'),
+        {
+          type: 'quick-check',
+          q: 'On the floor plan, which lamp is behind the subject?',
+          options: [
+            { text: 'The key light', clue: 'The key is in front, to the left of the camera.' },
+            'The back light',
+            { text: 'The fill light', clue: 'The fill is in front, to the right of the camera.' },
+          ],
+          answer: 1,
+          explain: 'The back light is behind the subject, on the far side from the camera.',
+        },
       ),
       H.section(
         'Build the setup in the studio',
         'Three lights from the kit, one job each.',
-        H.text('Start in the dark. Place the key, the fill and the back light, and check the monitor after each one.'),
+        H.text('Start in the dark. Add the key, the fill and the back light, and check the monitor after each one. Then switch lights off one at a time to see what each one was doing.'),
         { type: 'studio-room', lesson: 'three-point-lighting' },
       ),
     ],
@@ -94,7 +95,7 @@
         2,
         'Which lamp would help separate the hair?',
         'Back light',
-        'More fill near the lens',
+        [["More fill near the lens","Look at the outline against the wall."],["A brighter key light","The key lights the face, not the edge of the hair."],["Turn off the fill","That darkens the cheek but does not separate the hair."]],
         'Look at the outline against the wall.',
         'A source behind catches the edge.',
       ],
@@ -102,7 +103,7 @@
         3,
         'Which lamp would open the dark cheek?',
         'Fill opposite the key',
-        'A second back light',
+        [["A second back light","Locate the missing facial detail."],["Move the key behind the person","That would make the face darker."],["Raise the ISO a lot","That brightens everything and adds grain; it does not shape the shadow."]],
         'Locate the missing facial detail.',
         'Fill returns light to the shadow.',
       ],
@@ -110,7 +111,7 @@
         null,
         'A person looks screen left. Where could the key go for light from the gaze side?',
         'Left of camera, angled toward the face',
-        'Directly behind the person',
+        [["Directly behind the person","Follow the subject’s gaze."],["Right of camera, on the side away from the gaze","That lights the back of the cheek. Follow the gaze."],["On the floor below the chin","Underlight looks spooky in an interview."]],
         'Follow the subject’s gaze.',
         'The face turns toward a screen-left key.',
       ],

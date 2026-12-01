@@ -16,19 +16,49 @@ Textbook.postTopic({
       "A speaker gestures low on screen. Which region should you protect?",
       "The moving hand as well as the face",
       "Only the still background",
-      "The hand may carry information during the line."
+      "The hand may carry information during the line.",
+      [
+        [
+          "The ceiling",
+          "Nothing important happens there."
+        ],
+        [
+          "The empty background only",
+          "The hand carries information."
+        ]
+      ]
     ],
     [
       "A safe corner becomes busy after a pan. What is the best check?",
       "Scrub the whole title interval",
       "Inspect only the opening frame",
-      "The background and action can move behind fixed words."
+      "The background and action can move behind fixed words.",
+      [
+        [
+          "Make the text bigger",
+          "Size does not show what happens later."
+        ],
+        [
+          "Move the text every frame",
+          "Check the whole shot first."
+        ]
+      ]
     ],
     [
       "Every corner contains important action. Which revision creates room?",
       "Shorten or retime the graphic",
       "Place it closer to an outer edge regardless of cropping",
-      "Timing can open space when repositioning cannot."
+      "Timing can open space when repositioning cannot.",
+      [
+        [
+          "Make the text transparent",
+          "Invisible text is not useful."
+        ],
+        [
+          "Put it over the face anyway",
+          "Faces must stay visible."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -57,5 +87,13 @@ Textbook.postTopic({
       "Revised placement"
     ],
     "think": "What changes if the speaker moves during the title?"
-  }
+  },
+  "teachTitle": "Do not cover what matters",
+  "teachIntro": "Find the faces and action before placing words.",
+  "teach": [
+    "[[Text placement|text-placement]] means putting words where they are easy to read and do not hide anything important. Before placing a title, find the faces, hands and action in the shot.",
+    "Never cover a mouth or eyes, because viewers read expressions to understand a speaker. Lower thirds usually sit at the bottom left or right, away from the face but inside the [[safe area|safe-area]].",
+    "Video moves, so a corner that is empty at the start may fill with a hand later. Scrub through the whole time the title is visible. Avoid [[clutter|clutter]]: too many graphics at once compete with each other and with the picture."
+  ],
+  "practiceTitle": "Place the title"
 });

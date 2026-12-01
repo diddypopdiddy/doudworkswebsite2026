@@ -21,7 +21,8 @@
     teachTitle: 'Return light to the dark side',
     intro: 'Watch the shadow cheek while the key stays in place.',
     teach:
-      'A white card or wall can act as a [[reflector]]. Its [[bounce light]] becomes [[fill light]]. More fill reduces the [[contrast]] between the two cheeks.',
+      ["When one light hits a face from the side, one cheek is bright and the other is dark. The difference in brightness between them is [[contrast]]. High contrast looks dramatic. Low contrast looks open and friendly.","[[Fill light]] brightens the dark side without changing where the main light comes from. You do not need a second lamp. A white card, a sheet of foam board or a light-coloured wall can act as a [[reflector]]. It catches the main light and sends [[bounce light]] back into the shadow.","Move the reflector closer and the shadow gets lighter. Move it farther away and the shadow gets darker. A gold or silver reflector bounces more light than white. Black card does the opposite: it soaks up light and deepens the shadow for a more dramatic look."],
+    practiceTitle: "Control the shadow",
     teachVisual: H.fig({ id: 'p4-source-bounce' }, 'The white card on the shadow side bounces some of the key light back toward the face.'),
     activities: [
       H.section(
@@ -46,7 +47,7 @@
       H.section(
         'Set the fill yourself',
         'The key stays put. The fill is yours.',
-        H.text('Add the fill light, then use its dimmer to choose how dark the shadow side gets.'),
+        H.text('In the studio the fill is a second lamp with a dimmer. Turning the dimmer up does the same job as moving a reflector closer. Add the fill light, then use its dimmer to choose how dark the shadow side gets.'),
         { type: 'studio-room', lesson: 'fill-shadows-and-contrast' },
       ),
     ],
@@ -78,7 +79,7 @@
         0,
         'Where should white card go to reveal the shadow cheek?',
         'On the shadow side facing the key',
-        'Behind the camera facing away from the key',
+        [["Behind the camera facing away from the key","Trace where light must bounce."],["On the bright side facing the subject","That cheek is already lit."],["Above the light, facing the ceiling","The bounce needs to reach the dark cheek."]],
         'Trace where light must bounce.',
         'The card redirects the key toward the dark cheek.',
       ],
@@ -86,7 +87,7 @@
         4,
         'What happened to the contrast?',
         'The difference between cheeks fell',
-        'Both cheeks became dark',
+        [["Both cheeks became dark","Compare the bright and shadow sides."],["The difference between cheeks grew","Look again: the dark cheek got brighter."],["The light changed direction","The key stayed in place."]],
         'Compare the bright and shadow sides.',
         'Added fill reduces the difference.',
       ],
@@ -94,7 +95,7 @@
         null,
         'How could you keep more shadow with the same card?',
         'Move the card farther from the face',
-        'Move the card closer',
+        [["Move the card closer","Compare how much light the card can return."],["Swap it for a silver reflector","Silver bounces more light, not less."],["Add a second key light","That adds light instead of keeping shadow."]],
         'Compare how much light the card can return.',
         'Moving it back reduces the bounced light.',
       ],

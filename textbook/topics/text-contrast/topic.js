@@ -16,19 +16,49 @@ Textbook.postTopic({
       "When is a drop shadow most useful?",
       "When a small dark edge separates letters from a bright detail",
       "When the entire caption is behind a person",
-      "A shadow changes edge separation, not layer order."
+      "A shadow changes edge separation, not layer order.",
+      [
+        [
+          "When the text is already on a dark box",
+          "The box already gives contrast."
+        ],
+        [
+          "Never; shadows are old-fashioned",
+          "Shadows separate edges."
+        ]
+      ]
     ],
     [
       "The left half of a shot is bright and the right half is dark. Which treatment is most consistent?",
       "White text over a dark box",
       "White text with no backing",
-      "A backing controls the surface behind every letter."
+      "A backing controls the surface behind every letter.",
+      [
+        [
+          "Yellow text with no backing",
+          "Yellow still disappears on bright areas."
+        ],
+        [
+          "Make the text smaller",
+          "Size does not fix contrast."
+        ]
+      ]
     ],
     [
       "A moving highlight washes out one word midway. When must you judge the title?",
       "Throughout the shot, including that frame",
       "Only on the first paused frame",
-      "Contrast can change while the title stays still."
+      "Contrast can change while the title stays still.",
+      [
+        [
+          "Only on the last frame",
+          "Check the whole time it is visible."
+        ],
+        [
+          "Never; contrast stays the same",
+          "Moving pictures change contrast."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Contrast treatment"
     ],
     "think": "Which frame in the moving shot would you use as the hardest test?"
-  }
+  },
+  "teachTitle": "Separate the letters from the picture",
+  "teachIntro": "Words need contrast with whatever is behind them.",
+  "teach": [
+    "[[Contrast|contrast]] is the difference between the letters and what sits behind them. White text on a dark wall is easy to read. White text on a bright sky almost disappears.",
+    "Video backgrounds change. The camera moves, people walk through and lights flicker, so a title that is readable on the first frame may wash out a second later. A [[drop shadow|drop-shadow]] adds a dark edge around each letter, which helps against small bright patches.",
+    "A [[background box|background-box]], a solid or semi-transparent shape behind the text, gives the most reliable contrast, because the letters always sit on the same colour. Check the title through the whole shot, not just one paused frame."
+  ],
+  "practiceTitle": "Fix the contrast"
 });

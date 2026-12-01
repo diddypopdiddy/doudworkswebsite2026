@@ -45,7 +45,8 @@
     teachTitle: 'Leave room for louder words',
     intro: 'Find the highest peak during the loudest phrase.',
     teach:
-      '[[Audio level]] varies as the speaker talks. A [[peak]] is a momentary high point. [[Monitoring]] on headphones catches fabric rub and distortion that level alone cannot identify.',
+      ["[[Gain]] sets how strongly the camera or recorder captures sound. The [[audio level]] meter shows the result, jumping up and down as someone speaks. Each high point is a [[peak]].","If gain is too high, the loudest words hit the top of the meter and get cut off. That harsh distortion is [[clipping]], and you cannot repair it in the edit. If gain is too low, the voice is weak and turning it up later adds hiss. Aim for normal speech peaking around −12 dB, which leaves room for a laugh or a shout.","Set gain during a rehearsal, using the loudest line in the scene. Then keep listening with headphones the whole time. [[Monitoring]] catches what a meter cannot show, such as clothing rubbing on the mic, a buzzing light or a plane overhead. The headphone volume knob only changes what you hear, not what is recorded."],
+    practiceTitle: "Set the level",
     activities: [
       H.section(
         'Set the gain',
@@ -88,7 +89,7 @@
         1,
         'What happened to the loudest parts?',
         'They hit a ceiling',
-        'The room became silent',
+        [["The room became silent","Compare the tops of the largest peaks."],["They got quieter","Look at the flat tops at the limit."],["They turned into music","The tops are flattened, which is distortion."]],
         'Compare the tops of the largest peaks.',
         'The tops flatten at the recording limit.',
       ],
@@ -96,7 +97,7 @@
         2,
         'What would be a sensible adjustment at recording time?',
         'Raise gain while listening to a rehearsal',
-        'Turn the headphone level up and leave the recording unchanged',
+        [["Turn the headphone level up and leave the recording unchanged","Separate monitoring volume from the recorded file."],["Wait and fix it in the edit","A weak recording gets hissy when boosted."],["Move the mic farther away","That makes the voice quieter still."]],
         'Separate monitoring volume from the recorded file.',
         'Raising recording gain increases captured level.',
       ],
@@ -104,7 +105,7 @@
         null,
         'Meters look safe, but you hear rubbing. What should you change?',
         'Secure the microphone or clothing',
-        'Raise the gain',
+        [["Raise the gain","The problem is audible at a safe level."],["Lower the headphone volume","The rubbing is still recorded."],["Ignore it because the meter is fine","The meter cannot tell rubbing from words."]],
         'The problem is audible at a safe level.',
         'Fixing contact removes rubbing at its source.',
       ],

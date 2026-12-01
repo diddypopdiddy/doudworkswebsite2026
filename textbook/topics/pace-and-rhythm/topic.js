@@ -16,19 +16,49 @@ Textbook.postTopic({
       "Which pattern accelerates toward a reveal?",
       "4 s, 2 s, 1 s",
       "1 s, 2 s, 4 s",
-      "The time between cuts keeps getting shorter."
+      "The time between cuts keeps getting shorter.",
+      [
+        [
+          "3 s, 3 s, 3 s",
+          "Equal lengths keep a steady pace."
+        ],
+        [
+          "1 s, 4 s, 1 s",
+          "The middle shot slows things down."
+        ]
+      ]
     ],
     [
       "A quiet apology needs a moment to land. Where should you lengthen the shot?",
       "On the listener’s response",
       "On an unrelated empty hallway",
-      "The listener’s face carries the emotional change."
+      "The listener’s face carries the emotional change.",
+      [
+        [
+          "On the title card",
+          "The emotion is in the listener."
+        ],
+        [
+          "Cut faster through the whole apology",
+          "A quiet moment needs time."
+        ]
+      ]
     ],
     [
       "How could you add a surprise to a steady rhythm?",
       "Hold one reaction longer than the established pattern",
       "Keep every length identical",
-      "A break stands out against the pattern viewers have learned."
+      "A break stands out against the pattern viewers have learned.",
+      [
+        [
+          "Make every shot shorter by the same amount",
+          "The pattern stays the same."
+        ],
+        [
+          "Remove the music",
+          "The surprise comes from the shot lengths."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -69,5 +99,13 @@ Textbook.postTopic({
       "Urgent rhythm"
     ],
     "think": "Where could one longer hold change the feeling?"
-  }
+  },
+  "teachTitle": "Feel the speed of the edit",
+  "teachIntro": "Shot lengths set the energy of a sequence.",
+  "teach": [
+    "[[Pace|pace]] is how fast an edit feels. Short shots and frequent cuts feel fast, urgent and exciting. Long shots and fewer cuts feel calm, thoughtful or tense.",
+    "[[Rhythm|rhythm]] is the pattern the shot lengths make. A pattern that gets shorter and shorter (4 seconds, 2, 1) speeds up toward a climax. A pattern that gets longer slows things down. Once viewers feel a rhythm, breaking it stands out: one long shot in the middle of fast cuts makes the audience stop and pay attention.",
+    "Music can guide the rhythm. A fast [[tempo|tempo]] invites quicker cuts, but you do not need to cut on every beat. Choose pace from the feeling the scene needs, then watch the whole sequence at normal speed to feel it."
+  ],
+  "practiceTitle": "Set the pace"
 });

@@ -40,7 +40,13 @@
               { label: 'Look, then the book', note: 'The person looks down, and we cut to what is below their eyes: the book. It feels like we see what they see.', segments: [T.seg('face-close', 0.2, 2.6), T.seg('book-close', 1.0, 4.4)] },
               { label: 'Look, then the hallway', note: 'The person looks down, but we cut to an empty hallway at eye level. It doesn’t feel like what they see, so the cut feels random.', segments: [T.seg('face-close', 0.2, 2.6), T.seg('hall-walk', 0.0, 1.8)] }
             ] },
-          { type: 'video-segments', media: 'eyeline-wrong', label: 'Looking at the clock', pauses: [{ at: 2, prompt: 'Which way is the person looking? Where should the clock be?' }] }
+          { type: 'sequence-compare', prompt: 'Now watch the Reader look up. Which next shot makes sense?',
+            versions: [
+              { label: 'Look up, then the clock', note: 'The view from below matches the Reader’s upward look.',
+                segments: [T.seg('face-close', 2.15, 4.2), T.seg('coverage-cutaway', 0.5, 3)] },
+              { label: 'Look up, then the hallway', note: 'The hallway is at eye level, so it feels like a different place.',
+                segments: [T.seg('face-close', 2.15, 4.2), T.seg('hall-walk', 0.15, 1.85)] }
+            ] }
         ]
       },
       {
@@ -58,7 +64,7 @@
               { prompt: '<strong>Practice.</strong> The person looks down. Which shot should come next?', stem: { id: 'still-face-close', caption: 'Shot 1: looks down' },
                 options: [ { id: 'still-hall-empty', label: 'A', clue: 'That’s at eye level, not below them.' }, { id: 'still-book-close', label: 'B' }, { id: 'still-room-wide', label: 'C', clue: 'A wide shot of the room isn’t what their eyes are on.' } ],
                 answer: 1, explain: 'The book is below them, seen from above, the way they see it.' },
-              { prompt: 'The person sits at a table and looks <strong>up</strong> at the wall clock. Which clock shot matches their eyeline?', stem: { media: 'p6-reader-look-up', alt: 'A person looking up and off-screen right.', caption: 'Shot 1' },
+              { prompt: 'The person sits at a table and looks <strong>up</strong> at the wall clock. Which clock shot matches their eyeline?', stem: { media: 'p6-reader-look-up', alt: 'The Reader looks up and off-screen left.', caption: 'Shot 1' },
                 options: [ { media: 'p6-clock-overhead', alt: 'A clock seen from above, lying on a table', label: 'A', clue: 'This is seen from above. They are looking up.' }, { media: 'p6-clock-low', alt: 'A clock high on a wall, seen from below', label: 'B' }, { media: 'p6-clock-level', alt: 'A clock seen straight on', label: 'C', clue: 'Close, but they are looking up, so we should look up too.' } ],
                 answer: 1, explain: 'Seen from below, as if from their chair.' },
               { prompt: 'Person 1 looks off-screen right at Person 2. Which shot of Person 2 makes their eyelines meet?', stem: { media: lookRight, alt: 'Person 1 looking off-screen right.', caption: 'Person 1' },

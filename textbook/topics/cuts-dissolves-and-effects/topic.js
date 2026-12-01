@@ -16,19 +16,49 @@ Textbook.postTopic({
       "Which transition ends an interview by taking the picture into darkness?",
       "Fade to black",
       "Wipe",
-      "The whole picture gradually loses brightness."
+      "The whole picture gradually loses brightness.",
+      [
+        [
+          "Dissolve",
+          "A dissolve blends into another picture, not darkness."
+        ],
+        [
+          "Cut",
+          "A cut changes instantly."
+        ]
+      ]
     ],
     [
       "The next answer follows immediately in the same interview. Which transition keeps attention on the words?",
       "A direct cut",
       "A full-screen patterned wipe",
-      "There is no change in time or place to emphasize."
+      "There is no change in time or place to emphasize.",
+      [
+        [
+          "A slow dissolve",
+          "A dissolve suggests time passing."
+        ],
+        [
+          "A fade to black between answers",
+          "A fade suggests an ending."
+        ]
+      ]
     ],
     [
       "When might a wipe earn its place?",
       "A playful chapter change repeats the show’s visual style",
       "Two halves of one uninterrupted sentence",
-      "The visible moving edge attracts attention to the change."
+      "The visible moving edge attracts attention to the change.",
+      [
+        [
+          "Between every shot in an interview",
+          "Repeated wipes distract from the words."
+        ],
+        [
+          "To hide a mistake in the middle of a sentence",
+          "A wipe draws attention to the edit."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Mid-dissolve"
     ],
     "think": "What story cue could justify the dissolve?"
-  }
+  },
+  "teachTitle": "How shots meet",
+  "teachIntro": "Most edits are straight cuts. Every other transition needs a reason.",
+  "teach": [
+    "A [[transition|transition]] is how one shot changes to the next. The most common by far is the [[cut|cut]]: one frame of the first shot, then one frame of the next. Viewers barely notice cuts, which keeps their attention on the story.",
+    "Other transitions are noticed, so they say something. A [[dissolve|dissolve]] blends one picture into the next and usually means time has passed or the place has changed. A [[fade to black|fade-to-black]] slowly darkens the picture and suggests an ending. A [[wipe|wipe]] slides a new picture across the old one. It is playful and works best when it matches the style of the show.",
+    "Beginners often add star wipes and spins to every cut. That makes a video look amateur and slows it down. Use a cut by default, and choose a transition only when you can say what it means."
+  ],
+  "practiceTitle": "Choose the transition"
 });

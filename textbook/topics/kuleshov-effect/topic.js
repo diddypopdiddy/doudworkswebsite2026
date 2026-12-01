@@ -1,7 +1,9 @@
 /* Lesson evidence, checks and guided-note prompts. */
 Textbook.postTopic({
   "slug": "kuleshov-effect",
-  "visual": { "media": "p10-neutral-face" },
+  "visual": {
+    "media": "p10-neutral-face"
+  },
   "hook": [
     "Which earlier image gives the face a reason to seem hungry?",
     "The soup",
@@ -13,19 +15,49 @@ Textbook.postTopic({
       "What must stay identical to test the effect?",
       "The face clip and its length",
       "Only the location of the camera",
-      "A new expression would give another reason for the change."
+      "A new expression would give another reason for the change.",
+      [
+        [
+          "The music under the scene",
+          "Music can change too, but the test is about the face."
+        ],
+        [
+          "The colour of the object",
+          "The object can change; the face must not."
+        ]
+      ]
     ],
     [
       "A neutral face follows an empty chair. What might viewers infer?",
       "Someone is missed",
       "The person is reading a menu",
-      "The empty place can suggest an absence."
+      "The empty place can suggest an absence.",
+      [
+        [
+          "The person is about to sneeze",
+          "Nothing in the shots suggests a sneeze."
+        ],
+        [
+          "The person is angry at the camera",
+          "An empty chair suggests absence, not anger."
+        ]
+      ]
     ],
     [
       "Which edit tests the importance of context?",
       "Swap the chair for a trophy and replay the same face",
       "Swap both the face and the chair",
-      "Changing only the surrounding object isolates its effect."
+      "Changing only the surrounding object isolates its effect.",
+      [
+        [
+          "Replace the face with a smiling one",
+          "Changing the face adds a second variable."
+        ],
+        [
+          "Show the face twice in a row",
+          "Nothing has changed around the face."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -66,5 +98,13 @@ Textbook.postTopic({
       "After the cake"
     ],
     "think": "What stayed constant in your test and why was that important?"
-  }
+  },
+  "teachTitle": "Same face, different feeling",
+  "teachIntro": "The shot next to a face changes how we read it.",
+  "teach": [
+    "In the 1920s the Soviet filmmaker Lev Kuleshov showed audiences the same blank face of an actor, cut next to different shots: a bowl of soup, a child, a coffin. Viewers praised the actor’s hunger, tenderness and grief, even though the face never changed.",
+    "This is the [[Kuleshov effect|kuleshov-effect]]. A [[reaction shot|reaction-shot]] does not carry its meaning alone. Viewers borrow [[context|context]] from the shot before it and decide what the person must be feeling.",
+    "Editors use this all the time. A neutral face after a birthday cake can read as happy or as lonely, depending on what came before. To test it, change only the neighbouring shot and keep the face clip exactly the same."
+  ],
+  "practiceTitle": "Change the context"
 });

@@ -16,19 +16,49 @@ Textbook.postTopic({
       "Which caption identifies a story-relevant sound for a silent viewer?",
       "[school bell rings]",
       "[something happens]",
-      "A specific sound label communicates the information the viewer missed."
+      "A specific sound label communicates the information the viewer missed.",
+      [
+        [
+          "[music]",
+          "Which sound matters to the story?"
+        ],
+        [
+          "[noise]",
+          "Name the specific sound."
+        ]
+      ]
     ],
     [
       "What makes a caption track closed?",
       "The viewer can switch it on or off",
       "It always translates speech into another language",
-      "Closed refers to display control."
+      "Closed refers to display control.",
+      [
+        [
+          "It appears in a box",
+          "Closed is about switching on or off."
+        ],
+        [
+          "It is always at the top",
+          "Position is not what makes it closed."
+        ]
+      ]
     ],
     [
       "How do you verify a sentence that a machine transcribed incorrectly?",
       "Listen at that cue and compare the words with the recording",
       "Accept any sentence with the right length",
-      "Timing alone cannot repair a changed meaning."
+      "Timing alone cannot repair a changed meaning.",
+      [
+        [
+          "Trust the machine because it is fast",
+          "Machines make mistakes."
+        ],
+        [
+          "Shorten the caption to fit",
+          "The words must match the recording."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Corrected cue"
     ],
     "think": "How would an early cue change the audience’s experience?"
-  }
+  },
+  "teachTitle": "Right words, right moment",
+  "teachIntro": "Captions must match what is said and when.",
+  "teach": [
+    "[[Captions|captions]] show spoken words and important sounds as text. Deaf and hard-of-hearing viewers rely on them, and so do people watching with the sound off. [[Closed captions|closed-captions]] can be switched on or off by the viewer. [[Subtitles|subtitles]] usually translate or transcribe dialogue.",
+    "Accuracy means every word matches what was said. Automatic transcription is a helpful start, but it gets names, technical words and quiet speech wrong. Listen to each line and fix every mistake. Include sounds that matter to the story, such as [school bell rings].",
+    "[[Caption timing|caption-timing]] means each caption appears when the words start and disappears when they end. A caption that comes too late or stays too long confuses viewers. Check both the start and the end of every line."
+  ],
+  "practiceTitle": "Correct the captions"
 });

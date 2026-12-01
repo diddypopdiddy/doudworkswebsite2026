@@ -8,7 +8,7 @@
     minutes: 15,
     bigIdea: 'Start empty. End empty.',
     hook: {
-      sequence: [T.seg('hall-walk', 3.1, 4.4), T.seg('room-wide', 3.2, 6.0)],
+      sequence: [T.seg('hall-walk', H.enter + 0.55, H.exit - 0.55), T.seg('room-wide', R.enter + 1, R.sitStart - 2)],
       question: 'Watch the two shots. What feels wrong?',
       options: ['The person appears out of nowhere, then vanishes', 'The person walks too slowly', 'Nothing. It looks smooth.'],
       answer: 0,
@@ -97,7 +97,7 @@
         { text: 'As soon as they reach the edge', clue: 'Part of them is still in the shot.' },
         { text: 'While they are in the middle', clue: 'That cuts them off.' }
       ], answer: 0, explain: 'Keep recording for a second or two of empty frame.' },
-      { pair: [ { id: 'still-hall-mid', caption: 'Shot 1: walking screen right' }, { id: 'still-room-wide', caption: 'Shot 2: the room' } ], q: 'The person exits the hallway on screen right. In the room shot, which entrance keeps them moving the same way?', options: [
+      { pair: [ { id: 'still-hall-mid', caption: 'Shot 1: walking screen right' }, { id: 'still-hall-medium', caption: 'Shot 2: by the lockers' } ], q: 'The person exits Shot 1 on screen right. In Shot 2, which entrance keeps them moving the same way?', options: [
         'Entering from screen left',
         { text: 'Entering from screen right', clue: 'That would look like they turned around.' },
         { text: 'It doesn’t matter', clue: 'Screen direction carries across the cut.' }

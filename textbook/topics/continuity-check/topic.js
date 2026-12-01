@@ -3,6 +3,7 @@
   const T = Textbook;
   const before = 'p6-desk-base';
   const H = T.mediaRecord('hall-walk').events, R = T.mediaRecord('room-wide').events;
+  const bookEnd = T.mediaRecord('book-close').events.noteDrop + 0.85;
   const sit = p => T.time('room-wide', 'sit', p), msit = p => T.time('sit-medium', 'sit', p), mbook = p => T.time('sit-medium', 'book', p), cbook = p => T.time('book-close', 'book', p);
 
   T.topic({
@@ -52,6 +53,12 @@
         intro: 'Most errors come from a few places.',
         blocks: [
           { type: 'text', html: '<ul><li><strong>Props:</strong> how full a cup is, where a phone sits, whether a book is open. A [[prop]] is any object in the scene.</li><li><strong>Costume and hair:</strong> a jacket zipped, then unzipped; hair behind the ear, then in front.</li><li><strong>Hands and actions:</strong> the book picked up with the right hand in the wide, the left hand in the close-up.</li><li><strong>Light:</strong> sunlight moves, clouds pass, a lamp gets switched off.</li><li><strong>Direction:</strong> a person walking toward screen right, then screen left. That breaks [[screen direction]].</li></ul>' },
+          { type: 'figure-row', items: [
+            { media: 'still-backpack-before', caption: '<strong>Before.</strong> The backpack is on the chair.' },
+            { media: 'still-backpack-after', caption: '<strong>After.</strong> The chair is empty.' }
+          ] },
+          { type: 'video-segments', media: 'backpack-pickup', label: 'What happens between the frames?',
+            caption: 'The full shot shows the hand picking up the backpack. Cut out that action and the backpack seems to vanish.' },
           { type: 'callout', kind: 'mistake', html: 'Don’t trust your memory. Write down which hand, which pocket, which sleeve, before you change shots.' }
         ]
       },
@@ -64,12 +71,14 @@
             success: 'A clean exit and entrance that keep screen direction, two cuts on action, and a reaction to finish.',
             clue: 'Follow the action: hallway, room, sitting down, the book, the reaction.',
             shots: [
-              { label: 'Hallway', desc: 'Walks in from screen left, out on screen right.', thumbAt: 3.5, segment: T.seg('hall-walk', H.enter - 0.6, H.exit + 0.6) },
-              { label: 'Room, wide', desc: 'Enters from screen left and starts to sit.', thumbAt: 5.5, segment: T.seg('room-wide', R.enter - 0.6, sit(0.5)) },
-              { label: 'Medium', desc: 'Lands in the chair, reaches for the book.', thumbAt: 4.6, segment: T.seg('sit-medium', msit(0.5), mbook(0.5)) },
-              { label: 'Book, close-up', desc: 'The book opens.', thumbAt: 3.0, segment: T.seg('book-close', cbook(0.5), 7.5) },
-              { label: 'Face, close-up', desc: 'Reads, then smiles.', thumbAt: 2.0, segment: T.seg('face-close', 0, 4.0) }
-            ] }
+              { label: 'Hallway', desc: 'Walks in from screen left, out on screen right.', still: 'still-hall-mid', segment: T.seg('hall-walk', H.enter - 0.6, H.exit + 0.6) },
+              { label: 'Room, wide', desc: 'Enters through the back door and starts to sit.', still: 'still-room-sit', segment: T.seg('room-wide', R.door - 0.4, sit(0.5)) },
+              { label: 'Medium', desc: 'Lands in the chair and lifts the book.', still: 'still-medium-seated', segment: T.seg('sit-medium', msit(0.5), mbook(0.5)) },
+              { label: 'Book, close-up', desc: 'The book opens and a note falls out.', still: 'still-book-close', segment: T.seg('book-close', cbook(0.5), bookEnd) },
+              { label: 'Face, close-up', desc: 'Reads the note and looks up.', still: 'p6-reader-look-up', segment: T.seg('face-close', 1.4, 4.2) }
+            ] },
+          { type: 'video-segments', media: 'the-note', label: 'The Note · finished example',
+            caption: 'Watch how the entrance, the note insert and the clock cutaway fit together in one edit.' }
         ]
       }
     ],

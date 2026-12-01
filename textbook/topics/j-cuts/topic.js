@@ -16,19 +16,49 @@ Textbook.postTopic({
       "At what time does the picture change in this diagram?",
       "4 seconds",
       "3 seconds",
-      "Read the boundary on the picture row."
+      "Read the boundary on the picture row.",
+      [
+        [
+          "7 seconds",
+          "Seven is the end of the diagram."
+        ],
+        [
+          "0 seconds",
+          "Read the boundary between the two picture clips."
+        ]
+      ]
     ],
     [
       "A gym cheer should pull us out of a quiet classroom. Which change does that?",
       "Start the cheer under the classroom picture",
       "Hold classroom sound after the gym appears",
-      "The sound we hear early belongs to the upcoming space."
+      "The sound we hear early belongs to the upcoming space.",
+      [
+        [
+          "Mute the classroom sound",
+          "Silence does not pull viewers into the gym."
+        ],
+        [
+          "Add a wipe to the gym shot",
+          "A wipe changes the picture, not the sound."
+        ]
+      ]
     ],
     [
       "What happens when you move only the incoming dialogue too far left?",
       "The line seems disconnected from the speaker",
       "The incoming picture automatically gets longer",
-      "Listen for how long viewers wait to see the source."
+      "Listen for how long viewers wait to see the source.",
+      [
+        [
+          "The scene gets louder",
+          "Moving a clip does not change its volume."
+        ],
+        [
+          "The cut becomes a dissolve",
+          "Moving audio does not add a transition."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Sound enters early"
     ],
     "think": "How long does the viewer hear the reader before seeing them?"
-  }
+  },
+  "teachTitle": "Sound arrives first",
+  "teachIntro": "Picture and sound do not have to cut at the same moment.",
+  "teach": [
+    "In a basic cut, picture and sound change together. In a [[split edit|split-edit]], they change at different moments. Split edits are one of the main reasons professional edits feel smooth.",
+    "A [[J-cut|j-cut]] lets the sound of the next shot start before its picture. You hear the Reader speaking while the hallway is still on screen, and then the picture catches up. On the timeline the shape looks like the letter J: the lower audio clip reaches back under the picture before it.",
+    "The time between the sound change and the picture change is the [[audio lead|audio-lead]]. A short lead of half a second to two seconds pulls the viewer into the next scene. Too long, and viewers start wondering where the voice is coming from."
+  ],
+  "practiceTitle": "Lead with the sound"
 });

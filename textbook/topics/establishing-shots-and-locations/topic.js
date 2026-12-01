@@ -3,13 +3,15 @@
   const T = Textbook;
   const sitMid = T.time('room-wide', 'sit', 0.5), medSit = T.time('sit-medium', 'sit', 0.5);
   const medBook = T.time('sit-medium', 'book', 0.5), closeBook = T.time('book-close', 'book', 0.5);
+  const detailEnd = T.mediaRecord('book-close').events.noteDrop + 0.9;
+  const closeShots = [T.seg('sit-medium', medSit, medBook), T.seg('book-close', closeBook, detailEnd)];
 
   T.topic({
     slug: 'establishing-shots-and-locations',
     minutes: 12,
     bigIdea: 'Show viewers where we are before you go closer.',
     hook: {
-      sequence: [T.seg('sit-medium', medSit, medBook), T.seg('book-close', closeBook, 7.4)],
+      sequence: closeShots,
       question: 'Play this short scene. Where does it take place?',
       options: ['A library', 'A kitchen', 'A classroom', 'You can’t tell'],
       answer: 3,
@@ -42,13 +44,14 @@
       },
       {
         title: 'Watch the difference',
+        practice: false, // a comparison to watch, not a task
         intro: 'The same moment, edited two ways.',
         blocks: [
           { type: 'sequence-compare', prompt: 'Now play both versions and check your prediction.', askBefore: 'Play it, then think: where does this happen?',
             predict: { q: 'Which version will make it easier to say where the scene happens?', options: ['With an establishing shot', 'Close shots only', 'No difference'] },
             versions: [
-              { label: 'With an establishing shot', note: 'We see the room first, so the medium shot and the close-up feel like they happen right there, at that table.', segments: [T.seg('room-wide', 1.4, sitMid), T.seg('sit-medium', medSit, medBook), T.seg('book-close', closeBook, 7.4)] },
-              { label: 'Close shots only', note: 'We never see the room. A person sits and opens a book, but where? Viewers have to guess.', segments: [T.seg('sit-medium', medSit, medBook), T.seg('book-close', closeBook, 7.4)] }
+              { label: 'With an establishing shot', note: 'The entrance shows us the building and the wide shot locates the Reader at a table in the classroom.', segments: [T.seg('establish-exterior', 1, 8.5), T.seg('room-wide', 1.8, sitMid), ...closeShots] },
+              { label: 'Close shots only', note: 'A person sits and opens a book. Viewers have fewer clues about where they are.', segments: closeShots }
             ] },
           { type: 'video-segments', media: 'establish-exterior', label: 'Establishing shot', pauses: [{ at: 2, prompt: 'Nobody has appeared yet. What has this shot already told you?' }], caption: 'An establishing shot can be outside the building before we go in.' }
         ]
@@ -70,9 +73,9 @@
             clueEstablish: 'The hallway is a different place. Start with a shot of the room where the scene happens.',
             bank: [
               { label: 'Hallway, empty', desc: 'A wide shot of the hallway.', size: 'wide', establishes: false, still: 'still-hall-empty', segment: T.seg('hall-walk', 0.2, 1.8) },
-              { label: 'Book, close-up', desc: 'Hands open the book.', size: 'close', establishes: false, still: 'still-book-close', segment: T.seg('book-close', closeBook, 7.4) },
+              { label: 'Book, close-up', desc: 'Hands open the book.', size: 'close', establishes: false, still: 'still-book-close', segment: T.seg('book-close', closeBook, detailEnd) },
               { label: 'Room, wide', desc: 'The whole room and table.', size: 'wide', establishes: true, still: 'still-room-wide', segment: T.seg('room-wide', 1.4, sitMid) },
-              { label: 'Face, close-up', desc: 'The person reads and smiles.', size: 'close', establishes: false, still: 'still-face-close', segment: T.seg('face-close', 0.2, 3.6) },
+              { label: 'Face, close-up', desc: 'The Reader looks up from the note.', size: 'close', establishes: false, still: 'still-face-close', segment: T.seg('face-close', 0.2, 4.2) },
               { label: 'Medium', desc: 'The person at the table.', size: 'medium', establishes: false, still: 'still-medium-seated', segment: T.seg('sit-medium', medSit, medBook) }
             ] }
         ]

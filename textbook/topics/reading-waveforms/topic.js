@@ -22,7 +22,8 @@
     teachTitle: 'Read across time',
     intro: 'Height shows strength and horizontal position shows time.',
     teach:
-      'A tall, narrow mark can be a clap. A flat stretch suggests [[silence]]. A [[waveform]] cannot identify a sound by itself. Listen to confirm.',
+      ["Editing software draws sound as a [[waveform]]. Time runs from left to right. The height of the shape shows [[amplitude]], or how strong the sound is at that moment. Tall means loud, short means quiet, and a flat line means [[silence]].","Different sounds make different shapes. A clap or a door slam is a tall, narrow spike that appears suddenly. Speech is a row of bumps of different heights, with small gaps between words. Music with a beat repeats a similar shape at even spacing.","Reading waveforms lets you find a moment without playing the whole clip: the clap that starts a take, a pause where you can cut, or a loud word that might be clipping. But the shape cannot tell you what was said or whether a take is good. Always listen to confirm."],
+    practiceTitle: "Find it by sight",
     activities: [
       H.section(
         'Hear the peaks',
@@ -46,7 +47,7 @@
         0,
         'Where would you place the first marker?',
         'At the narrow early spike',
-        'Anywhere in the flat tail',
+        [["Anywhere in the flat tail","Find the isolated impact."],["At the tallest speech bump","The clap comes before the words."],["At the very end","The clap starts the take."]],
         'Find the isolated impact.',
         'The transient identifies the clap.',
       ],
@@ -54,7 +55,7 @@
         1,
         'Which sound fits the repeating shape?',
         'A regular pulse',
-        'One isolated handclap',
+        [["One isolated handclap","Count the similar peaks."],["Silence","Silence is a flat line."],["Speech","Speech has uneven bumps and gaps."]],
         'Count the similar peaks.',
         'Equally spaced peaks suggest a pulse.',
       ],
@@ -62,7 +63,7 @@
         null,
         'Can similar peaks prove the words are the same?',
         'No, listen to confirm the content',
-        'Yes, equal height guarantees equal words',
+        [["Yes, equal height guarantees equal words","Think about what amplitude measures."],["Yes, if they are the same width","Width shows length, not words."],["Only if the file names match","Listen to find out."]],
         'Think about what amplitude measures.',
         'Height represents level, not the identity of the sound.',
       ],

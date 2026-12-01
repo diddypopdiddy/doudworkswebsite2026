@@ -8,7 +8,7 @@
     minutes: 12,
     bigIdea: 'Some shots are named for who is in them and where the camera stands.',
     hook: {
-      media: 'p3-note-pov', alt: 'Two hands at the bottom of the frame hold a note that says Look up.',
+      media: 'p3-note-pov', alt: 'From above the Reader’s hands, a note reads “It’s TIME!”',
       question: 'Whose eyes are we looking through in this shot?',
       options: ['A person standing across the room', 'The person holding the note', 'Nobody. It is a wide shot.'],
       answer: 1,
@@ -56,7 +56,7 @@
         blocks: [
           { type: 'picture-choice', closing: 'Size tells how much you see. Type tells who and from where.', rounds: [
             { prompt: 'Which is an over-the-shoulder shot?', options: [ pick('p6-conversation-2', 'Two people side by side.', 'A', 'Both people are fully in the frame. That is a two-shot.'), pick('p6-conversation-3', 'Past one person’s shoulder at the other.', 'B'), pick('p3-note-pov', 'Hands holding a note.', 'C', 'That is what a character sees: a point-of-view shot.') ], answer: 1, explain: 'We see past B’s shoulder to A.' },
-            { prompt: 'Which shot would you use to let viewers read the note?', options: [ pick('p6-conversation-2', 'Two people side by side.', 'A', 'From this far away, the note is too small to read.'), pick('p3-note-pov', 'Hands holding a note that says Look up.', 'B'), pick('p6-conversation-1', 'Over a shoulder.', 'C', 'The note isn’t in this shot.') ], answer: 1, explain: 'A point-of-view or insert shot lets viewers read the detail.' },
+            { prompt: 'Which shot would you use to let viewers read the note?', options: [ pick('p6-conversation-2', 'Two people side by side.', 'A', 'From this far away, the note is too small to read.'), pick('p3-note-pov', 'Hands holding a note that reads “It’s TIME!”', 'B'), pick('p6-conversation-1', 'Over a shoulder.', 'C', 'The note isn’t in this shot.') ], answer: 1, explain: 'A point-of-view or insert shot lets viewers read the detail.' },
             { prompt: 'Two friends sit at a table. Which shot shows them together?', options: [ pick('p6-conversation-1', 'Over a shoulder.', 'A', 'Only one face shows.'), pick('p3-note-pov', 'Hands holding a note.', 'B', 'That is a point-of-view shot.'), pick('p6-conversation-5', 'Two people side by side.', 'C') ], answer: 2, explain: 'A two-shot shows both people and how they relate.' }
           ] }
         ]

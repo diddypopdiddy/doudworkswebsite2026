@@ -16,19 +16,49 @@ Textbook.postTopic({
       "Using words ÷ 3 + 1, what starting duration fits nine words?",
       "4 seconds",
       "2 seconds",
-      "Nine divided by three is three; add one second."
+      "Nine divided by three is three; add one second.",
+      [
+        [
+          "9 seconds",
+          "Divide the words by three first."
+        ],
+        [
+          "1 second",
+          "One second is only the extra time."
+        ]
+      ]
     ],
     [
       "A viewer needs five seconds despite a four-second estimate. Which duration should you try?",
       "At least five seconds, then test again",
       "Exactly four because the formula says so",
-      "The estimate is a starting point for a real viewer."
+      "The estimate is a starting point for a real viewer.",
+      [
+        [
+          "Three seconds, to keep it short",
+          "The viewer needs at least five."
+        ],
+        [
+          "Remove the title",
+          "The viewer needs the information."
+        ]
+      ]
     ],
     [
       "A fixed two-second slot must include a long title. What should change first?",
       "Shorten the wording or allow more time",
       "Make the letters smaller so more fit",
-      "More words still take time to read."
+      "More words still take time to read.",
+      [
+        [
+          "Play it at double speed",
+          "Faster playback makes it harder to read."
+        ],
+        [
+          "Add more words",
+          "More words need more time."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Six words"
     ],
     "think": "When would you allow more time than the estimate?"
-  }
+  },
+  "teachTitle": "Give viewers time to read",
+  "teachIntro": "Leave text up long enough to read it twice.",
+  "teach": [
+    "Text that disappears too quickly is worse than no text at all, because viewers feel they missed something. [[Reading time|reading-time]] is how long a viewer needs to read the words comfortably. [[On-screen time|on-screen-time]] is how long you actually leave them up.",
+    "A simple starting estimate: divide the number of words by three, then add one second. A six-word title needs about three seconds. Unfamiliar names, numbers and small text need more.",
+    "The formula is only a start. Test the title on someone who has not seen it, at normal playback speed. If they cannot finish it twice, extend the hold or cut words."
+  ],
+  "practiceTitle": "Time the titles"
 });

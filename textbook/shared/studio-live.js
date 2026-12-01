@@ -47,6 +47,22 @@
   /* Where new lights go, in order: key, fill, back. x, z, height, dimmer, softbox. */
   const SPOTS = [[-4.2, 4.2, 6.5, 100, true], [4.2, 4.2, 6, 50, true], [4.8, -3.4, 7.5, 60, false]];
   const SETUPS = [['1 light', 1], ['Key + fill', 2], ['3-point', 3]];
+  /* Lights are named by their job, with one letter and colour used everywhere the light appears
+     (the set, the floor plan, the light list and the settings). One light on its own is named by
+     where it is; with two or more, the strongest light in front of the subject is the key, other
+     lights in front are fills, and lights behind the subject are back lights. */
+  const SOLO = '#f2c065';
+  const ROLES = {
+    key: ['Key light', 'K', '#f2c065'], fill: ['Fill light', 'F', '#7fd6c8'], back: ['Back light', 'B', '#f3a0c4'],
+    front: ['Front light', 'F', SOLO], side: ['Side light', 'S', SOLO], top: ['Top light', 'T', SOLO], under: ['Under light', 'U', SOLO]
+  };
+  /* Shot sizes under the monitor: the camera moves along the floor and the zoom changes with it. */
+  const ROLE_JOBS = {
+    key: 'The main light. It sets where the shadows fall.',
+    fill: 'Lifts the shadows the key leaves on the far cheek.',
+    back: 'Puts a rim on the hair and shoulders so they stand out from the wall.'
+  };
+  const SHOTS = [['wide', 'Wide', 11, 12], ['medium', 'Medium', 7.5, 20], ['mcu', 'MCU', 6.67, 24], ['close', 'Close-up', 5, 30]];
   const DEFAULT_SUBJECT = 'subject_ellis';
   const SUBJECTS = {
     [DEFAULT_SUBJECT]: 'Ellis',
@@ -323,7 +339,7 @@
       host.replaceChildren(el('main', { className: 'lv-app lv-unavailable' },
         el('h1', { text: 'Live Studio' }),
         el('p', { text: 'This browser could not start 3D graphics.' }),
-        opts.embed ? el('p', { text: 'Choose Guided exercise to continue.' }) :
+        opts.embed ? el('p', { text: 'Use the photos earlier in this lesson to compare the setups.' }) :
           el('a', { href: 'index.html', text: 'Open Production Studio' })));
       return null;
     }
@@ -400,7 +416,7 @@
     applyView();
 
     function addLight(x, z, height, level, soft, mount = 'floor') {
-      if (lights.length >= MAX_LIGHTS) return null;
+      if (lights.length >= maxLights) return null;
       const fixture = buildFixture();
       attachFixtureModel(fixture);
       const spot = new T.SpotLight('#fff6e8', 1, 0, 0.6, 0.4, 2);
@@ -415,7 +431,7 @@
       // casts no shadow of its own; the spot carries the rest and the shadow.
       const area = new T.RectAreaLight('#fff6e8', 0, SOFTBOX_SIDE, SOFTBOX_SIDE);
       scene.add(fixture.group, spot, spot.target, area);
-      const light = { id: ++serial, kind: 'light', on: true, x, z, height, level, soft, mount, rail: 'long', fixture, spot, area };
+      const light = { id: ++serial, kind: 'light', on: true, x, z, height, level, soft, mount, rail: 'long', fixture, spot, area, pinned: !!kit.pinned };
       if (mount === 'grid') snapToGrid(light, x, z);
       fixture.handle.userData.item = light;
       lights.push(light);
@@ -562,9 +578,71 @@
     /* ---------- Page ---------- */
     /* Departments this studio teaches. A lesson embed can narrow it (live.html?dept=camera). */
     const allow = new Set(String(opts.dept || 'light,camera,sound').split(',').map(s => s.trim()).filter(Boolean));
-    const can = item => !!item && allow.has(item.kind === 'light' ? 'light' : 'camera');
+    const can = item => !!item && !item.fixed && allow.has(item.kind === 'light' ? 'light' : 'camera');
+    // A pinned light (kit.pinned) can be selected and adjusted but stays where the lesson put it.
+    const movable = item => can(item) && !item.pinned;
     const startSound = !!opts.dept && allow.has('sound');
-    const lightName = light => 'Light ' + (lights.indexOf(light) + 1);
+    /* A lesson (production-studio/live.html?lesson=slug) narrows the kit and adds goals that tick off. */
+    const lesson = opts.lesson || null;
+    // A lesson with stand-in photos: the monitor is always the photo, at one fixed framing.
+    const photoOnly = !!lesson?.monitorPhoto;
+    const kit = lesson?.light || {};
+    const maxLights = kit.max || MAX_LIGHTS;
+    const allowSoft = kit.softbox !== false, allowDimmer = kit.dimmer !== false, allowRemove = kit.removable !== false;
+    /* Photo lessons only offer controls that change the picture on the monitor:
+       kit.height === false  the stand height is set by the position, so there is no height slider or lifting;
+       kit.snap              a dragged light settles on the nearest of the lesson's positions (kit.marks);
+       kit.pinned            lights stay where the lesson puts them. */
+    const allowHeight = kit.height !== false, snapMarks = kit.snap ? (kit.marks || []).filter(key => DIRECTIONS[key]) : null;
+    const showSetups = !lesson || !!(kit.setups && kit.setups.length);
+
+    /* Where a light is, in the words the lessons use. */
+    function zoneOf(light) {
+      const a = Math.abs(bearing(light)), rise = light.height - FACE.y, r = reach(light);
+      if ((light.mount === 'grid' && r < 3.5) || (r < 2.6 && rise > 2)) return 'top';
+      if (rise < -1.8 && a < 70) return 'under';
+      if (a > 105) return 'back';
+      if (a > 65) return 'side';
+      if (a > 22) return 'angle';
+      return 'front';
+    }
+    const strength = light => light.level * (light.soft ? SOFTBOX_LOSS : 1) / Math.max(1, distanceToFace(light) ** 2);
+    let roleOf = new Map(), roleKey = '', lastKey = null;
+    function computeRoles() {
+      roleOf = new Map();
+      if (lights.length === 1) {
+        const zone = zoneOf(lights[0]);
+        roleOf.set(lights[0], lights[0].role || (zone === 'angle' ? 'key' : zone));
+      } else {
+        // A light a lesson set up keeps its job (light.role). The key only changes hands when another light in
+        // front is clearly stronger, so names don't flicker while a dimmer is moving.
+        const free = lights.filter(light => !light.role);
+        const behind = free.filter(light => zoneOf(light) === 'back');
+        const front = free.filter(light => !behind.includes(light));
+        let key = lights.find(light => light.role === 'key') || null;
+        if (!key) {
+          key = front.includes(lastKey) ? lastKey : null;
+          for (const light of front) if (!key || strength(light) > strength(key) * 1.25) key = light;
+        }
+        lastKey = key;
+        for (const light of lights) if (light.role) roleOf.set(light, light.role);
+        for (const light of front) roleOf.set(light, light === key ? 'key' : 'fill');
+        for (const light of behind) roleOf.set(light, 'back');
+      }
+      const key = lights.map(light => roleOf.get(light)).join(',');
+      const changed = key !== roleKey;
+      roleKey = key;
+      return changed;
+    }
+    const roleFor = light => roleOf.get(light) || (computeRoles(), roleOf.get(light)) || 'key';
+    function lightName(light) {
+      const role = roleFor(light);
+      const same = lights.filter(other => roleFor(other) === role);
+      return ROLES[role][0] + (same.length > 1 ? ' ' + (same.indexOf(light) + 1) : '');
+    }
+    const lightLetter = light => ROLES[roleFor(light)][1];
+    const lightColor = light => lights.length > 1 ? ROLES[roleFor(light)][2] : SOLO;
+    const lightBadge = (light, cls) => el('span', { className: 'lv-badge' + (cls ? ' ' + cls : ''), style: '--c:' + lightColor(light) }, lightLetter(light));
     const deptOf = item => item ? (item.kind === 'light' ? 'light' : 'camera') : '';
     const ACCENT = { light: '#f2c065', camera: '#7ea2ff' };
 
@@ -658,6 +736,8 @@
     function addNext() {
       const free = SPOTS.find(([x, z]) => !lights.some(light => Math.hypot(light.x - x, light.z - z) < 2)) || SPOTS[0];
       const light = addLight(...free);
+      // Where lights are pinned, each spot is one job, so the name can't change when another light is switched off.
+      if (light && kit.pinned) light.role = ['key', 'fill', 'back'][SPOTS.indexOf(free)];
       if (light) select(light);
     }
     function setup(count) {
@@ -699,11 +779,11 @@
         svg('line', { class: 'lv-plan-beam' }), planHit(), svg('circle', { class: 'lv-plan-dot', r: 1 }), svg('text', { class: 'lv-plan-number' }));
     }
     function setMovable(node, item) {
-      const movable = can(item);
-      node.classList.toggle('is-fixed', !movable);
-      if (movable) node.setAttribute('tabindex', '0');
+      const free = movable(item);
+      node.classList.toggle('is-fixed', !free);
+      if (free) node.setAttribute('tabindex', '0');
       else node.removeAttribute('tabindex');
-      node.setAttribute('aria-disabled', String(!movable));
+      node.setAttribute('aria-disabled', String(!free));
     }
     function updatePlan() {
       while (planLights.children.length > lights.length) planLights.lastChild.remove();
@@ -719,7 +799,8 @@
         for (const shape of [hit, dot]) { shape.setAttribute('cx', light.x); shape.setAttribute('cy', light.z); }
         number.setAttribute('x', light.x);
         number.setAttribute('y', light.z + .42);
-        number.textContent = i + 1;
+        number.textContent = lightLetter(light);
+        node.style.setProperty('--c', lightColor(light));
       });
       // The camera, and a wedge for what its lens takes in.
       const yaw = Math.atan2(FACE.x - cam.x, FACE.z - cam.z) + T.MathUtils.degToRad(cam.pan);
@@ -737,7 +818,7 @@
     const planPoint = event => new DOMPoint(event.clientX, event.clientY).matrixTransform(plan.getScreenCTM().inverse());
     plan.addEventListener('pointerdown', event => {
       const node = event.target.closest('.lv-plan-item');
-      if (!node || !can(node.item)) return;
+      if (!node || !movable(node.item)) return;
       const item = node.item, point = planPoint(event);
       planDrag = { item, dx: item.x - point.x, dz: item.z - point.y };
       plan.setPointerCapture(event.pointerId);
@@ -750,7 +831,10 @@
       place(planDrag.item, point.x + planDrag.dx, point.y + planDrag.dz);
       refresh(false);
     });
-    const endPlanDrag = () => { planDrag = null; plan.classList.remove('dragging'); };
+    const endPlanDrag = () => {
+      if (planDrag) { snapLight(planDrag.item); refresh(true); }
+      planDrag = null; plan.classList.remove('dragging');
+    };
     plan.addEventListener('pointerup', endPlanDrag);
     plan.addEventListener('pointercancel', endPlanDrag);
     plan.addEventListener('focusin', event => {
@@ -759,19 +843,31 @@
     });
     plan.addEventListener('keydown', event => {
       const node = event.target.closest('.lv-plan-item');
-      if (node && can(node.item)) moveKey(event, node.item);
+      if (node && movable(node.item)) moveKey(event, node.item);
     });
     /* Keyboard: arrow keys slide the selected item half a foot, Page Up / Page Down raise and lower it,
        Delete removes a light. Pointer users do all of this by grabbing the gear in the set. */
     const HEIGHTS = { light: [1.25, 10], camera: [3.5, 5.75] };
-    function canLift(item) { return item.kind !== 'light' || item.mount !== 'grid'; }
+    function canLift(item) { return item.kind !== 'light' || (allowHeight && item.mount !== 'grid'); }
+    /* Settle a dragged light on the nearest lesson position, on the side of the subject it was dropped. */
+    function snapLight(light) {
+      if (!snapMarks || light.kind !== 'light' || directionOf(light)) return;
+      const zone = zoneOf(light), a = Math.abs(bearing(light));
+      const around = ['front', 'angle', 'side', 'back'].filter(key => snapMarks.includes(key));
+      const turn = { front: 0, angle: 45, side: 90, back: 180 };
+      const key = snapMarks.includes(zone) && !around.includes(zone) ? zone
+        : around.reduce((best, k) => Math.abs(turn[k] - a) < Math.abs(turn[best] - a) ? k : best, around[0]);
+      const right = light.x > .5;
+      applyDirection(light, key);
+      if (right && light.x < 0) place(light, -light.x, light.z);
+    }
     function setHeight(item, h) {
       const [lo, hi] = HEIGHTS[deptOf(item)];
       item.height = clamp(h, lo, hi);
       if (item.kind === 'light') place(item, item.x, item.z);   // a very low light may stand closer
     }
     function moveKey(event, item) {
-      if ((event.key === 'Delete' || event.key === 'Backspace') && item.kind === 'light') {
+      if ((event.key === 'Delete' || event.key === 'Backspace') && item.kind === 'light' && allowRemove) {
         event.preventDefault();
         removeLight(item);
         refresh(true);
@@ -784,14 +880,16 @@
         return;
       }
       const step = { ArrowLeft: [-0.5, 0], ArrowRight: [0.5, 0], ArrowUp: [0, -0.5], ArrowDown: [0, 0.5] }[event.key];
-      if (!step) return;
+      if (!step || (snapMarks && item.kind === 'light')) return;   // snapped lights move with the position buttons
       event.preventDefault();
       place(item, item.x + step[0], item.z + step[1]);
       refresh(false);
     }
 
     /* ---------- Layout ---------- */
-    const setHint = el('p', { className: 'lv-set-hint', 'aria-hidden': 'true' },
+    const setHint = kit.pinned ? el('p', { className: 'lv-set-hint', 'aria-hidden': 'true' },
+      el('b', { text: 'Drag empty space' }), ' to look around') : snapMarks ? el('p', { className: 'lv-set-hint', 'aria-hidden': 'true' },
+      el('b', { text: 'Drag the stand' }), ' or pick a place below · ', el('b', { text: 'drag empty space' }), ' to look around') : el('p', { className: 'lv-set-hint', 'aria-hidden': 'true' },
       el('b', { text: 'Drag a stand' }), ' to move it · ', el('b', { text: 'drag a head' }), ' up or down for height · ',
       el('b', { text: 'drag empty space' }), ' to look around');
     const liftTag = el('span', { className: 'lv-lift', hidden: true });
@@ -813,44 +911,127 @@
       el('button', { type: 'button', 'aria-label': 'Move the view back', onclick: () => { view.distance *= 1.18; applyView(); } }, '−'),
       aboveButton,
       el('button', { type: 'button', onclick: () => { viewBeforeAbove = null; aboveButton.setAttribute('aria-pressed', 'false'); Object.assign(view, VIEW_HOME); applyView(); } }, 'Reset view'));
-    const app = el('main', { className: 'lv-app' + (opts.embed ? ' lv-embed' : '') },
-      el('header', { className: 'lv-bar' },
-        el('div', { className: 'lv-title' }, el('h1', { text: 'Live Studio' }),
+    /* Shot sizes: always available under the monitor, even in lessons that only teach lighting. */
+    const shotOf = key => SHOTS.find(s => s[0] === key);
+    function setShot(key) {
+      const [, , dist, focal] = shotOf(key);
+      Object.assign(cam, { x: 0, z: FACE.z + dist, height: CAMERA_HOME.height, focal, pan: 0, tilt: 0 });
+      refresh(true);
+    }
+    const shotButtons = SHOTS.map(([key, label]) => el('button', { type: 'button', 'data-shot': key, 'aria-pressed': 'false', onclick: () => setShot(key) }, label));
+    const shotBar = el('div', { className: 'lv-seg lv-seg-sm lv-shots', role: 'group', 'aria-label': 'Shot size' }, shotButtons);
+    function syncShots() {
+      for (const button of shotButtons) {
+        const [, , dist, focal] = shotOf(button.dataset.shot);
+        button.setAttribute('aria-pressed', String(Math.abs(cam.x) < .05 && Math.abs(reach(cam) - dist) < .05 && cam.focal === focal && !cam.pan && !cam.tilt));
+      }
+    }
+    /* A stand-in photo can replace the 3D face on the monitor (lessons set monitorPhoto). */
+    const photo = el('img', { className: 'lv-photo', alt: '', hidden: true });
+    const photoTag = el('span', { className: 'lv-photo-tag', hidden: true, text: 'Stand-in photo' });
+
+    /* Lesson goals: one step at a time, ticked off as the student works. */
+    const goals = lesson?.goals || [];
+    let goalIndex = 0, lastWhy = '';
+    const goalBar = el('section', { className: 'lv-goals', 'aria-label': 'Steps', hidden: !goals.length });
+    function renderGoals() {
+      if (!goals.length) return;
+      const done = goalIndex >= goals.length;
+      goalBar.replaceChildren(
+        el('div', { className: 'lv-goal-now' },
+          el('span', { className: 'lv-goal-step', text: done ? 'Done' : 'Step ' + (goalIndex + 1) + ' of ' + goals.length }),
+          el('b', { className: 'lv-goal-text', text: done ? 'All steps complete.' : goals[goalIndex].text }),
+          el('span', { className: 'lv-spacer' }),
+          el('span', { className: 'lv-goal-dots', 'aria-hidden': 'true' }, goals.map((g, i) => el('i', { className: i < goalIndex ? 'is-done' : i === goalIndex ? 'is-now' : '' }))),
+          el('button', { type: 'button', className: 'lv-quiet', onclick: () => { goalIndex = 0; lastWhy = ''; reset(); renderGoals(); } }, 'Start over')),
+        ...(lastWhy ? [el('p', { className: 'lv-goal-why', role: 'status' }, el('span', { 'aria-hidden': 'true', text: '✓ ' }), lastWhy)] : []));
+    }
+    function checkGoals() {
+      const goal = goals[goalIndex];
+      if (!goal) return;
+      let passed = false;
+      try { passed = !!goal.test(lessonState()); } catch { passed = false; }
+      if (!passed) return;
+      lastWhy = goal.why || '';
+      goalIndex++;
+      renderGoals();
+    }
+    /* The studio's state in the shape lesson goals expect (shared/studio-lessons.js). */
+    function lessonState() {
+      const byRole = {}, marks = [];
+      for (const light of lights) {
+        const role = roleFor(light);
+        // side: which half of the picture the light is on, as the camera sees it ('L' or 'R').
+        if (!byRole[role]) byRole[role] = { level: light.on ? light.level : 0, soft: light.soft, on: light.on, side: light.x < 0 ? 'L' : 'R' };
+        marks.push(role, zoneOf(light));
+      }
+      const first = lights[0];
+      // The nearest of the five photographed directions, for stand-in photos.
+      let dir = first && zoneOf(first);
+      if (dir === 'angle') dir = Math.abs(bearing(first)) < 45 ? 'front' : 'side';
+      return { lights: byRole, marks, dir: first && first.on ? dir : null, zone: first && zoneOf(first), count: lights.length,
+        side: first ? (first.x < 0 ? 'L' : 'R') : null, firstOn: !!first?.on,
+        cam: { shot: shotName(), focal: cam.focal, dist: +reach(cam).toFixed(1), pan: cam.pan, tilt: cam.tilt } };
+    }
+    function syncPhoto() {
+      // monitorPhoto returns a media id, or { id, flip } when the photographed setup is the mirror image of the student's.
+      let pick = null;
+      if (photoOnly) { try { pick = lesson.monitorPhoto(lessonState()); } catch { pick = null; } }
+      const id = typeof pick === 'string' ? pick : pick?.id;
+      const record = id && window.TEXTBOOK_MEDIA?.[id];
+      photo.hidden = photoTag.hidden = !record;
+      if (!record) return;
+      const src = new URL(record.file, mediaBase).href;
+      if (photo.dataset.src !== src) { photo.src = src; photo.dataset.src = src; }
+      photo.alt = record.alt || '';
+      photo.classList.toggle('is-close', !photoOnly && shotName() === 'Close-up');
+      photo.classList.toggle('is-flip', !!pick?.flip);
+    }
+
+    const app = el('main', { className: 'lv-app' + (opts.embed ? ' lv-embed' : '') + (lesson ? ' lv-lesson' : '') },
+      // In a lesson the step bar is the header: there is nothing else to show up there.
+      lesson && opts.embed ? null : el('header', { className: 'lv-bar' },
+        el('div', { className: 'lv-title' }, el('h1', { text: lesson ? 'Studio' : 'Live Studio' }),
           opts.embed ? null : el('a', { href: 'index.html', text: 'Production Studio' })),
         opts.embed ? null : el('p', { className: 'lv-lede', text: 'Move the lights and camera. Watch the result on the monitor.' }),
         el('span', { className: 'lv-spacer' }),
-        el('div', { className: 'lv-cast' }, el('span', { className: 'lv-label', text: 'Subject' }),
+        lesson?.monitorPhoto ? null : el('div', { className: 'lv-cast' }, el('span', { className: 'lv-label', text: 'Subject' }),
           el('div', { className: 'lv-seg lv-seg-sm', role: 'group', 'aria-label': 'Subject' }, subjectButtons), subjectStatus),
         soundToggle,
-        el('button', { type: 'button', className: 'lv-quiet', onclick: reset }, icon('reset'), 'Reset')),
+        goals.length ? null : el('button', { type: 'button', className: 'lv-quiet', onclick: reset }, icon('reset'), 'Reset')),
+      goalBar,
       el('div', { className: 'lv-work' },
-        el('div', { className: 'lv-left' }, el('div', { className: 'lv-set' }, setCanvas, tags, liftTag, viewBar, setHint, planInset), rail),
-        el('div', { className: 'lv-side' },
-          el('div', { className: 'lv-monitor' }, monitorCanvas, shot, el('span', { className: 'lv-monitor-tag', 'aria-hidden': 'true', text: 'Camera monitor' })),
-          controls)),
-      micPanel, notice, announcer);
+        el('div', { className: 'lv-set' }, setCanvas, tags, liftTag,
+          el('span', { className: 'lv-pane-tag', 'aria-hidden': 'true', text: 'Studio floor' }), viewBar, setHint, planInset),
+        el('div', { className: 'lv-monitor' }, monitorCanvas, photo, photoOnly ? null : shot, photoTag, photoOnly ? null : shotBar,
+          el('span', { className: 'lv-pane-tag lv-monitor-tag', 'aria-hidden': 'true', text: 'Camera monitor' }))),
+      el('div', { className: 'lv-dock' }, rail, controls, micPanel),
+      notice, announcer);
     host.replaceChildren(app);
+    renderGoals();
+    setTimeout(() => setHint.classList.add('is-gone'), 8000);
     updateSound();
     const setContext = setCanvas.getContext('2d'), monitorContext = monitorCanvas.getContext('2d');
 
     /* ---------- Equipment rail: camera group and lights group ---------- */
+    /* One row per piece of equipment: its marker, its name and where it is. The light's switch sits at the end. */
     const cardSubs = new Map();
     function cardText(item) {
-      if (item === cam) return cam.focal + ' mm · ' + shotName();
+      if (item === cam) return shotName() + ' · ' + cam.focal + ' mm';
       if (!item.on) return 'Switched off';
-      const d = directionOf(item);
-      const where = d ? DIRECTIONS[d][0] : item.mount === 'grid' ? 'On the grid' : aroundText(Math.round(bearing(item) / 5) * 5);
-      return where + ' · ' + item.level + '%';
+      const where = describe(item).split(',')[0];
+      return where + (allowDimmer ? ' · ' + item.level + '%' : '');
     }
     function railCard(item) {
       const isCam = item === cam;
       const sub = el('small', { className: 'lv-card-sub' });
       cardSubs.set(item, sub);
-      const card = el('div', { className: 'lv-card' + (selected === item ? ' is-selected' : '') + (!isCam && !item.on ? ' is-off' : '') },
+      const card = el('div', { className: 'lv-card' + (selected === item ? ' is-selected' : '') + (!isCam && !item.on ? ' is-off' : '') + (item.fixed ? ' is-fixed' : ''),
+        style: isCam ? null : '--c:' + lightColor(item) },
         el('button', { type: 'button', className: 'lv-card-pick', 'data-key': 'pick-' + (isCam ? 'camera' : item.id),
-          'aria-pressed': String(selected === item), onclick: () => select(item) },
-          el('span', { className: 'lv-badge' }, isCam ? icon('camera') : String(lights.indexOf(item) + 1)),
-          el('span', { className: 'lv-card-text' }, el('b', { text: isCam ? 'Camera' : lightName(item) }), sub)));
+          'aria-pressed': String(selected === item), disabled: !can(item), onclick: () => select(item) },
+          isCam ? el('span', { className: 'lv-badge lv-badge-cam' }, icon('camera')) : lightBadge(item),
+          el('span', { className: 'lv-card-text' }, el('b', { text: isCam ? 'Camera' : lightName(item) + (item.fixed ? ' (set)' : '') }), sub)));
       if (!isCam) card.append(el('button', { type: 'button', className: 'lv-card-power', role: 'switch', 'data-key': 'power-' + item.id,
         'aria-checked': String(item.on), 'aria-label': lightName(item) + ' power', title: item.on ? 'Switch off' : 'Switch on',
         onclick: () => { item.on = !item.on; refresh(true); } }, icon('power')));
@@ -861,22 +1042,15 @@
     }
     function renderRail() {
       cardSubs.clear();
-      const groups = [];
-      if (allow.has('camera')) groups.push(el('div', { className: 'lv-rail-group', 'data-dept': 'camera' },
-        el('div', { className: 'lv-rail-head' }, el('span', { className: 'lv-label lv-label-dept' }, icon('camera'), 'Camera')),
-        el('div', { className: 'lv-rail-cards' }, railCard(cam))));
+      const rows = [];
+      if (allow.has('camera')) rows.push(railCard(cam));
       if (allow.has('light')) {
-        const full = lights.length >= MAX_LIGHTS;
-        groups.push(el('div', { className: 'lv-rail-group lv-rail-lights', 'data-dept': 'light' },
-          el('div', { className: 'lv-rail-head' },
-            el('span', { className: 'lv-label lv-label-dept' }, icon('light'), 'Lights', el('span', { className: 'lv-count', text: lights.length + ' / ' + MAX_LIGHTS })),
-            el('span', { className: 'lv-spacer' }),
-            el('span', { className: 'lv-label lv-label-quiet', text: 'Start from' }), setups),
-          el('div', { className: 'lv-rail-cards' }, lights.map(railCard),
-            full ? null : el('button', { type: 'button', className: 'lv-card-add', 'data-key': 'add', onclick: addNext }, icon('plus'), 'Add a light'))));
+        rows.push(...lights.map(railCard));
+        if (lights.length < maxLights) rows.push(el('button', { type: 'button', className: 'lv-card-add', 'data-key': 'add', onclick: addNext }, icon('plus'), 'Add a light'));
       }
-      rail.hidden = !groups.length;
-      rail.replaceChildren(...groups);
+      const foot = allow.has('light') && showSetups ? el('div', { className: 'lv-rail-foot' }, el('span', { className: 'lv-label', text: 'Start from' }), setups) : null;
+      rail.hidden = !rows.length;
+      rail.replaceChildren(el('div', { className: 'lv-rail-cards' }, rows), ...(foot ? [foot] : []));
     }
 
     /* ---------- Controls for the selected equipment ---------- */
@@ -905,7 +1079,7 @@
     const group = (title, ...kids) => el('section', { className: 'lv-group', 'aria-label': title }, el('h3', { text: title }), ...kids);
     const groupRow = (...kids) => el('div', { className: 'lv-group-row' }, ...kids);
     function inspectorHead(badge, title, sub, ...actions) {
-      return el('div', { className: 'lv-insp-head' }, el('span', { className: 'lv-badge lv-badge-lg' }, badge),
+      return el('div', { className: 'lv-insp-head' }, badge,
         el('div', { className: 'lv-insp-title' }, el('h2', { text: title }), sub), el('span', { className: 'lv-spacer' }), ...actions);
     }
     function renderLightControls(light) {
@@ -920,18 +1094,26 @@
         el('option', { value: '', disabled: true, text: 'Custom' }),
         Object.entries(DIRECTIONS).map(([key, [label]]) => el('option', { value: key, text: key === 'angle' ? '45° (key)' : label })));
       syncers.push(() => { if (document.activeElement !== directionMenu) directionMenu.value = directionOf(light) || ''; });
-      const directionPicker = directionMenu;
+      // Snap lessons show their few positions as buttons: one press, one place, one picture.
+      const directionPicker = snapMarks ? seg('place', 'Light position', snapMarks.map(key => [key, key === 'angle' ? '45°' : DIRECTIONS[key][0]]),
+        key => directionOf(light) === key, key => applyDirection(light, key)) : directionMenu;
+      const power = light.pinned ? seg('power', 'Power', [[true, 'On'], [false, 'Off']], v => light.on === v, v => { light.on = v; }) : null;
+      const job = light.pinned ? ROLE_JOBS[roleFor(light)] : null;
+      const dims = allowDimmer && (!kit.dimmerRoles || kit.dimmerRoles.includes(roleFor(light)));
+      const lightGroup = allowSoft || dims || power ? group('Light',
+        power,
+        dims ? slider('dimmer', 'Dimmer', 0, 100, 5, () => light.level, v => v + '%', v => { light.level = v; light.lowered = null; }) : null,
+        allowSoft ? seg('soft', 'Light quality', [[false, 'Bare · hard'], [true, 'Softbox · soft']], v => light.soft === v, v => { light.soft = v; }) : null) : null;
       controls.append(
-        inspectorHead(String(lights.indexOf(light) + 1), lightName(light), sub,
-          el('button', { type: 'button', className: 'lv-quiet', 'data-key': 'remove', onclick: () => { removeLight(light); refresh(true); } }, 'Remove')),
+        inspectorHead(lightBadge(light, 'lv-badge-lg'), lightName(light), sub,
+          allowRemove ? el('button', { type: 'button', className: 'lv-quiet', 'data-key': 'remove', onclick: () => { removeLight(light); refresh(true); } }, 'Remove') : null),
+        ...(job ? [el('p', { className: 'lv-job', text: job })] : []),
         el('div', { className: 'lv-groups' },
-          group('Position',
+          light.pinned ? null : group('Position',
             groupRow(directionPicker, flip),
-            light.mount === 'grid' ? el('p', { className: 'lv-hint', text: 'Hung from the grid. Pick another position to put it back on a stand.' }) :
+            !allowHeight ? null : light.mount === 'grid' ? el('p', { className: 'lv-hint', text: 'Hung from the grid. Pick another position to put it back on a stand.' }) :
               slider('height', 'Height', ...HEIGHTS.light, .05, () => light.height, v => v.toFixed(1) + ' ft', v => setHeight(light, v))),
-          group('Light',
-            slider('dimmer', 'Dimmer', 0, 100, 5, () => light.level, v => v + '%', v => { light.level = v; light.lowered = null; }),
-            seg('soft', 'Light quality', [[false, 'Bare · hard'], [true, 'Softbox · soft']], v => light.soft === v, v => { light.soft = v; }))));
+          lightGroup));
     }
     function renderCameraControls() {
       const sub = el('p', { className: 'lv-insp-sub' });
@@ -940,7 +1122,7 @@
         icon('center'), 'Centre');
       syncers.push(() => { center.disabled = !cam.pan && !cam.tilt; });
       controls.append(
-        inspectorHead(icon('camera'), 'Camera', sub,
+        inspectorHead(el('span', { className: 'lv-badge lv-badge-lg lv-badge-cam' }, icon('camera')), 'Camera', sub,
           el('button', { type: 'button', className: 'lv-quiet', 'data-key': 'cam-reset', onclick: () => { Object.assign(cam, CAMERA_HOME); refresh(true); } }, 'Reset')),
         el('div', { className: 'lv-groups' },
           group('Lens',
@@ -976,6 +1158,7 @@
     }
     /* Apply the state to the scene. `rebuild` also redraws the rail and the controls. */
     function refresh(rebuild) {
+      if (computeRoles()) rebuild = true;      // a light changed job (for example it moved behind the subject): rename it everywhere
       lights.forEach(updateLight);
       bounce.intensity = BOUNCE * lights.reduce((sum, light) => sum + luxAtFace(light), 0);
       updateCamera();
@@ -990,6 +1173,9 @@
       for (const button of setups.children) button.setAttribute('aria-pressed', String(isSetup(+button.dataset.count)));
       updatePlan();
       shot.textContent = shotName() + ' · ' + cam.focal + ' mm';
+      syncShots();
+      syncPhoto();
+      checkGoals();
       dirty = true;
     }
     /* True while the lights still stand exactly where a setup put them. */
@@ -1008,8 +1194,33 @@
       if (soundOn) loadMicrophones();
       updateSound();
       Object.assign(cam, CAMERA_HOME);
+      if (lesson) { startLesson(); return; }
       const first = addLight(-4.2, 4.2, 6.5, 100, true);
       select(allow.has('light') ? first : cam);
+    }
+    /* A lesson's starting lights: named directions (front, side, top, under, back) or jobs (key, fill, back),
+       each with optional { soft, level }. Lights listed in kit.fixed are already set and cannot be moved. */
+    function startLesson() {
+      const start = kit.start || {}, fixed = kit.fixed || [];
+      const keys = [...new Set([...fixed, ...Object.keys(start)])];
+      let first = null;
+      for (const key of keys) {
+        const o = start[key] || {};
+        const spot = SPOTS[['key', 'fill', 'back'].indexOf(key)];
+        let light;
+        if (spot) light = addLight(spot[0], spot[1], spot[2], o.level ?? spot[3], o.soft ?? spot[4]);
+        else if (DIRECTIONS[key]) {
+          light = addLight(-4.2, 4.2, 6.5, o.level ?? 100, o.soft ?? false);
+          if (light) applyDirection(light, key);
+        }
+        if (!light) continue;
+        if (o.soft != null) light.soft = o.soft;
+        if (!allowSoft && o.soft == null) light.soft = false;
+        light.fixed = fixed.includes(key);
+        if (light.fixed && ROLES[key]) light.role = key;
+        if (!light.fixed && !first) first = light;
+      }
+      select(first || (allow.has('camera') ? cam : null));
     }
 
     /* ---------- Dragging on the floor ---------- */
@@ -1087,6 +1298,7 @@
       }
       const item = hit.object.userData.item;
       if (selected !== item) select(item);
+      if (!movable(item)) return;
       if (grabsHead(item, hit.point)) {
         const point = liftPoint(event, item);
         if (!point) return;
@@ -1136,7 +1348,10 @@
       view.distance *= Math.exp(event.deltaY * 0.01);
       applyView();
     }, { passive: false });
-    const endDrag = () => { drag = null; setCanvas.classList.remove('dragging', 'lifting'); showLift(null); };
+    const endDrag = () => {
+      if (drag?.item && !drag.lift && snapMarks) { snapLight(drag.item); refresh(true); }
+      drag = null; setCanvas.classList.remove('dragging', 'lifting'); showLift(null);
+    };
     setCanvas.addEventListener('pointerleave', () => { if (!drag) setHover(null); });
     setCanvas.addEventListener('pointerup', endDrag);
     setCanvas.addEventListener('pointercancel', endDrag);
@@ -1148,7 +1363,7 @@
         applyView();
         return;
       }
-      if (selected && can(selected)) moveKey(event, selected);
+      if (selected && movable(selected)) moveKey(event, selected);
     });
 
     /* ---------- Drawing ---------- */
@@ -1184,7 +1399,8 @@
       while (lightTags.children.length > lights.length) lightTags.lastChild.remove();
       lights.forEach((light, i) => {
         const tag = lightTags.children[i] || lightTags.appendChild(el('span'));
-        tag.textContent = i + 1;
+        tag.textContent = lightLetter(light);
+        tag.style.setProperty('--c', lightColor(light));
         placeTag(tag, new T.Vector3(light.x, light.height + (light.mount === 'grid' ? -1.7 : 1.6), light.z));
       });
       placeTag(camTag, new T.Vector3(cam.x, cam.height + 1.25, cam.z));
@@ -1270,6 +1486,9 @@
     }
     async function loadModels() {
       for (const key of ['subject', 'tripod', 'camera', 'light']) {
+        // Photo lessons keep the plain built-in figure on the set: the monitor shows the photographed person,
+        // so a detailed 3D face here would read as a second, different subject.
+        if (key === 'subject' && photoOnly) continue;
         try {
           const asset = key === 'subject' ? DEFAULT_SUBJECT : key;
           const model = await modelsAPI.load(asset, modelBase, key);

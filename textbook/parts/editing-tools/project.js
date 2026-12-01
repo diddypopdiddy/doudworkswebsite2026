@@ -1,12 +1,14 @@
 /* Part 8 edit brief and downloadable Practice Editor timeline. */
 (function () {
   const ids = ['p8-note-hall', 'p8-note-wide', 'p8-note-medium', 'p8-note-detail', 'p8-note-reaction'];
+  const halls = [ids[0], 'hall-medium'];
+  const details = [ids[3], 'p8-pickup', 'coverage-cutaway', 'backpack-pickup'];
   const media = id => Textbook.mediaRecord(id);
   window.TEXTBOOK_PROJECT = {
     part: 'editing-tools',
     title: 'The Note, assembled',
     time: 'About two class periods',
-    brief: '<p>Edit the hallway and library footage into a short sequence. Show the subject enter, reach the table, open the book and react. Pick a useful detail to show while the action continues.</p><p>Trim the clips to the action. Keep the viewer oriented and the story moving. Then download the timeline, add a one-paragraph edit log and hand both in to your teacher.</p>',
+    brief: '<p>Edit the hallway and classroom footage into a short sequence. Show the Reader enter, reach the table, open the book and react. Pick a useful detail to show while the action continues.</p><p>Watch the complete takes in the Media Pool and choose where each clip should start and end. Then download the timeline, add a one-paragraph edit log and hand both in to your teacher.</p>',
     requirementsTitle: 'Your edit must',
     requirements: [
       'Keep the source files together and use the Media Pool for your selected [[clips]].',
@@ -35,7 +37,7 @@
     reflection: ['Which frame needed the most adjustment? What did you change?', 'How would the opening feel if the viewer saw the note before the hallway?'],
     editor: {
       level: 3,
-      media: ids,
+      media: ['p8-note-exterior', ...halls, ...ids.slice(1), ...details.slice(1)],
       timeline: { video: 2, audio: 1 },
       options: { timelineName: 'The Note', libraryStart: 'vtrans', layout: { left: 0.27 } },
       download: 'The Note - timeline.json',
@@ -45,11 +47,12 @@
         steps: [
           {
             text: 'Show the hall, the arrival, and the reaction in order on V1.',
-            hint: 'Start with Hall. Include the wide or medium table shot before Face.',
+            hint: 'Show the hall before the wide or medium table shot, then show the reaction.',
             check: api => {
               const v = api.clips('V1').map(c => c.media);
+              const hall = v.findIndex(id => halls.includes(id));
               const arrival = v.findIndex(id => id === ids[1] || id === ids[2]);
-              return v[0] === ids[0] && arrival > 0 && v.indexOf(ids[4]) > arrival;
+              return hall >= 0 && arrival > hall && v.indexOf(ids[4]) > arrival;
             }
           },
           {
@@ -59,8 +62,8 @@
           },
           {
             text: 'Put a timed detail on V2.',
-            hint: 'Place Book detail above the arrival. Trim it to reveal the rest of V1.',
-            check: api => api.clips('V2').some(c => c.media === ids[3] && c.start >= 1 && c.end <= (api.clips('V1').at(-1)?.end || 0))
+            hint: 'Place a detail, such as the book or clock, above V1. Trim it to show the detail at the right moment.',
+            check: api => api.clips('V2').some(c => details.includes(c.media) && c.start >= 1 && c.end <= (api.clips('V1').at(-1)?.end || 0))
           },
           {
             text: 'Fade in and out at the ends of the sequence.',

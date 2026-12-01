@@ -40,7 +40,8 @@
     teachTitle: 'Find a neutral reference',
     intro: 'A white shirt or gray card gives you a reference under the same lamp as the face.',
     teach:
-      '[[Color temperature]] describes light on the [[Kelvin]] scale. Lower-temperature light looks [[warm]]. Higher-temperature light looks [[cool]]. A manual camera setting compensates for the assumed source.',
+      ["Different lights have different colours. A household lamp gives off orange light. Daylight from a cloudy or shady sky is bluish. This is [[color temperature]], and it is measured on the [[Kelvin]] scale. Lower numbers, around 3000 K, look [[warm]] (orange). Higher numbers, around 6500 K, look [[cool]] (blue).","Your brain corrects these colours so a white shirt always looks white to you. A camera does not do this reliably. [[White balance]] tells the camera what white looks like under the light you are using, so white looks white and skin looks natural.","Automatic white balance can change in the middle of a shot. For steady colour, use a preset (the bulb icon for indoor lamps, the sun icon for daylight) or a custom setting. For a custom setting, hold a white or grey card in the light that falls on the subject and let the camera measure it."],
+    practiceTitle: "Balance the shot",
     afterTeach: [
       H.fig(
         H.kelvinScale(),
@@ -89,7 +90,7 @@
         2,
         'Which cast would you correct here?',
         'Cool blue',
-        'Warm orange',
+        [["Warm orange","Look at the palest area."],["Green","Check the white areas. Which way do they lean?"],["There is no cast","Compare the white surfaces with true white."]],
         'Look at the palest area.',
         'The cool cast affects neutral surfaces too.',
       ],
@@ -97,7 +98,7 @@
         null,
         'Which source usually has the lower color temperature?',
         'A warm household tungsten lamp',
-        'A blue open sky',
+        [["A blue open sky","Think about the Kelvin scale for light sources."],["A cloudy day","Overcast light looks cool, so it has a higher temperature."],["Shade outdoors","Shade is lit by blue sky, so it looks cool."]],
         'Think about the Kelvin scale for light sources.',
         'Tungsten light commonly looks warmer.',
       ],
@@ -105,7 +106,7 @@
         null,
         'Where should you hold a gray card?',
         'In the light falling on the subject',
-        'Under another lamp by the camera',
+        [["Under another lamp by the camera","Think about which light needs measuring."],["Pointed at the window","The card must sit in the light that falls on the subject."],["Anywhere in the room","Different spots can have different light."]],
         'Think about which light needs measuring.',
         'The card must sample the subject’s light.',
       ],

@@ -16,19 +16,49 @@ Textbook.postTopic({
       "For how long does the voice carry over the listener?",
       "2 seconds",
       "5 seconds",
-      "Subtract the picture change at 3 s from the voice ending at 5 s."
+      "Subtract the picture change at 3 s from the voice ending at 5 s.",
+      [
+        [
+          "3 seconds",
+          "Three is when the picture changes, not how long the overlap lasts."
+        ],
+        [
+          "8 seconds",
+          "Subtract the picture change from the voice end."
+        ]
+      ]
     ],
     [
       "A listener smiles during the speaker’s last word. Which cut shows both events?",
       "Cut to the smile while the last word continues",
       "Wait until the voice ends to show the listener",
-      "The smile and the last word can occupy the same moment."
+      "The smile and the last word can occupy the same moment.",
+      [
+        [
+          "Show the smile in a separate scene later",
+          "The smile reacts to this line."
+        ],
+        [
+          "Cut the last word out",
+          "The last word is part of the moment."
+        ]
+      ]
     ],
     [
       "A voice disappears halfway through a word. What should you change?",
       "Extend the outgoing sound beyond the picture cut",
       "Shorten the outgoing sound more",
-      "Listen for the entire word over the reaction."
+      "Listen for the entire word over the reaction.",
+      [
+        [
+          "Add music over the gap",
+          "Music does not finish the word."
+        ],
+        [
+          "Mute the whole clip",
+          "The word still needs to be heard."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "Outgoing voice continues"
     ],
     "think": "Which part of the line would viewers miss if both tracks ended together?"
-  }
+  },
+  "teachTitle": "Sound stays behind",
+  "teachIntro": "Let a voice finish over the next picture.",
+  "teach": [
+    "An [[L-cut|l-cut]] is the opposite of a J-cut. The picture changes, but the sound of the first shot keeps going for a moment. On the timeline the audio clip sticks out past the picture, making the shape of the letter L.",
+    "The extra sound after the picture change is the [[audio tail|audio-tail]]. It is most often used in conversations. The speaker finishes the sentence while we cut to the listener, so we see the listener react while hearing the end of the line.",
+    "L-cuts make dialogue feel natural, because in real life we often look at the listener before the speaker stops talking. Check that the tail carries whole words. A voice that cuts off in the middle of a word sounds like a mistake."
+  ],
+  "practiceTitle": "Let the line finish"
 });

@@ -4,6 +4,9 @@
   const T = window.Textbook, el = T.el;
   const seg = (media, from, to) => ({ media, from, to });
   const W = 'room-wide', M = 'sit-medium', B = 'book-close', F = 'face-close';
+  const bookStart = T.mediaRecord(B).events.bookStart;
+  const lookUp = T.mediaRecord(F).events.lookUp;
+  const roomExit = T.mediaRecord(W).events.exit;
   const voice = 'p8-interview-audio', pulse = 'p10-pulse';
   const takeA = 'p10-performance-a', takeB = 'p10-performance-b';
   const stage = node => ({ el: node, wide: true, interactive: true });
@@ -220,10 +223,12 @@
   function compare(prompt,versions){return {type:'sequence-compare',versions,predict:{q:prompt,options:versions.map(v=>v.label)}};}
   const study = (media,pauses) => ({type:'video-segments',media,pauses:pauses.map(([at,prompt])=>({at,prompt}))});
   function orderBlock(pace) {
+    const reactionStart = lookUp - (pace ? 0.5 : 1.9);
+    const reactionEnd = lookUp + (pace ? 0.5 : 1.1);
     return {type:'sequence-builder',start:[2,0,1],prompt:pace?'“Start with a long look at the room. Accelerate into the reaction.”':'“Let us see the room, discover the book, then read the reaction.”',
       shots:[{label:'Place',desc:pace?'Hold the setting for four seconds.':'Show where the reader is.',segment:seg(W,3,pace?7:6),thumbAt:3},
-        {label:'Book',desc:pace?'Spend two seconds on the detail.':'Show what attracts attention.',segment:seg(B,2,pace?4:5),thumbAt:3},
-        {label:'Reaction',desc:pace?'Hold the reaction for one second.':'Give the discovery a response.',segment:seg(F,0,pace?1:3),thumbAt:1}],
+        {label:'Book',desc:pace?'Spend two seconds on the detail.':'Show what attracts attention.',segment:seg(B,bookStart,bookStart+(pace?2:3)),thumbAt:3.4},
+        {label:'Reaction',desc:pace?'Hold the reaction for one second.':'Give the discovery a response.',segment:seg(F,reactionStart,reactionEnd),thumbAt:lookUp+.4}],
       success:pace?'The 4–2–1 pattern accelerates as the viewer approaches the reaction.':'The reaction now follows the detail that caused it.',
       clue:pace?'Compare the durations. This brief needs the longest first and the shortest last.':'Which image shows the cause of the reaction?'};
   }
@@ -235,7 +240,7 @@
   };
   function imageChoice(rounds,closing) {
     return {type:'picture-choice',closing,rounds:rounds.map(([prompt,correct,wrong,explain,clue],i)=>{
-      const options=[correct,{...wrong,clue}];if(i%2)options.reverse();return {prompt,options,answer:i%2,explain};
+      const options=[correct,{...wrong,clue}];if(i%2)options.reverse();return {prompt,options,answer:i%2?options.length-1:0,explain};
     })};
   }
   const still=(id,label,t=0)=>({media:{id,t},label});
@@ -249,7 +254,7 @@
     if(slug==='b-roll-relevance') return imageChoice([
       ['“We practise passing before kickoff.” Which image illustrates the line?',still('p10-rough-edit','Playing field',13),still('scene-shelf','Shelf'),'The field locates the practice.','Look for evidence of the sport.'],
       ['“The loose crease shows me which page to open.” What should viewers see?',still(B,'Book opening',3),still(W,'Whole room',4),'The book detail shows the object named by the speaker.','Can you inspect a page from this distance?'],
-      ['“I was surprised when I read it.” Which shot adds evidence of the feeling?',still(F,'Reader’s expression',1),still('p8-note-hall','Hallway',3),'The reaction shows how the news landed.','Which image contains a face?']
+      ['“I was surprised when I read it.” Which shot adds evidence of the feeling?',still(F,'Reader’s expression',lookUp+.4),still('p8-note-hall','Hallway',3),'The reaction shows how the news landed.','Which image contains a face?']
     ],'Listen to the exact phrase before choosing a cover shot.');
     if(slug==='text-contrast')return imageChoice([
       ['Which title stays readable over a pale highlight?',graphicSample('#cddae4',true,false,'Art Club'),graphicSample('#cddae4',false,false,'Art Club'),'The dark backing separates every letter.','Compare the white edges against the highlight.'],
@@ -261,10 +266,13 @@
     if(slug==='caption-accuracy-and-timing')return {type:'caption-editor'};
     return editorExercise(slug);
   }
+  // Row: [question, right, wrong, explanation, extra wrong answers [[text, clue], …], clue for the first wrong answer].
+  // The page shuffles options (seeded), so the order here does not matter.
   function question(row,reverse,visual) {
-    const [q,yes,no,explain]=row;
-    const choices=[yes,{text:no,clue:explain}];if(reverse)choices.reverse();
-    return {...visual,q,options:choices,answer:reverse?1:0,explain};
+    const [q,yes,no,explain,extras=[],noClue]=row;
+    const wrong=[{text:no,clue:noClue||explain},...extras.map(([text,clue])=>({text,clue}))];
+    const choices=[yes,...wrong];if(reverse)choices.reverse();
+    return {...visual,q,options:choices,answer:reverse?choices.length-1:0,explain};
   }
   
   T.postTopic = d => {
@@ -274,7 +282,10 @@
     const marked=[...new Set(d.remember.flatMap(s=>[...s.matchAll(/\[\[[^|\]]+\|([^\]]+)\]\]/g)].map(m=>m[1])))];
     const review=marked.filter(id=>!vocab.includes(id));
     const main=d.hook,reverse=Number(topic.id.split('.')[1])%2===0,hook=question(main,reverse,d.visual);
-    const check=[question(main,!reverse,d.visual),...d.questions.map((q,i)=>question(q,(i+Number(reverse))%2===0))];
+    // Think first stays out of Check yourself once a topic has three questions of its own.
+    // The first question carries the lesson visual so Check yourself keeps a picture question (Foundation T7).
+    const own=d.questions.map((q,i)=>question(q,(i+Number(reverse))%2===0,i===0?d.visual:undefined));
+    const check=d.questions.length>=3?own:[question(main,!reverse,d.visual),...own];
     const labelled=vocab.filter(id=>!marked.includes(id));
     const supplemental={
       'hold-duration':'Check the [[hold duration|hold-duration]] from the first visible title frame to its last.',
@@ -284,9 +295,11 @@
     const evidence=d.visual.pair
       ? {type:'figure-row',items:d.visual.pair,caption:main[3]}
       : {type:'figure',...d.visual,caption:main[3]};
-    const sections=[section(reviewTopic?'Read the rough cut':'Read the evidence',d.objectives[0],
-      text(d.remember.slice(0,2).join(' ')+' '+d.questions[0][3]+' '+extra),
-      evidence)];
+    // d.teach: the lesson's explanation as paragraphs. Older data falls back to the Remember lines.
+    const teach=d.teach?d.teach.map((p,i)=>text(i===d.teach.length-1&&extra?p+' '+extra:p))
+      :[text(d.remember.slice(0,2).join(' ')+' '+d.questions[0][3]+' '+extra)];
+    const sections=[section(d.teachTitle||(reviewTopic?'Read the rough cut':'Read the evidence'),d.teachIntro||d.objectives[0],
+      ...teach,evidence)];
     if(slug==='shot-order-and-meaning')sections.push(section('Reorder the same three shots','Make any order, then play it and name the feeling you get.',
       text('Choose a shot to move to the front. Repeat until you have the order you want.'),{type:'post-free-order'}));
     if(slug==='information-on-screen')sections.push(section('Cut the competing paragraph','The narrator invites students on a photo walk. Compare what the two graphics ask viewers to read.',
@@ -310,13 +323,32 @@
     if(notesWatch[slug]){const [label,intro,block]=notesWatch[slug];sections.push(section(label,intro,text(d.questions[1][3]),block));}
     if(slug==='shot-order-and-meaning'||slug==='openings-and-endings'||slug==='pace-and-rhythm'||slug==='performance-a-b-editing'){
       let prompt,versions;
-      if(slug==='pace-and-rhythm'){prompt='Which version feels urgent?';versions=[version('Long holds',[seg(W,3,7),seg(B,0,4),seg(F,0,4)],'Each image stays for four seconds.'),version('Quick cuts',[seg(W,3,4),seg(B,2,3),seg(F,0,1)],'The same order gives you only one second per image.')];}
+      if (slug === 'pace-and-rhythm') {
+        prompt = 'Which version feels urgent?';
+        versions = [
+          version('Long holds', [seg(W, 3, 7), seg(B, bookStart, bookStart + 4), seg(F, .2, 4.2)], 'Each image stays for four seconds.'),
+          version('Quick cuts', [seg(W, 3, 4), seg(B, bookStart, bookStart + 1), seg(F, lookUp - .5, lookUp + .5)], 'The same order gives you only one second per image.')
+        ];
+      }
       else if(slug==='performance-a-b-editing'){prompt='Which angle reveals the gesture in the second phrase?';versions=[version('Take A',[seg(takeA,0,6)],'The face is clear in the first phrase. The late gesture is blocked.'),version('Take B',[seg(takeB,0,6)],'The early face is blocked. The later gesture is clear.')];}
-      else{prompt=slug==='shot-order-and-meaning'?'Which version shows the reader’s reaction after the book?':'Which opening immediately gives the viewer an object to wonder about?';versions=[version('Room first',[seg(W,0,3),seg(B,1.5,4),seg(F,.5,2.5)],'We locate the room and then connect the book to the face.'),version('Detail first',[seg(B,1.5,4),seg(F,.5,2.5),seg(W,0,3)],'The detail raises a question before we know where the reader is.')];}
+      else {
+        prompt = slug === 'shot-order-and-meaning'
+          ? 'Which version shows the reader’s reaction after the book?'
+          : 'Which opening immediately gives the viewer an object to wonder about?';
+        const room = seg(W, 0, 3);
+        const detail = seg(B, bookStart, bookStart + 3.5);
+        const reaction = seg(F, lookUp - 1, lookUp + 1);
+        versions = [
+          version('Room first', [room, detail, reaction], 'We locate the room and then connect the book to the face.'),
+          version('Detail first', [detail, reaction, room], 'The detail raises a question before we know where the reader is.')
+        ];
+      }
       sections.push(section('Play both versions','Make a prediction and then compare the two cuts.',text(d.remember[2]),compare(prompt,versions)));
       if(slug==='openings-and-endings')sections.push(section('Compare the last image','The ending can leave us with the place or the person.',
         text('Decide which final image lets the audience consider the reader’s response.'),compare('Which ending leaves the reaction with the viewer?',[
-          version('End on the reader',[seg(B,2,4),seg(F,0,2)],'The expression is our last image.'),version('End on the room',[seg(F,0,2),seg(W,0,2)],'The empty location pulls our attention away from the face.') ])));
+          version('End on the reader', [seg(B, bookStart, bookStart + 2), seg(F, lookUp - 1, lookUp + 1)], 'The expression is our last image.'),
+          version('End on the room', [seg(F, lookUp - 1, lookUp + 1), seg(W, roomExit + .5, roomExit + 2.5)], 'The empty location pulls our attention away from the face.')
+        ])));
     }
     if(slug==='shot-length-and-new-information')sections.push(section('Find the end of the action','Trim a walk until the viewer has seen the person leave.',
       text('Compare a shot cut mid-crossing with a complete crossing. Then shorten the empty hold.'),
@@ -337,7 +369,7 @@
     if(slug==='text-placement'||slug==='pace-and-rhythm')blocks.push(text(slug==='text-placement'?'Now check a placement problem that develops later in a moving shot.':'Use the timing pattern from your edit to judge these new sequences.'),quiz);
     if(slug==='edit-judgment')blocks.unshift(quiz,text('Apply those decisions to this six-second timeline. The waiting book clip is parked at the end.'));
     if(slug==='graphics-judgment')blocks.push(text('Use the backing and size controls to make the contrast repair. Keep the whole name clear of the face.'),{type:'text-overlay',requireBacking:true,focus:'contrast'});
-    sections.push(section('Make the edit',d.objectives[1],...blocks));
+    sections.push(section(d.practiceTitle||'Make the edit',d.practiceIntro||d.objectives[1],...blocks));
     const id=Number(topic.id.split('.')[1]),part=found.part.number;
     const minutes=part===10?(id===7?10:[10,14].includes(id)?15:12):([10,11].includes(id)?15:[4,8].includes(id)?12:10);
     T.topic({slug,minutes,bigIdea:topic.bigIdea,hook:{...d.visual,question:hook.q,options:hook.options.map(o=>typeof o==='string'?o:o.text),answer:hook.answer,reveal:main[3]},

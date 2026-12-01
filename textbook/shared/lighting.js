@@ -215,10 +215,15 @@
   H.section = (title, intro, ...blocks) => ({ title, intro, blocks });
   H.text = (html) => ({ type: 'text', html: '<p>' + html + '</p>' });
   H.steps = (...items) => ({ type: 'steps', items });
+  // `wrong` is one wrong answer (sharing `clue`) or a list of [text, clue] pairs. The page shuffles options.
   H.q = (ref, q, correct, wrong, clue, explain, extra) => ({
     ...(ref && mediaShape(ref)),
     q,
-    options: [{ text: correct }, { text: wrong, clue }, ...(extra ? [{ text: extra, clue }] : [])],
+    options: [
+      { text: correct },
+      ...(Array.isArray(wrong) ? wrong.map(([text, own]) => ({ text, clue: own || clue })) : [{ text: wrong, clue }]),
+      ...(extra ? [{ text: extra, clue }] : []),
+    ],
     answer: 0,
     explain,
   });
@@ -474,7 +479,8 @@
       H.section(
         c.teachTitle,
         c.intro,
-        H.text(c.teach),
+        // `teach` is one paragraph or a list of paragraphs.
+        ...(Array.isArray(c.teach) ? c.teach : [c.teach]).map(H.text),
         c.teachVisual || H.row(...pairs.slice(0, 3)),
         ...(c.afterTeach || []),
       ),
@@ -483,7 +489,7 @@
     const judged = [...(c.beforePractice || []), ...(practice ? [practice] : []), ...(c.practice || [])];
     if (judged.length)
       sections.push(
-        H.section(c.practiceTitle || 'Apply the evidence', c.practiceIntro || c.objectives[0], ...judged),
+        H.section(c.practiceTitle || 'Practice', c.practiceIntro || c.objectives[0], ...judged),
       );
     if (c.cameraSection) sections.push(c.cameraSection);
     H.lesson({
@@ -648,28 +654,57 @@
   const T = window.Textbook,
     H = T.studio,
     D = T.draw;
-  H.directionMap = (direction) => {
-    const positions = {
-      front: [90, 72, 'in front of'],
-      side: [46, 43, 'beside'],
-      top: [90, 16, 'above'],
-      under: [90, 72, 'under'],
-      back: [90, 16, 'behind'],
-    };
-    const [x, y, placement] = positions[direction];
-    const view = direction === 'top' || direction === 'under' ? 'Side view' : 'Overhead';
+  /* Bird's-eye floor plans in the Live 3D Studio's style (shared/studio-live.css .lv-plan): the grey paper,
+     the subject facing the camera, the camera's blue view wedge, and each lamp's marker joined to the face
+     by a dashed beam. Units are feet; positions match the studio's named directions and marks.
+     Each lamp: { x, z, letter, name, color, label: [x, y, anchor], note }. */
+  H.floorPlan = (lamps, o = {}) => {
+    const FACE_Z = 0.33, cam = [0, 7], half = 0.39, reach = 9.5, side = o.subjectSide || 1;
+    const wedge = 'M' + cam[0] + ' ' + cam[1] + ' L' + (cam[0] - Math.sin(half) * reach) + ' ' + (cam[1] - Math.cos(half) * reach) +
+      ' L' + (cam[0] + Math.sin(half) * reach) + ' ' + (cam[1] - Math.cos(half) * reach) + 'Z';
+    const t = (tx, ty, s, a = {}) => '<text x="' + tx + '" y="' + ty + '" font-family="Inter,sans-serif" font-size="' + (a.size || 0.62) +
+      '" font-weight="' + (a.weight || 650) + '" fill="' + (a.fill || '#a3abb2') + '"' + (a.anchor ? ' text-anchor="' + a.anchor + '"' : '') +
+      (a.spacing ? ' letter-spacing="' + a.spacing + '"' : '') + '>' + s + '</text>';
     return D.svg(
-      '<title>' + view + '. The lamp sits ' + placement + ' the subject.</title>' +
-        '<rect width="180" height="105" fill="#f7f5f0"/>' +
-        '<path d="M' + x + ' ' + y + 'L90 43" stroke="#b86533" stroke-width="2"/>' +
-        '<circle cx="90" cy="43" r="8" fill="#3157c8"/>' +
-        '<circle cx="' + x + '" cy="' + y + '" r="5" fill="#b86533"/>' +
-        D.txt(8, 96, view) +
-        D.txt(118, 46, 'Subject') +
-        D.txt(x + 9, y + 3, 'Lamp'),
-      '0 0 180 105',
+      '<title>' + o.title + '</title>' +
+        '<rect x="-7.5" y="-6.4" width="15" height="15.4" rx="0.5" fill="#0f1113"/>' +
+        '<rect x="-7" y="-5.9" width="14" height="14.4" rx="0.35" fill="#16191c" stroke="#ffffff26" stroke-width="0.07"/>' +
+        '<line x1="-4.4" y1="-5.4" x2="4.4" y2="-5.4" stroke="#8d8e89" stroke-width="0.28" stroke-linecap="round"/>' +
+        [4, 8].map((r) => '<circle cx="0" cy="' + FACE_Z + '" r="' + r + '" fill="none" stroke="#ffffff1c" stroke-width="0.06" stroke-dasharray="0.3 0.3"/>').join('') +
+        '<path d="' + wedge + '" fill="#7ea2ff1f" stroke="#7ea2ff80" stroke-width="0.06"/>' +
+        lamps.map((l) => '<line x1="' + l.x + '" y1="' + l.z + '" x2="0" y2="' + FACE_Z + '" stroke="' + l.color + '" stroke-width="0.13" stroke-dasharray="0.35 0.25" opacity="0.8"/>').join('') +
+        '<circle cx="0" cy="0.1" r="0.85" fill="#c98f6b"/><path d="M-0.32 0.85 L0 1.45 L0.32 0.85Z" fill="#c98f6b"/>' +
+        '<g transform="translate(' + cam[0] + ' ' + cam[1] + ')"><rect x="-0.75" y="-0.7" width="1.5" height="1.1" rx="0.2" fill="#7ea2ff" stroke="#101214" stroke-width="0.1"/><rect x="-0.35" y="-1.15" width="0.7" height="0.5" rx="0.1" fill="#7ea2ff"/></g>' +
+        lamps.map((l) => '<circle cx="' + l.x + '" cy="' + l.z + '" r="0.95" fill="' + l.color + '" stroke="#101214" stroke-width="0.12"/>' +
+          t(l.x, l.z + 0.33, l.letter, { size: 1.05, weight: 750, fill: '#17130a', anchor: 'middle' }) +
+          t(l.label[0], l.label[1], l.name, { fill: l.color, anchor: l.label[2] }) +
+          (l.note ? t(l.label[0], l.label[1] + 0.8, l.note, { anchor: l.label[2], size: 0.55 }) : '')).join('') +
+        // The view label sits bottom right, clear of every lamp label.
+        t(6.6, 8.1, 'BIRD’S-EYE VIEW', { size: 0.52, spacing: 0.06, anchor: 'end' }) +
+        t(side * 1.25, 0.55, 'Subject', { anchor: side > 0 ? 'start' : 'end' }) +
+        t(cam[0] + 1.05, cam[1] - 0.05, 'Camera', { fill: '#abbffd' }),
+      '-7.5 -6.4 15 15.4',
     );
   };
+  H.directionMap = (direction) => {
+    // x, z, letter, name, where (for the description), height note, light label [x, y, anchor], subject label side
+    const positions = {
+      front: [-1.5, 7.8, 'F', 'Front light', 'beside the camera, facing the subject', '', [-2.75, 8.05, 'end'], 1],
+      side: [-4.75, 0.33, 'S', 'Side light', 'to one side of the subject', '', [-4.75, -1.25, 'middle'], 1],
+      top: [0, 1.6, 'T', 'Top light', 'straight above the head', 'Above the head', [1.3, 1.75, 'start'], -1],
+      under: [0, 1.9, 'U', 'Under light', 'low, in front of the subject, aimed up', 'Low, aimed up', [1.3, 2.05, 'start'], -1],
+      back: [0.6, -4.4, 'B', 'Back light', 'behind the subject', '', [1.85, -4.15, 'start'], 1],
+    };
+    const [x, z, letter, name, placement, note, label, subjectSide] = positions[direction];
+    return H.floorPlan([{ x, z, letter, name, color: '#f2c065', label, note }],
+      { title: 'Bird\'s-eye view. The ' + name.toLowerCase() + ' sits ' + placement + '.', subjectSide });
+  };
+  /* The three-point plot: the same marks, letters and colours the studio uses for key, fill and back light. */
+  H.threePointMap = () => H.floorPlan([
+    { x: -4.2, z: 4.2, letter: 'K', name: 'Key light', color: '#f2c065', label: [-4.6, 2.2, 'middle'], note: 'Main light' },
+    { x: 4.2, z: 4.2, letter: 'F', name: 'Fill light', color: '#7fd6c8', label: [4.6, 2.2, 'middle'], note: 'Lifts shadows' },
+    { x: 4.8, z: -3.4, letter: 'B', name: 'Back light', color: '#f3a0c4', label: [3.55, -3.5, 'end'], note: 'Behind, high' },
+  ], { title: 'Bird\'s-eye view of three-point lighting. The key is left of the camera, the fill is right of the camera, and the back light is behind the subject.' });
   H.pickup = (name) => {
     const capsule =
       '<circle cx="160" cy="102" r="6" fill="#171b1f"/><rect x="157" y="105" width="6" height="17" fill="#171b1f"/>';

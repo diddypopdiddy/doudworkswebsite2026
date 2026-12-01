@@ -30,7 +30,7 @@
     teachTitle: 'Choose music you can use',
     intro: 'Consider both the story and the permissions that come with the recording.',
     teach:
-      '[[Copyright]] gives creators rights in original work. A [[license]] grants specified uses. [[Royalty-free|royalty-free]] describes a licensing arrangement. Read the actual terms for audience, purpose and credit.',
+      ["Music tells viewers how to feel and how fast to go. A quick [[tempo]] with a strong beat suits sports highlights and fast cutting. A slow, soft piece suits a calm interview or a sad moment. Try two or three tracks over the same footage before you choose.","Most music is protected by [[copyright]]. The people who wrote and recorded it decide who can use it and how. Owning a song or streaming it does not give you permission to put it in a video, and platforms often mute or remove videos that use music without permission.","A [[license]] is written permission that says how you may use a track: where you can post it, whether you need to give credit, and for what purpose. [[Royalty free|royalty-free]] means you do not pay each time it plays, but the conditions still apply. Save the license and the credit line with your project files."],
     activities: [
       H.section(
         'Score one shot three ways',
@@ -58,7 +58,7 @@
         0,
         'Which cue suggests quick cuts most directly?',
         'A fast repeating pulse',
-        'A long held tone',
+        [["A long held tone","Compare the pulse spacing."],["Silence","Silence gives no beat to cut to."],["A slow piano melody","Slow music suggests longer shots."]],
         'Compare the pulse spacing.',
         'Closely spaced attacks can support fast cutting.',
       ],
@@ -66,7 +66,7 @@
         null,
         'Which record should stay with the project?',
         'The license, source and required credit',
-        'Only the audio filename',
+        [["Only the audio filename","What would show the permitted use later?"],["Nothing; it was free","Free music still has conditions."],["A screenshot of the song playing","That does not show permission."]],
         'What would show the permitted use later?',
         'A license record documents the permission and conditions.',
       ],
@@ -74,7 +74,7 @@
         null,
         'The track fits perfectly, but the terms allow personal listening only. What next?',
         'Find suitable permission or replace it',
-        'Post now because the mood fits',
+        [["Post now because the mood fits","Compare the use with the terms."],["Speed it up so nobody recognises it","Changing the song does not give permission."],["Credit the artist and post it","Credit is not the same as permission."]],
         'Compare the use with the terms.',
         'The planned publication exceeds the stated permission.',
       ],

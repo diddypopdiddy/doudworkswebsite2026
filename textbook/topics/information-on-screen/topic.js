@@ -16,19 +16,49 @@ Textbook.postTopic({
       "The narrator tells a long story about joining the team. What graphic supplies useful evidence?",
       "A three-date tryout schedule",
       "An unrelated paragraph in small print",
-      "A short schedule answers a question the audience can act on."
+      "A short schedule answers a question the audience can act on.",
+      [
+        [
+          "A logo that fills the screen",
+          "A logo does not answer a question."
+        ],
+        [
+          "The full script word for word",
+          "Too much to read while listening."
+        ]
+      ]
     ],
     [
       "Which edit cuts redundancy while retaining the deadline?",
       "“Apply by May 4”",
       "“We would like to tell you that the final application deadline will be May 4”",
-      "The same action and date survive in fewer words."
+      "The same action and date survive in fewer words.",
+      [
+        [
+          "“Applications”",
+          "The date is missing."
+        ],
+        [
+          "“May”",
+          "The day and the action are missing."
+        ]
+      ]
     ],
     [
       "Why keep accurate captions even after shortening a graphic?",
       "Captions give access to the spoken words",
       "Captions only decorate the screen",
-      "An audience member watching silently still needs access to the whole spoken message."
+      "An audience member watching silently still needs access to the whole spoken message.",
+      [
+        [
+          "Captions are only needed for long videos",
+          "Captions give access at any length."
+        ],
+        [
+          "Captions are optional decoration",
+          "Captions give access to the spoken words."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -69,5 +99,13 @@ Textbook.postTopic({
       "Edited graphic"
     ],
     "think": "Which detail could the viewer act on after hearing the announcement?"
-  }
+  },
+  "teachTitle": "Add, do not repeat",
+  "teachIntro": "On-screen text should give viewers something they can use.",
+  "teach": [
+    "Viewers cannot read a paragraph and listen to someone talking at the same time. An [[information graphic|information-graphic]] works best when it adds a few useful facts, such as a date, a place or a number, while the voice tells the story.",
+    "Pick the [[key words|key-words]] that answer the viewer’s question. “Photo walk, Friday 3:15, Room 12” is more useful than a long sentence. Repeating every spoken word on screen is [[redundancy|redundancy]], and it makes the screen busy without adding meaning.",
+    "This is different from captions. [[Captions|captions]] show the spoken words for viewers who cannot hear the sound, so keep them accurate and complete even when the graphic is short."
+  ],
+  "practiceTitle": "Trim the graphic"
 });

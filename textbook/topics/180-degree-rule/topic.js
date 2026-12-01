@@ -55,7 +55,9 @@
             { media: 'p6-conversation-3', alt: 'Over B’s shoulder: B’s back on the right, A on the left looking screen right.', caption: '<strong>Reverse shot.</strong> Over B’s shoulder. A looks screen right.' }
           ] },
           { type: 'callout', kind: 'onset', html: 'Put a strip of tape on the floor along the line. Every camera setup stays on the same side of the tape.' },
-          { type: 'video-segments', media: 'conversation-180', label: 'One person, one line', pauses: [{ at: 4, prompt: 'Which side of the line is the camera on? Which way does the Reader look?' }], caption: 'With one person, the line runs from their eyes to what they look at.' }
+          { type: 'video-segments', media: 'conversation-180', label: 'The Reader and the clock',
+            pauses: [{ at: 1.75, prompt: 'The clock is above the door on the left. Which direction does the Reader look?' }],
+            caption: 'With one person, the line runs from their eyes to what they look at.' }
         ]
       },
       {
@@ -63,6 +65,11 @@
         intro: 'The rule protects viewers from confusion. You can break it if you show them the move.',
         blocks: [
           { type: 'text', html: '<p>You can get to the other side of the line without confusing viewers if:</p><ul><li>the camera moves across the line during the shot, so viewers see it happen,</li><li>a person walks across the line on screen, which makes a new line,</li><li>you cut to a wide shot that shows everyone’s new positions first.</li></ul>' },
+          { type: 'sequence-compare', prompt: 'Compare two edits of the same phone call. Watch which way the caller faces after each cut.',
+            versions: [
+              { label: 'Same side', note: 'The caller faces screen left in both shots.', segments: [T.seg('phone-wide', 4.5, 6.5), T.seg('phone-close', 1.5, 4.5)] },
+              { label: 'Across the line', note: 'The camera jumps to the other side of the table. The caller now faces screen right.', segments: [T.seg('phone-wide', 4.5, 6.5), T.seg('phone-opposite', 6, 9)] }
+            ] },
           { type: 'callout', kind: 'mistake', html: 'A sports broadcast never shows the two teams from opposite sides back to back. Viewers would think the players switched direction.' }
         ]
       },

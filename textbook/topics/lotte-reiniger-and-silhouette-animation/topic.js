@@ -20,7 +20,7 @@
     teachTitle: 'A filmmaker working in paper',
     intro: 'In this original classroom example, look at the paper pieces and the outline of the gesture.',
     teach:
-      'Lotte Reiniger directed <i>The Adventures of Prince Achmed</i> (1926). She arranged jointed figures over a lit surface. In [[silhouette animation]], a figure’s outline carries the gesture. <a href="https://www.bfi.org.uk/sight-and-sound/features/scissors-make-films-lotte-reiniger-creating-her-magical-animations">Reiniger describes her process.</a>',
+      ["Lotte Reiniger was a German filmmaker who cut her characters out of black card with scissors. She joined each figure at the shoulders, elbows and knees with fine wire, so every piece could move. Then she laid the figures on a sheet of glass lit from underneath.","This is [[cutout animation]]. The animator moves a piece a tiny amount, takes one photograph, moves it again and takes another. Played back at speed, the poses blend into movement. Reiniger’s feature <i>The Adventures of Prince Achmed</i> (1926) took about three years to make.","Because the light comes from behind, the figures show up only as dark shapes. In [[silhouette animation]] the audience cannot see faces, so the outline has to tell the story. A hand that breaks away from the body reads as a gesture. A hand held against the body disappears. <a href=\"https://www.bfi.org.uk/sight-and-sound/features/scissors-make-films-lotte-reiniger-creating-her-magical-animations\">Reiniger describes her process.</a>"],
     afterTeach: [
       {
         type: 'quick-check',
@@ -69,7 +69,7 @@
         1,
         'Which detail communicates the gesture?',
         'The hand breaking the body outline',
-        'The colour of the sleeve',
+        [["The colour of the sleeve","Find the hand against the lit background."],["The expression on the face","A silhouette shows no face detail."],["The texture of the paper","Texture is hidden when the figure is lit from behind."]],
         'Find the hand against the lit background.',
         'The hand separates clearly from the torso.',
       ],
@@ -77,7 +77,7 @@
         null,
         'What must happen between exposures?',
         'A small change to a joint or position',
-        'A continuous camera pan',
+        [["A continuous camera pan","Think about individual poses."],["Nothing; the camera records the motion","The figures cannot move by themselves."],["A new figure cut for every frame","Jointed figures are reused and moved a little each time."]],
         'Think about individual poses.',
         'Small pose changes appear to move in playback.',
       ],
@@ -85,7 +85,7 @@
         null,
         'Where would you place the light to make a dark figure?',
         'Behind the cutout',
-        'On the front of the cutout',
+        [["On the front of the cutout","Think about what faces the camera."],["Directly above the camera","That lights the front of the figure."],["No light is needed","Without light behind it, the figure cannot stand out as a dark shape."]],
         'Think about what faces the camera.',
         'The bright field outlines the unlit shape.',
       ],

@@ -17,7 +17,7 @@
     teachTitle: 'Compare both sides',
     intro: 'Large subjects and bright small objects can both pull attention.',
     teach:
-      '[[Balance]] distributes [[visual weight]]. [[Symmetry]] repeats similar weight on both sides. An unequal arrangement can also feel balanced.',
+      ["Everything in a frame pulls on the viewer’s eye a little. How strongly it pulls is its [[visual weight]]. Big objects, faces, bright patches and strong colours all carry a lot of weight. Plain, dark or blurry areas carry little.","[[Balance]] is how that weight is spread across the frame. A frame with all its weight on one side can feel lopsided, as if it might tip over. That can be useful for a tense or uneasy moment, but most shots aim to feel steady.","One way to balance is [[symmetry]]: matching shapes on both sides of the centre, like a hallway or a person sitting in the middle. You can also balance with unequal objects. A small bright object, such as an orange sign, can balance a large dull one on the other side, because contrast adds weight."],
     activities: [
       H.section(
         'Reveal the weights',
@@ -80,7 +80,7 @@
         0,
         'Where is most visual weight?',
         'Left',
-        'Right',
+        [["Right","Find the face and the orange vase."],["Evenly spread","Compare the two halves. Is one busier?"],["At the top","Look left and right, not up and down."]],
         'Find the face and the orange vase.',
         'Both sit on the left.',
       ],
@@ -88,7 +88,7 @@
         2,
         'Which organization is shown?',
         'Symmetry',
-        'A single side-heavy cluster',
+        [["A single side-heavy cluster","Imagine a line through the center."],["Random placement","Look for repeated shapes."],["Leading lines","Lines guide the eye; this frame repeats shapes on both sides."]],
         'Imagine a line through the center.',
         'The repeated shapes sit at equal distances.',
       ],
@@ -96,7 +96,7 @@
         null,
         'Why might a small orange sign balance a large muted object?',
         'Strong contrast gives it visual weight',
-        'Small objects always weigh more',
+        [["Small objects always weigh more","Think about which detail attracts the eye."],["Signs are always in focus","Focus is not the reason here."],["It is closer to the centre","Position matters, but contrast is the key here."]],
         'Think about which detail attracts the eye.',
         'Attention depends on contrast as well as size.',
       ],

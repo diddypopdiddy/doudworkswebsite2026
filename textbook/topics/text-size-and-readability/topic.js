@@ -16,19 +16,49 @@ Textbook.postTopic({
       "A title looks fine full-screen but is tiny on a phone. Which check matters?",
       "View the export at actual phone size",
       "Zoom in on the desktop editor",
-      "The smaller display is how this audience will watch."
+      "The smaller display is how this audience will watch.",
+      [
+        [
+          "Check the spelling only",
+          "Spelling does not change size."
+        ],
+        [
+          "Make the title longer",
+          "Longer text gets smaller."
+        ]
+      ]
     ],
     [
       "Which choice helps a tightly packed line?",
       "Fewer words with larger, distinct letters",
       "More words in an even smaller font",
-      "Giving each letter more space makes recognition easier."
+      "Giving each letter more space makes recognition easier.",
+      [
+        [
+          "A thin decorative font",
+          "Thin strokes disappear at small sizes."
+        ],
+        [
+          "All capital letters in a tiny font",
+          "The letters are still too small."
+        ]
+      ]
     ],
     [
       "Two typefaces are the same size. What should decide between them?",
       "Which one the audience can read over the real image",
       "Which one has the most decoration",
-      "The shapes of the letters and background affect reading together."
+      "The shapes of the letters and background affect reading together.",
+      [
+        [
+          "Whichever is newest",
+          "Age does not affect reading."
+        ],
+        [
+          "Whichever is longest",
+          "Length is not the test."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -69,5 +99,13 @@ Textbook.postTopic({
       "Revised lettering"
     ],
     "think": "Which letter or number would an unfamiliar viewer misread first?"
-  }
+  },
+  "teachTitle": "Readable at the smallest size",
+  "teachIntro": "Judge text on the screen your audience will use.",
+  "teach": [
+    "[[Readability|readability]] is how easily viewers can read your words. Text that looks huge in the editor can become tiny on a phone. Choose [[font size|font-size]] for the smallest screen your audience will use.",
+    "Simple fonts read best on screens. A [[sans serif|sans-serif]] font, without the small finishing strokes on each letter, keeps shapes clear at small sizes. Decorative or thin fonts can blur together, so 1 and I or 0 and O start to look the same.",
+    "If the words do not fit at a readable size, use fewer words rather than smaller letters. Then export a test and view it on a real phone, at arm’s length."
+  ],
+  "practiceTitle": "Make it readable"
 });

@@ -16,19 +16,49 @@ Textbook.postTopic({
       "Which image directly establishes who performs the music?",
       "The singer at the microphone",
       "A broken paper chain",
-      "The performer appears making the sound."
+      "The performer appears making the sound.",
+      [
+        [
+          "An empty stage at night",
+          "No performer appears."
+        ],
+        [
+          "A crowd from behind",
+          "The crowd does not show who makes the music."
+        ]
+      ]
     ],
     [
       "Which pair advances a narrative?",
       "A student packs a bag and then boards a bus",
       "Two changing color fields",
-      "The character’s action changes the situation."
+      "The character’s action changes the situation.",
+      [
+        [
+          "A close-up of the singer’s face",
+          "That is performance, not story."
+        ],
+        [
+          "A slow-motion shot of rain",
+          "Rain alone does not change the situation."
+        ]
+      ]
     ],
     [
       "A chorus repeats a lyric about letting go. What could change across repetitions?",
       "Return to a knot loosening a little more each time",
       "Add a new unrelated location at every syllable",
-      "A developing visual idea adds another layer to the repeated words."
+      "A developing visual idea adds another layer to the repeated words.",
+      [
+        [
+          "Show the exact same shot every time",
+          "The idea does not develop."
+        ],
+        [
+          "Cut back to the singer only",
+          "The image could add another layer."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -69,5 +99,13 @@ Textbook.postTopic({
       "Image of the idea"
     ],
     "think": "What would a short narrative add that these two images do not?"
-  }
+  },
+  "teachTitle": "Three kinds of images",
+  "teachIntro": "Music videos mix performance, story and ideas.",
+  "teach": [
+    "Most music videos combine three kinds of images. [[Performance footage|performance-footage]] shows the artist singing or playing, which connects the song to the person making it. [[Narrative|narrative]] shots tell a story with characters and events, such as someone packing a bag and leaving home.",
+    "[[Conceptual imagery|conceptual-imagery]] suggests an idea without acting it out. Two shadows splitting apart can stand for a breakup. A knot loosening can stand for letting go. These images give the viewer something to interpret.",
+    "Plan the balance for the song. Some videos are almost all performance; others hardly show the artist. A strong plan often returns to an idea each time the chorus repeats and changes it a little, so the image develops along with the song."
+  ],
+  "practiceTitle": "Balance the images"
 });

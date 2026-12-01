@@ -200,7 +200,7 @@
     }, 'primary small') : null;
     const controls = el('div', { className: 'editor-actions' }, steps.length ? hintButton : null, exportButton, hint);
     const standins = records.some(id => T.mediaRecord(id)?.status === 'standin');
-    work.append(standins ? el('p', { className: 'caption', text: 'Stand-in media is loaded for this exercise.' }) : null);
+    if (standins) work.append(el('p', { className: 'caption', text: 'Stand-in media is loaded for this exercise.' }));
     missing.forEach(id => work.append(T.mediaRecord(id) ? T.placeholderBox(T.mediaRecord(id), true) : el('p', { text: 'Missing editor media: ' + id })));
     work.append(mount, controls);
     wrapper.append(small, work);

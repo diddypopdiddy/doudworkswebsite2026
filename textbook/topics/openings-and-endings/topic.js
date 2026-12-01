@@ -16,19 +16,49 @@ Textbook.postTopic({
       "A science PSA asks why the water turned blue. Which first shot invites that question?",
       "Blue drops spreading in a clear cup",
       "A long staff credit list",
-      "The unexplained visible change gives viewers a reason to stay."
+      "The unexplained visible change gives viewers a reason to stay.",
+      [
+        [
+          "The school logo for ten seconds",
+          "A long logo does not raise a question."
+        ],
+        [
+          "A presenter saying hello",
+          "A greeting does not make viewers curious."
+        ]
+      ]
     ],
     [
       "What ending answers the question of who wrote the note?",
       "Reveal the matching signature",
       "Introduce an unexplained new writer and stop",
-      "The signature pays off the question raised at the start."
+      "The signature pays off the question raised at the start.",
+      [
+        [
+          "Fade to black with no answer",
+          "The question is never answered."
+        ],
+        [
+          "A blooper reel",
+          "Bloopers do not answer the question."
+        ]
+      ]
     ],
     [
       "A club recruitment video wants sign-ups. Which ending supports its purpose?",
       "Show the meeting room and time",
       "Repeat the opening mystery without instructions",
-      "Viewers need a usable next step."
+      "Viewers need a usable next step.",
+      [
+        [
+          "A slow shot of the sky",
+          "Viewers need to know what to do next."
+        ],
+        [
+          "The credits only",
+          "Credits do not tell viewers how to join."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -69,5 +99,13 @@ Textbook.postTopic({
       "Question answered"
     ],
     "think": "What promise does the first image make?"
-  }
+  },
+  "teachTitle": "Start strong, finish on purpose",
+  "teachIntro": "The first seconds and the last image matter most.",
+  "teach": [
+    "Viewers decide quickly whether to keep watching. A [[hook|hook]] is an opening that gives them a reason to stay: a question, a surprise, something unexplained. A note falling from a book is a hook, because viewers want to know what it says.",
+    "A [[cold open|cold-open]] starts with a scene before the title or introduction. Many shows open this way to grab attention, then roll the title once viewers are interested. Long logos and credit lists at the start lose viewers.",
+    "The [[ending|ending]] should pay off the opening. If the video asks “who wrote the note?”, the ending should answer it. Videos with a goal, such as a public service announcement or a club advert, should end with a clear next step: a time, a place or a website."
+  ],
+  "practiceTitle": "Choose the opening and ending"
 });

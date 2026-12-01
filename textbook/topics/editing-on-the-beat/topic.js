@@ -16,19 +16,49 @@ Textbook.postTopic({
       "What should a beat marker mark?",
       "The instant the pulse lands",
       "The end of the entire music clip",
-      "Match the marker to the attack of the pulse."
+      "Match the marker to the attack of the pulse.",
+      [
+        [
+          "A random point in each bar",
+          "Match the marker to the pulse."
+        ],
+        [
+          "The start of each lyric line",
+          "Lyrics and beats do not always line up."
+        ]
+      ]
     ],
     [
       "Which beat might introduce a new chorus most clearly?",
       "The downbeat starting its first bar",
       "Any point during the previous silence",
-      "The first pulse of the new bar announces the change."
+      "The first pulse of the new bar announces the change.",
+      [
+        [
+          "The last beat of the previous bar",
+          "The new section starts on the next downbeat."
+        ],
+        [
+          "Halfway between two beats",
+          "Between beats feels off."
+        ]
+      ]
     ],
     [
       "A cut seems early even though the marker is correct. What should move?",
       "The picture edit",
       "The entire song and all its markers",
-      "Keep the musical reference still and adjust the picture against it."
+      "Keep the musical reference still and adjust the picture against it.",
+      [
+        [
+          "Delete the marker",
+          "The marker is correct."
+        ],
+        [
+          "Change the music’s tempo",
+          "Keep the music fixed and move the picture."
+        ]
+      ]
     ]
   ],
   "remember": [
@@ -49,5 +79,13 @@ Textbook.postTopic({
       "After adjustment"
     ],
     "think": "Which marked moment would you use for the strongest change?"
-  }
+  },
+  "teachTitle": "Find the pulse",
+  "teachIntro": "Cuts that land with the music feel deliberate.",
+  "teach": [
+    "Most music has a steady [[beat|beat]], the pulse you tap your foot to. When picture cuts land on beats, the video and the music feel like one piece. When a cut lands just before or after a beat, it can feel sloppy, even if viewers cannot say why.",
+    "Before cutting, play the song and tap along. Drop a [[marker|marker]] on the timeline at each beat you want to use. The waveform helps, because drums and claps show as sharp spikes. Then line up each picture cut with a marker.",
+    "Beats are grouped into bars, usually of four. The first beat of a bar is the [[downbeat|downbeat]], and it feels strongest. Save big changes, such as a new location or the start of the chorus, for downbeats. You do not have to cut on every beat; cutting every two or four beats often feels better."
+  ],
+  "practiceTitle": "Cut on the beat"
 });
