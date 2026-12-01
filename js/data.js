@@ -198,6 +198,24 @@ export const BOOKS = [
       { t: "Make a seating chart", n: 3 },
     ],
   },
+  {
+    id: "wavetv-studio",
+    title: "WaveTV Studio",
+    kind: "Interactive classroom demo",
+    summary: "Step inside a fictional student broadcast crew. Pitch an idea, move a segment through production, and arrange the episode rundown.",
+    href: "/wavetv-studio/",
+    sameTab: true,
+    action: "Try WaveTV Studio",
+    art: "book-plain-forest", color: "#163c33", spine: "WaveTV Studio",
+    coverAddress: "vincedoud.com/wavetv-studio",
+    emblem: "wavetv-studio.svg",
+    chapters: [
+      { t: "Pitch an idea for Winter", n: 1 },
+      { t: "Move a segment through production", n: 2 },
+      { t: "Build the episode rundown", n: 3 },
+      { t: "Explore the finished Fall episode", n: 4 },
+    ],
+  },
 ];
 
 /** Apps on the laptop. */
