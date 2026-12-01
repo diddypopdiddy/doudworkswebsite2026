@@ -530,6 +530,26 @@ mark { background: linear-gradient(transparent 55%, var(--lime) 55%, var(--lime)
 }
 @media (max-width: 860px) { h1 { font-size: 2.5rem; } h1.xl { font-size: 3rem; } .big { font-size: 2.1rem; } .motto.bigm li { font-size: 2.2rem; } .half h3 { font-size: 2rem; } .cover-logo img { height: 12rem; } #welcome h1 { font-size: 1.35rem; } }
 @media print { html.js body { height: auto; overflow: visible; display: block; } html.js .slide { display: grid !important; break-after: page; } .fit { zoom: 1 !important; } .nav, .top, dialog { display: none !important; } }
+
+/* Keep the guide, step label and title out of the scaled slide body. */
+html.js body:not(.cover) #deck { scrollbar-gutter: stable; }
+html.js .slide.pinned-head { align-content: start; padding-top: 0; }
+.slide-head { position: sticky; top: 0; z-index: 2; width: 100%; max-width: 68rem; margin-inline: auto; padding: .85rem 0 1.1rem; background: var(--paper); }
+.slide-head .way { height: 2.25rem; margin: 0 0 .8rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+.slide-head .way li { flex: none; white-space: nowrap; }
+.slide-head .head-title { display: grid; grid-template-columns: minmax(0, 1fr) 4.75rem; gap: 1rem; align-items: start; }
+.slide-head .kicker { margin: 0 0 .42rem; }
+.slide-head .head-title h1 { text-wrap: initial; }
+.slide-head .head-icon { justify-self: end; margin: 0; }
+.slide.pinned-head > .fit .spread.head-only-column { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 860px) {
+  .slide-head { padding-top: .55rem; padding-bottom: .85rem; }
+  .slide-head .way { margin-bottom: .55rem; }
+  .slide-head .head-title { grid-template-columns: minmax(0, 1fr) 2.5rem; gap: .55rem; }
+  .slide-head .head-title .head-icon { width: 2.5rem; height: 2.5rem; margin: 0; }
+  .slide-head .head-title .head-icon .ic { width: 1.35rem; height: 1.35rem; }
+}
+@media print { .slide-head { position: static; background: transparent; } }
 </style>
   <link rel="stylesheet" href="/css/analytics-standalone.css">
 </head>
@@ -1079,10 +1099,13 @@ mark { background: linear-gradient(transparent 55%, var(--lime) 55%, var(--lime)
   root.classList.add("js");
   if (/noanim/.test(location.search)) root.classList.add("noanim");
 
-  // Each slide's content sits in one wrapper so it can be scaled to fit the window.
+  // Deck navigation and title stay full size; only the body scales to fit.
   slides.forEach(function (s) {
     var fit = document.createElement("div"); fit.className = "fit";
-    if (s.dataset.way) {
+    var head = null, title = s.querySelector("h1"), kicker = s.querySelector(".kicker");
+    if (s.dataset.way && title && kicker) {
+      head = document.createElement("header"); head.className = "slide-head";
+      s.classList.add("pinned-head");
       var p = s.dataset.way.split("|"), list = WAYS[p[0]], at = +p[1];
       var ol = document.createElement("ol"); ol.className = "way"; ol.setAttribute("aria-label", "You are here");
       list.forEach(function (t, i) {
@@ -1093,15 +1116,25 @@ mark { background: linear-gradient(transparent 55%, var(--lime) 55%, var(--lime)
         if (i + 1 < at) li.className = "done"; if (i + 1 === at) { li.className = "now"; li.setAttribute("aria-current", "step"); }
         ol.appendChild(li);
       });
-      fit.appendChild(ol);
+      head.appendChild(ol);
+      var icon = kicker.previousElementSibling;
+      var titleGroup = document.createElement("div"); titleGroup.className = "head-title";
+      var titleText = document.createElement("div"), originalColumn = title.parentElement;
+      titleText.append(kicker, title); titleGroup.appendChild(titleText);
+      if (icon && icon.classList.contains("plate")) { icon.classList.add("head-icon"); titleGroup.appendChild(icon); }
+      head.appendChild(titleGroup);
+      if (originalColumn.parentElement && originalColumn.parentElement.classList.contains("spread") && !originalColumn.children.length && !originalColumn.textContent.trim()) {
+        originalColumn.parentElement.classList.add("head-only-column"); originalColumn.remove();
+      }
     }
     while (s.firstChild) fit.appendChild(s.firstChild);
+    if (head) s.appendChild(head);
     s.appendChild(fit);
   });
 
   // On wide screens nothing scrolls: content that is too tall is scaled down to fit.
   function fit() {
-    var s = slides[cur], f = s.firstChild; f.style.zoom = "";
+    var s = slides[cur], f = s.querySelector(":scope > .fit"); f.style.zoom = "";
     if (window.innerWidth <= 860) return;
     if (s.scrollHeight - deck.clientHeight <= 1) return;
     // Find the largest scale that fits. Scaling also re-wraps the text, so search instead of estimating.
