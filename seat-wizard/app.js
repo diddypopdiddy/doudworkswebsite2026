@@ -2,7 +2,7 @@
 
 /* ============================================================
    Grouper MVP — classroom groups + seating charts
-   Seat Wizard public demo. Changes reset on reload.
+   Seat Wizard public edition. Data stays in this browser.
    ============================================================ */
 
 const DW = 92, DH = 50;          // desk size (px), matches CSS vars
@@ -110,11 +110,30 @@ const ROLE_ALIASES = { director: 'director', 'camera operator': 'camera', camera
   'on camera': 'onscreen', 'on screen': 'onscreen', 'on-screen': 'onscreen', actor: 'onscreen', actors: 'onscreen', talent: 'onscreen' };
 const VIEW_NAMES = { crews: 'Crews', groups: 'Random groups', seats: 'Seating chart' };
 
-let state = {classes: [], currentClassId: '', templates: [], view: 'crews',
+const STORE_KEY = 'vincedoud.seat-wizard.v1';
+const blank = newClass('Period 1');
+let state = {classes: [blank], currentClassId: blank.id, templates: [], view: 'crews',
   showRules: false, folds: {}, roles: DEFAULT_ROLES.map(role => ({...role}))};
 let undoStack = [], redoStack = [], selected = new Set(), deskClipboard = [];
 let rulesOpen = false, pickRule = null;
-function save() {} // This demo has no persistent storage.
+function storageUnavailable() {
+  $('#storage-status').textContent = 'Browser storage unavailable. Changes may not survive a reload.';
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved.version !== 1 || !Array.isArray(saved.state?.classes) || !saved.state.classes.length ||
+      !Array.isArray(saved.state.roles) || !Array.isArray(saved.state.templates) || !saved.state.folds ||
+      !Object.prototype.hasOwnProperty.call(VIEW_NAMES, saved.state.view)) return storageUnavailable();
+    state = saved.state;
+  } catch { storageUnavailable(); }
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({version: 1, state})); }
+  catch { storageUnavailable(); }
+}
 
 const cls = () => state.classes.find(c => c.id === state.currentClassId) || state.classes[0];
 
@@ -274,7 +293,7 @@ function renderLeft(c) {
         ${absent ? `<span class="pill-count">${absent} out</span>` : ''}</button>
     </section>
     ${fold('roster', `Roster <span class="count">${c.students.length}</span>`, `
-      <textarea id="roster" placeholder="Use fictional names only, one per line">${esc(c.students.map(s => s.name).join('\n'))}</textarea>
+      <textarea id="roster" placeholder="One name per line. Use initials on shared devices.">${esc(c.students.map(s => s.name).join('\n'))}</textarea>
       <button data-act="save-roster" class="primary">${icon('check')} Save roster</button>`, !c.students.length)}
     ${fold('classSettings', 'Class settings', `
       <label>Class name<input type="text" id="className" value="${esc(c.name)}"></label>
@@ -905,7 +924,7 @@ const actions = {
     save(); render();
     if (state.classes.length > 1) toast('Sample class added');
   },
-  'reset-demo': () => location.reload(),
+
 
   'make-groups': () => {
     const c = cls();
@@ -1680,4 +1699,5 @@ document.addEventListener('click', e => {
 }, true);
 
 
-actions.sample();
+load();
+render();
