@@ -53,7 +53,7 @@
 
 /* The wallet's cover flips open while it's lit: room.js sets the opacity, clip and transform of these each frame. */
 .room-open { opacity: 0; }
-.room-obj[data-id="wallet"], .room-open { transition: filter .3s ease; }
+.room-obj[data-id="wallet"], [data-id="ticket-binder"], .room-open { transition: filter .3s ease; }
 
 /* ---------- whiteboard: the live date ---------- */
 /* room.js draws the date on this canvas (and erases it where the mouse wipes) */
@@ -105,13 +105,13 @@
 .room-stage.key-on.lights-off .amb-key { opacity: .1; }
 .room-stage.key-on.lights-off .amb-key-rim { opacity: 1; }
 /* what sits in the pool comes up with it */
-.room-stage.key-on .room-obj:is([data-id="laptop"], [data-id="wallet"]):not(.is-lit) { filter: brightness(1.1); }
-.room-stage.key-on.lights-off .room-obj:is([data-id="laptop"], [data-id="wallet"]):not(.is-lit) { filter: brightness(.95) saturate(.95); }
+.room-stage.key-on .room-obj:is([data-id="laptop"], [data-id="wallet"], [data-id="ticket-binder"]):not(.is-lit) { filter: brightness(1.1); }
+.room-stage.key-on.lights-off .room-obj:is([data-id="laptop"], [data-id="wallet"], [data-id="ticket-binder"]):not(.is-lit) { filter: brightness(.95) saturate(.95); }
 /* hovering a room still steps everything else back, the lit desk included */
 .room-stage.key-on[data-active]:not([data-active=""]) .key-pool { filter: brightness(.68) saturate(.8); }
 .room-stage.key-on.lights-off[data-active]:not([data-active=""]) .key-pool { filter: brightness(.5) saturate(.7); }
 .room-stage.key-on[data-active]:not([data-active=""]) .amb-key-rim { opacity: .45; }
-.room-stage.key-on[data-active]:not([data-active=""]) .room-obj:is([data-id="laptop"], [data-id="wallet"]):not(.is-lit) { filter: brightness(.6) saturate(.8); }
+.room-stage.key-on[data-active]:not([data-active=""]) .room-obj:is([data-id="laptop"], [data-id="wallet"], [data-id="ticket-binder"]):not(.is-lit) { filter: brightness(.6) saturate(.8); }
 /* the softbox is a switch: hovering it just perks it up a little */
 .room-obj[data-id="softbox"].is-hover { filter: brightness(1.18); }
 

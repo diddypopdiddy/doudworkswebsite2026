@@ -16,10 +16,11 @@ export const SPACES = {
   teaching: { label: "Teaching", verb: "pull a book",          blurb: "Pull a book off the shelf: classroom tools and the projects behind them." },
   ai:       { label: "AI",       verb: "open the laptop",      blurb: "AI tools and custom builds, opened like apps on the laptop." },
   about:    { label: "About",    verb: "meet Vince",           blurb: "Check the ID. Who Vince is and what he makes." },
+  tickets:  { label: "Tickets",  verb: "flip through the binder", blurb: "Every concert and event ticket, by year, in a binder of sleeves." },
   skateboards: { label: "Skateboards", verb: "see the decks",     blurb: "The deck collection off the basement wall, one board at a time." },
   contact:  { label: "Contact",  verb: "use the payphone",     blurb: "The basement payphone. The email’s on the sticker." },
 };
-export const ORDER = ["art", "music", "video", "teaching", "ai", "about", "skateboards", "contact"];
+export const ORDER = ["art", "music", "video", "teaching", "ai", "about", "tickets", "skateboards", "contact"];
 
 // The teaching shelf and laptop use the same public project information.
 const FRAMEWORK = {

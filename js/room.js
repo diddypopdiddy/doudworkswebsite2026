@@ -20,6 +20,7 @@ const ANCHORS = {
   guitar: { x: 336, y: 502 },
   keyboard: { x: 712, y: 704 },
   drums: { x: 300, y: 1000, above: true },
+  "ticket-binder": { x: 1367, y: 535, above: true },
   wallet: { x: 1142, y: 452, above: true },
   laptop: { x: 1242, y: 566 },
   "tv-cart": { x: 853, y: 636, above: true },
@@ -29,14 +30,14 @@ const ANCHORS = {
   "deck-wenning": { x: 1372, y: 196, above: true },
   "deck-jackson": { x: 1372, y: 196, above: true },
 };
-const GROUP_HOME = { art: "art-table", music: "keyboard", video: "tv-cart", teaching: "bookshelf", ai: "laptop", about: "wallet", skateboards: "deck-wenning", contact: "payphone" };
+const GROUP_HOME = { art: "art-table", music: "keyboard", video: "tv-cart", teaching: "bookshelf", ai: "laptop", about: "wallet", tickets: "ticket-binder", skateboards: "deck-wenning", contact: "payphone" };
 // Little things that aren't rooms: click the lamp or the record on the console, or the key light by the desk
 // (the softbox sprite itself; see "keylight" below). The whiteboard is one too: the date wipes off.
 const TOYS = [
   { id: "lamp", x: 709, y: 66, w: 56, h: 84 },
   { id: "record", x: 787, y: 117, w: 101, h: 46 },
 ];
-const TOUR = ["music", "art", "teaching", "skateboards", "ai", "about", "video", "contact"];
+const TOUR = ["music", "art", "teaching", "skateboards", "ai", "about", "tickets", "video", "contact"];
 
 // The key light: where its head is (the glow spills around it) and the patch of desk and chair it lights.
 // The pool is two soft ellipses along the desk's diagonal (a mask can't rotate one ellipse).
@@ -239,7 +240,7 @@ export default {
         return;
       }
       targets.push({ o, r: o, m: maskFor(o.id, spriteOf[o.id], o) });
-      if (o.open) targets.push({ o, r: o.open, m: maskFor(o.id + "-open", openOf[o.id], o.open) });
+      if (o.open) targets.push({ o, r: o.open, m: maskFor(o.id + "-open", openOf[o.id], o.open), when: () => active === o.group });
     });
     const hitAt = (x, y) => {
       for (let i = targets.length - 1; i >= 0; i--) {
@@ -286,65 +287,69 @@ export default {
     drawLid();
     S.add(() => cancelAnimationFrame(lidRaf));
 
-    /* ---------- the wallet: its cover flips open over the fold while the About group is lit ---------- */
-    // Two pictures (shut, open) and no frames, so the flip is done with geometry: the shut wallet folds up
-    // toward the fold line and the open wallet's left half unfolds out of it, over the right half lying on the desk.
-    const wal = objs.find((o) => o.open && o.id === "wallet");
-    const walShut = wal && spriteOf.wallet, walBase = wal && openOf.wallet, walFlap = wal && root.querySelector('[data-flap-of="wallet"]');
-    const FOLD = { x: 57.5, y: 34, d: [-0.61, 0.79], w: [0.9, 0.43], lift: 0.62 }; // fold line in the open sprite (room px), and the wallet's long direction
-    let walT = 0, walGoal = 0, walRaf = 0, walLast = 0;
-    const side = (sign, nudge) => {
-      const { x, y, d, w } = FOLD, a = [x + d[0] * 300 + w[0] * nudge, y + d[1] * 300 + w[1] * nudge], b = [x - d[0] * 300 + w[0] * nudge, y - d[1] * 300 + w[1] * nudge];
-      return `polygon(${[a, b, [b[0] + w[0] * 300 * sign, b[1] + w[1] * 300 * sign], [a[0] + w[0] * 300 * sign, a[1] + w[1] * 300 * sign]].map((p) => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(",")})`;
-    };
-    // Keeps the fold line still and swings everything else around it: `along` squeezes toward the fold, `up` stands it up.
-    const foldMatrix = (along, up) => {
-      const { d, w } = FOLD, det = d[0] * w[1] - w[0] * d[1];
-      const tx = along * w[0], ty = along * w[1] - up; // where the long direction ends up
-      const m = [(d[0] * w[1] - tx * d[1]) / det, (d[1] * w[1] - ty * d[1]) / det, (tx * d[0] - d[0] * w[0]) / det, (ty * d[0] - d[1] * w[0]) / det];
-      return `matrix(${m.map((v) => v.toFixed(4)).join(",")},0,0)`;
-    };
-    const drawWallet = () => {
-      if (!wal) return;
-      const t = easeLid(walT), phi = t * Math.PI, c = Math.cos(phi), sn = Math.sin(phi) * FOLD.lift;
-      const flipping = t > 0 && t < 1, first = t < 0.5;
-      walShut.style.opacity = t === 0 || (flipping && first) ? 1 : 0;
-      walShut.style.zIndex = flipping ? 1 : "";
-      walShut.style.transform = flipping && first ? foldMatrix(c, sn) : "";
-      walBase.style.opacity = Math.min(1, t / 0.3); // the inside shows as the cover lifts clear of it
-      walBase.style.clipPath = flipping ? side(1, -0.6) : "";
-      walFlap.style.opacity = flipping && !first ? 1 : 0;
-      walFlap.style.transform = flipping && !first ? foldMatrix(-c, -sn) : "";
-    };
-    const walletStep = (now) => {
-      const dt = Math.min(0.05, (now - (walLast || now)) / 1000); walLast = now;
-      const speed = walGoal > walT ? 1 / 0.85 : 1 / 0.55;
-      walT = walGoal > walT ? Math.min(walGoal, walT + dt * speed) : Math.max(walGoal, walT - dt * speed);
-      drawWallet();
-      if (walT !== walGoal) walRaf = requestAnimationFrame(walletStep);
-      else { walRaf = 0; walLast = 0; }
-    };
-    const setWallet = (open) => {
-      if (!wal) return;
-      walGoal = open ? 1 : 0;
-      if (reducedMotion()) { walT = walGoal; drawWallet(); return; }
-      if (!walRaf && walT !== walGoal) walRaf = requestAnimationFrame(walletStep);
-    };
-    if (wal) {
-      const o = wal.open, ox = wal.x - o.x, oy = wal.y - o.y; // the shut sprite sits inside the open one
-      walShut.style.transformOrigin = `${FOLD.x - ox}px ${FOLD.y - oy}px`;
-      walFlap.style.transformOrigin = `${FOLD.x}px ${FOLD.y}px`;
-      walFlap.style.clipPath = side(-1, 0);
-      drawWallet();
+    // Swing each cover about its own spine in the plane of the desk.
+    function bindCover(object, fold) {
+      const shut = spriteOf[object.id], base = openOf[object.id];
+      const flap = root.querySelector(`[data-flap-of="${object.id}"]`);
+      let progress = 0, goal = 0, raf = 0, last = 0;
+      const side = (sign, nudge) => {
+        const { x, y, d, w } = fold, a = [x + d[0] * 300 + w[0] * nudge, y + d[1] * 300 + w[1] * nudge], b = [x - d[0] * 300 + w[0] * nudge, y - d[1] * 300 + w[1] * nudge];
+        return `polygon(${[a, b, [b[0] + w[0] * 300 * sign, b[1] + w[1] * 300 * sign], [a[0] + w[0] * 300 * sign, a[1] + w[1] * 300 * sign]].map((p) => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(",")})`;
+      };
+      // Keeps the fold line still and swings everything else around it: `along` squeezes toward the fold, `up` stands it up.
+      const foldMatrix = (along, up) => {
+        const { d, w } = fold, det = d[0] * w[1] - w[0] * d[1];
+        const tx = along * w[0], ty = along * w[1] - up; // where the long direction ends up
+        const m = [(d[0] * w[1] - tx * d[1]) / det, (d[1] * w[1] - ty * d[1]) / det, (tx * d[0] - d[0] * w[0]) / det, (ty * d[0] - d[1] * w[0]) / det];
+        return `matrix(${m.map((v) => v.toFixed(4)).join(",")},0,0)`;
+      };
+      const drawFold = () => {
+
+        const t = easeLid(progress), phi = t * Math.PI, c = Math.cos(phi), sn = Math.sin(phi) * fold.lift;
+        const flipping = t > 0 && t < 1, first = t < 0.5;
+        shut.style.opacity = t === 0 || (flipping && first) ? 1 : 0;
+        shut.style.zIndex = flipping ? 1 : "";
+        shut.style.transform = flipping && first ? foldMatrix(c, sn) : "";
+        base.style.opacity = Math.min(1, t / 0.3); // the inside shows as the cover lifts clear of it
+        base.style.clipPath = flipping ? side(1, -0.6) : "";
+        flap.style.opacity = flipping && !first ? 1 : 0;
+        flap.style.transform = flipping && !first ? foldMatrix(-c, -sn) : "";
+      };
+      const stepFold = (now) => {
+        const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+        const speed = goal > progress ? 1 / 0.85 : 1 / 0.55;
+        progress = goal > progress ? Math.min(goal, progress + dt * speed) : Math.max(goal, progress - dt * speed);
+        drawFold();
+        if (progress !== goal) raf = requestAnimationFrame(stepFold);
+        else { raf = 0; last = 0; }
+      };
+      const setOpen = (open) => {
+
+        goal = open ? 1 : 0;
+        if (reducedMotion()) { progress = goal; drawFold(); return; }
+        if (!raf && progress !== goal) raf = requestAnimationFrame(stepFold);
+      };
+      {
+        const o = object.open, ox = object.x - o.x, oy = object.y - o.y; // the shut sprite sits inside the open one
+        shut.style.transformOrigin = `${fold.x - ox}px ${fold.y - oy}px`;
+        flap.style.transformOrigin = `${fold.x}px ${fold.y}px`;
+        flap.style.clipPath = side(-1, 0);
+        drawFold();
+      }
+      S.add(() => cancelAnimationFrame(raf));
+      return setOpen;
     }
-    S.add(() => cancelAnimationFrame(walRaf));
+    const covers = [
+      [byId.wallet, { x: 57.5, y: 34, d: [-0.61, 0.79], w: [0.9, 0.43], lift: 0.62 }],
+      [byId["ticket-binder"], { x: 93, y: 25, d: [-0.783, 0.622], w: [0.908, 0.420], lift: 0.78 }],
+    ].map(([object, fold]) => ({ group: object.group, setOpen: bindCover(object, fold) }));
 
     /* ---------- lighting a group ---------- */
     const setActive = (group, objId) => {
       if (group !== active) {
         if (active) byGroup[active]?.forEach((im) => im.classList.remove("is-lit"));
         if (lap) setLid(group === lap.group);
-        if (wal) setWallet(group === wal.group);
+        covers.forEach((cover) => cover.setOpen(group === cover.group));
         active = group;
         stage.dataset.active = group || "";
         if (group) byGroup[group]?.forEach((im) => im.classList.add("is-lit"));

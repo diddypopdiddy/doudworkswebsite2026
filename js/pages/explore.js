@@ -7,6 +7,7 @@ const ART = {
   video: "assets/objects/tv-dvd-front.webp",
   teaching: "assets/objects/book-plain-brick.webp",
   ai: "assets/objects/macbook-open.webp",
+  tickets: "assets/objects/ticket-binder-closed.webp",
   about: "assets/objects/wallet-closed.webp",
   skateboards: "assets/explore/skateboards.webp",
   contact: "assets/objects/payphone-front-off-hook.webp",

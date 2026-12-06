@@ -1303,3 +1303,298 @@ button.fw-item:hover { background: rgba(0,0,0,.06); }
 .sk8.is-narrow .sk8-arrow { width: 46px; height: 46px; margin-top: -40px; font-size: 21px; }
 .sk8.is-narrow .sk8-arrow.is-prev { left: 12px; }
 .sk8.is-narrow .sk8-arrow.is-next { right: 12px; }
+
+/* =========================================================
+   TICKETS — a black ring binder of stubs on the desk (js/pages/tickets.js)
+   CSS stand-in until the binder art arrives. --u is one page width, set by the script.
+   ========================================================= */
+.tix { position: absolute; inset: 0; overflow: hidden; overflow: clip; --u: 300px; --slots: 23; user-select: none; -webkit-user-select: none;
+  --grain-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .32 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --wood-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .55' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .1 0 0 0 0 .04 0 0 0 .9 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600' preserveAspectRatio='none'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .09' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 .55 .2 0 0 0 .34 .12 0 0 0 .2 .06 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"); }
+
+/* the desk the binder lies on, lit by the lamp from the upper left */
+.tix-desk { position: absolute; inset: 0; --plank: 23vh; background: #4a2f1c var(--wood) center / 140% 100% no-repeat; }
+.tix-desk::before { content: ""; position: absolute; inset: 0; mix-blend-mode: multiply; opacity: .9;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--plank) - 2px), rgba(20, 10, 4, .55) calc(var(--plank) - 2px) calc(var(--plank) - 1px), rgba(255, 220, 170, .08) calc(var(--plank) - 1px) var(--plank)),
+    var(--wood-fine) 0 0 / 600px 300px, var(--grain-dark); }
+.tix-desk::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 32% 30%, rgba(255, 214, 150, .22), transparent 70%),
+              radial-gradient(ellipse 120% 100% at 50% 50%, transparent 45%, rgba(10, 5, 2, .62) 100%); }
+
+.tix-stage { position: absolute; z-index: 1; inset: 62px 0 56px; display: grid; place-items: center; perspective: calc(var(--u) * 7); touch-action: pan-y; }
+.tix-binder { position: relative; width: calc(var(--u) * 2.1); height: calc(var(--u) * 1.56); transform-style: preserve-3d; transition: transform .6s var(--ease-in-out); }
+.tix[data-state="closed"] .tix-binder, .tix[data-state="closing"] .tix-binder { transform: translateX(calc(var(--u) * -.55)); }
+.tix.no-anim .tix-binder { transition: none; }
+
+/* vinyl: the back board under the right page, the open front cover under the left, the cover itself */
+.tix-board, .tix-inside, .tix-cover { position: absolute; top: calc(var(--u) * -.045); bottom: calc(var(--u) * -.045);
+  background: linear-gradient(160deg, #2a2a2e, #1b1b1e 60%, #222226); }
+.tix-board { left: calc(var(--u) * 1.05); right: calc(var(--u) * -.045); border-radius: 0 12px 12px 0;
+  box-shadow: 0 calc(var(--u) * .03) calc(var(--u) * .1) rgba(0,0,0,.6), 0 2px 4px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.05); }
+.tix-inside { left: calc(var(--u) * -.045); width: calc(var(--u) * 1.095); border-radius: 12px 0 0 12px; transform-origin: right center;
+  box-shadow: 0 calc(var(--u) * .03) calc(var(--u) * .1) rgba(0,0,0,.6), 0 2px 4px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.05); }
+.tix-board::before, .tix-inside::before, .tix-cover::before { content: ""; position: absolute; inset: calc(var(--u) * .022); border-radius: 8px; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 0 0 1px rgba(0,0,0,.4); } /* the welded seam round the edge */
+
+.tix-cover { z-index: 9; left: calc(var(--u) * 1.05); right: calc(var(--u) * -.045); border: 0; padding: 0; cursor: pointer;
+  border-radius: 5px 12px 12px 5px; transform-origin: left center;
+  background: radial-gradient(ellipse 80% 60% at 30% 20%, rgba(255,255,255,.07), transparent 60%), linear-gradient(170deg, #1f1f23, #111113 70%, #19191c);
+  box-shadow: 0 calc(var(--u) * .035) calc(var(--u) * .1) rgba(0,0,0,.65), 0 2px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08); }
+.tix-cover::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--u) * .07); border-radius: 5px 0 0 5px;
+  background: linear-gradient(90deg, rgba(0,0,0,.55), rgba(255,255,255,.07) 55%, rgba(0,0,0,.3)); } /* the hinge crease */
+/* page edges under each side; more of them on whichever side has more pages */
+.tix-stack { position: absolute; top: calc(var(--u) * .006); bottom: calc(var(--u) * .006); width: var(--u); border-radius: 3px; visibility: hidden;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 1px, #0d0d0e 1px 3px); }
+.tix-stack.is-left { left: calc(var(--left-stack) * -1.5px); clip-path: inset(0 calc(100% - var(--left-stack) * 1.5px - 1px) 0 0); }
+.tix-stack.is-right { left: calc(var(--u) * 1.1 + var(--right-stack) * 1.5px); clip-path: inset(0 0 0 calc(100% - var(--right-stack) * 1.5px - 1px)); }
+
+/* the rings: a steel plate in the gutter, three D-rings arching across into the pages */
+.tix-rings { position: absolute; z-index: 6; left: calc(var(--u) * .905); width: calc(var(--u) * .29); top: 0; bottom: 0; pointer-events: none; }
+.tix-rings::before { content: ""; position: absolute; left: calc(var(--u) * .118); right: calc(var(--u) * .118); top: calc(var(--u) * .08); bottom: calc(var(--u) * .08);
+  border-radius: 3px; background: linear-gradient(90deg, #4c4f54, #9a9ea4 30%, #c9ccd0 50%, #8a8e94 70%, #45484c);
+  box-shadow: 0 0 5px rgba(0,0,0,.7); }
+.tix-rings i { position: absolute; left: 0; right: 0; height: calc(var(--u) * .052); border-radius: 999px;
+  background: linear-gradient(180deg, #f8f9fa, #b9bdc2 40%, #7c8086 70%, #d4d7db);
+  box-shadow: 0 calc(var(--u) * .012) calc(var(--u) * .014) rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.9); }
+.tix-rings i:nth-child(1) { top: calc(var(--u) * .2); }
+.tix-rings i:nth-child(2) { top: calc(var(--u) * .754); }
+.tix-rings i:nth-child(3) { top: calc(var(--u) * 1.308); }
+
+/* pages */
+.tix-page { position: absolute; top: 0; width: var(--u); height: calc(var(--u) * 1.56); border-radius: 3px;
+  background: #141416;
+  box-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.tix-page.is-left { left: 0; z-index: 2; --bind: right; }
+.tix-page.is-right { left: calc(var(--u) * 1.1); z-index: 1; }
+.tix-page.is-blank { box-shadow: none; }
+.tix-leaf { z-index: 4; }
+.tix-leaf[data-side="right"] { left: calc(var(--u) * 1.1); transform-origin: left center; }
+.tix-leaf[data-side="left"] { left: 0; transform-origin: right center; }
+
+/* ticket-album sleeve: a clear binding strip with three holes, four pockets, glare on the plastic */
+.tix-page.is-sleeves::after { content: ""; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; z-index: 3;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+  background: linear-gradient(108deg, transparent 18%, rgba(255,255,255,.09) 27%, rgba(255,255,255,.02) 34%, transparent 46%, transparent 68%, rgba(255,255,255,.05) 76%, transparent 84%)
+    50% 0 / 160% 100% no-repeat; }
+.tix-strip { position: absolute; top: 0; bottom: 0; width: calc(var(--u) * .1); background: rgba(255,255,255,.07); }
+.tix-page.is-right .tix-strip, .tix-leaf[data-side="right"] .tix-strip { left: 0; box-shadow: inset -1px 0 0 rgba(255,255,255,.18), inset -3px 0 0 rgba(0,0,0,.4); }
+.tix-page.is-left .tix-strip, .tix-leaf[data-side="left"] .tix-strip { right: 0; box-shadow: inset 1px 0 0 rgba(255,255,255,.18), inset 3px 0 0 rgba(0,0,0,.4); }
+.tix-strip i, .tix-holes i { position: absolute; left: 50%; width: calc(var(--u) * .042); height: calc(var(--u) * .042); margin: calc(var(--u) * -.021) 0 0 calc(var(--u) * -.021);
+  border-radius: 50%; background: #2a2a2e; box-shadow: inset 0 2px 3px rgba(0,0,0,.8), 0 0 0 calc(var(--u) * .008) rgba(255,255,255,.16); }
+.tix-strip i:nth-child(1), .tix-holes i:nth-child(1) { top: calc(var(--u) * .226); }
+.tix-strip i:nth-child(2), .tix-holes i:nth-child(2) { top: calc(var(--u) * .78); }
+.tix-strip i:nth-child(3), .tix-holes i:nth-child(3) { top: calc(var(--u) * 1.334); }
+.tix-pockets { position: absolute; top: calc(var(--u) * .04); bottom: calc(var(--u) * .04); display: grid; grid-template-rows: repeat(4, 1fr); }
+.tix-page.is-right .tix-pockets, .tix-leaf[data-side="right"] .tix-pockets { left: calc(var(--u) * .115); right: calc(var(--u) * .03); }
+.tix-page.is-left .tix-pockets, .tix-leaf[data-side="left"] .tix-pockets { left: calc(var(--u) * .03); right: calc(var(--u) * .115); }
+.tix-more { position: absolute; z-index: 2; bottom: calc(var(--u) * .008); right: calc(var(--u) * .04); padding: calc(var(--u) * .006) calc(var(--u) * .012); border: 0; background: none;
+  color: #e4e2dc; font-family: var(--vince); font-size: calc(var(--u) * .04); line-height: 1; cursor: pointer; }
+.tix-more:hover, .tix-more:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.tix-pocket { position: relative; display: grid; place-items: center;
+  box-shadow: inset 0 -2px 0 rgba(255,255,255,.1), inset 0 -3px 0 rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.07); } /* heat-sealed seams */
+.tix-pocket:last-child { box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+.tix-stub { position: relative; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0;
+  transform: translate(var(--dx), var(--dy)); filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.7));
+  transition: transform .22s var(--ease-out), filter .22s; }
+.tix-stub canvas { display: block; }
+.tix-stub:hover, .tix-stub:focus-visible { transform: translate(var(--dx), calc(var(--dy) - 7%)); filter: drop-shadow(0 6px 6px rgba(0,0,0,.7)); }
+.tix-stub:focus-visible { outline: 2px solid #f4e6c8; outline-offset: 3px; }
+.tix-stub.is-out { visibility: hidden; }
+
+/* divider card: coloured stock, punched, with the year's shows written on it */
+.tix-page.is-divider { background: linear-gradient(170deg, rgba(255,255,255,.18), transparent 40%, rgba(0,0,0,.06)), var(--divider);
+  box-shadow: 0 1px 2px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.08); }
+.tix-holes { position: absolute; top: 0; bottom: 0; width: calc(var(--u) * .1); }
+.tix-page.is-right .tix-holes, .tix-leaf[data-side="right"] .tix-holes { left: 0; }
+.tix-page.is-left .tix-holes, .tix-leaf[data-side="left"] .tix-holes { right: 0; }
+.tix-holes i { background: #1b1b1e; box-shadow: inset 0 2px 3px rgba(0,0,0,.8), 0 0 0 calc(var(--u) * .012) rgba(255,255,255,.75), 0 0 0 calc(var(--u) * .014) rgba(0,0,0,.08); }
+.tix-index { position: absolute; top: calc(var(--u) * .07); bottom: calc(var(--u) * .06); color: #18181a; font-family: var(--vince);
+  display: flex; flex-direction: column; --fs: clamp(9px, calc(var(--u) * .84 / var(--rows)), calc(var(--u) * .038)); }
+.tix-page.is-right .tix-index, .tix-leaf[data-side="right"] .tix-index { left: calc(var(--u) * .15); right: calc(var(--u) * .07); }
+.tix-page.is-left .tix-index, .tix-leaf[data-side="left"] .tix-index { left: calc(var(--u) * .07); right: calc(var(--u) * .15); }
+.tix-index-year { margin: 0 0 calc(var(--u) * .035); font-size: calc(var(--u) * .11); line-height: 1; color: #111; }
+.tix-index ol { margin: 0; padding: 0; list-style: none; font-size: var(--fs); line-height: 1.42; }
+.tix-index button { display: flex; gap: .55em; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; text-align: left; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tix-index button span { flex: none; width: 4.1em; opacity: .6; }
+.tix-index button:hover, .tix-index button:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+/* year tabs: clear plastic tabs with a paper insert, stuck to the edge of each divider */
+.tix-tabs { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.tix-tab { position: absolute; pointer-events: auto; padding: 0; border: 0; cursor: pointer;
+  --th: calc((var(--u) * 1.44) / var(--slots)); top: calc(var(--u) * .06 + var(--slot) * var(--th)); height: calc(var(--th) - 2px);
+  left: calc(var(--u) * 2.1 + var(--u) * .045 - 3px); width: max(40px, calc(var(--u) * .11));
+  border-radius: 0 7px 7px 0; background: linear-gradient(90deg, var(--tab) 0 6px, rgba(235, 242, 248, .5) 6px), rgba(255,255,255,.15);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.45), 0 1px 2px rgba(0,0,0,.45);
+  transition: transform .18s var(--ease-out); }
+.tix-tab span { position: absolute; inset: 3px 4px 3px 9px; display: grid; place-items: center; border-radius: 2px;
+  background: #fbf8f0; color: #1b1b1b; font-family: var(--vince); font-size: clamp(10px, calc(var(--th) * .55), 16px); line-height: 1; }
+.tix-tab.is-left { left: calc(var(--u) * -.045 - max(40px, calc(var(--u) * .11)) + 3px); border-radius: 7px 0 0 7px;
+  background: linear-gradient(270deg, var(--tab) 0 6px, rgba(235, 242, 248, .5) 6px), rgba(255,255,255,.15); }
+.tix-tab.is-left span { inset: 3px 9px 3px 4px; }
+.tix-tab:hover, .tix-tab:focus-visible { transform: translateX(3px); }
+.tix-tab.is-left:hover, .tix-tab.is-left:focus-visible { transform: translateX(-3px); }
+.tix-tab[aria-current] span { background: #fff; box-shadow: 0 0 0 1px #1b1b1b inset; }
+
+/* what shows when: the script swaps the cover and its inside with [hidden] while they turn */
+.tix-inside, .tix-rings, .tix-page.is-left, .tix-stack { visibility: hidden; }
+.tix:not([data-state="closed"]) .tix-inside, .tix:not([data-state="closed"]) .tix-stack,
+.tix[data-state="open"] .tix-rings, .tix[data-state="opening"].past-half .tix-rings, .tix[data-state="closing"]:not(.past-half) .tix-rings,
+.tix[data-state="open"] .tix-page.is-left { visibility: visible; }
+.tix[data-state="open"] .tix-cover { visibility: hidden; }
+.tix-cover[hidden], .tix-inside[hidden] { display: block; visibility: hidden !important; }
+.tix.is-turning .tix-page, .tix.is-turning .tix-tab, .tix.is-turning .tix-cover { pointer-events: none; }
+
+/* turning: the face darkens as it tips away from the lamp; the sheet's shadow falls on the page under it */
+.tix-shade { position: absolute; inset: 0; z-index: 5; border-radius: inherit; pointer-events: none; opacity: 0; }
+.tix-leaf[data-side="right"] > .tix-shade, .tix-cover > .tix-shade { background: linear-gradient(90deg, rgba(0,0,0,.25), rgba(0,0,0,.8)); }
+.tix-leaf[data-side="left"] > .tix-shade, .tix-inside > .tix-shade { background: linear-gradient(270deg, rgba(0,0,0,.25), rgba(0,0,0,.8)); }
+.tix-cast { position: absolute; z-index: 3; top: 0; width: var(--u); height: calc(var(--u) * 1.56); pointer-events: none; opacity: 0; --reach: 100%; }
+.tix-cast.is-right { left: calc(var(--u) * 1.1); background: linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,.25) calc(var(--reach) * .6), transparent var(--reach)); }
+.tix-cast.is-left { left: 0; background: linear-gradient(270deg, rgba(0,0,0,.55), rgba(0,0,0,.25) calc(var(--reach) * .6), transparent var(--reach)); }
+.tix-leaf { box-shadow: 0 1px 2px rgba(0,0,0,.6), 0 0 0 calc(var(--thick, 0) * .7px) rgba(255,255,255,.14), 0 0 0 calc(var(--thick, 0) * .7px + 1px) rgba(0,0,0,.6); }
+/* the page that rides on the inside of the cover while it opens */
+.tix-inside-page { left: calc(var(--u) * .045); top: calc(var(--u) * .045); }
+.tix-inside { z-index: 1; }
+.tix-inside-page.is-sleeves .tix-strip, .tix-inside-page .tix-holes { right: 0; left: auto; }
+.tix-inside-page .tix-pockets { left: calc(var(--u) * .03); right: calc(var(--u) * .115); }
+.tix-inside-page .tix-index { left: calc(var(--u) * .07); right: calc(var(--u) * .15); }
+/* tab copies riding on a turning sheet, placed where the real tab sits */
+.tix-tab.is-moving:not(.is-clone) { visibility: hidden; }
+.tix-tab.is-clone { pointer-events: none; transform: none !important; }
+.tix-leaf .tix-tab.is-clone { left: calc(var(--u) * 1.045 - 3px); }
+.tix-leaf .tix-tab.is-clone.is-left { left: calc(var(--u) * -.045 - max(40px, calc(var(--u) * .11)) + 3px); }
+.tix-cover .tix-tab.is-clone { left: calc(var(--u) * 1.095 - 3px); top: calc(var(--u) * .105 + var(--slot) * var(--th)); }
+.tix-inside .tix-tab.is-clone.is-left { left: calc(-1 * max(40px, calc(var(--u) * .11)) + 3px); top: calc(var(--u) * .105 + var(--slot) * var(--th)); }
+
+.tix-arrow { position: absolute; z-index: 8; top: 50%; width: 48px; height: 48px; margin-top: -24px; padding: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; font-size: 21px; line-height: 1; color: #f3ead9;
+  background: rgba(20, 13, 8, .55); border: 1px solid rgba(255, 240, 210, .2); transition: background .2s, transform .2s var(--ease-out); }
+.tix-arrow.is-prev { left: max(10px, calc(50% - var(--u) * 1.05 - 120px)); }
+.tix-arrow.is-next { left: min(calc(100% - 58px), calc(50% + var(--u) * 1.05 + 72px)); }
+.tix-arrow:hover { background: rgba(20, 13, 8, .85); transform: scale(1.06); }
+.tix-arrow span { display: block; margin-top: -2px; }
+
+/* a ticket up close */
+.tix-pop { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  background: rgba(10, 6, 3, 0); transition: background .3s; perspective: 1800px; }
+.tix-pop.is-on { background: rgba(10, 6, 3, .66); }
+.tix-card { position: relative; outline: none; cursor: pointer; filter: drop-shadow(0 22px 28px rgba(0,0,0,.6)) drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
+.tix-card-front { display: block; }
+.tix-card:focus-visible { outline: 2px solid #f3ead9; outline-offset: 8px; }
+
+/* the back of the ticket: plain stock, faint printed terms, notes and the setlist in ballpoint */
+.tix-card-back { position: absolute; inset: 0; overflow: hidden; border-radius: calc(5px * 1.6);
+  background: color-mix(in srgb, #f4efe4, #e2cfa2 calc(var(--age) * 30%)); }
+.tb-terms { position: absolute; inset: 6% 4%; overflow: hidden; display: none; color: rgba(70, 80, 120, .07);
+  font: 700 max(4.5px, calc(var(--fs, 16px) * .28))/1.3 Inter, sans-serif; text-align: justify; letter-spacing: .04em; }
+.tix-card-back[data-seller="ticketmaster"] .tb-terms, .tix-card-back[data-seller="livenation"] .tb-terms { display: block; }
+/* the perforations still on the ticket, mirrored from the front (placed by the script) */
+.tb-perf { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dotted rgba(0,0,0,.18); }
+.tb-ink { position: absolute; inset: 0; padding: 4.5% 5% 4%; display: flex; flex-direction: column; color: #151517; font-family: var(--vince); font-size: var(--fs, 16px); }
+.tb-head { margin: 0; font-size: 1.05em; line-height: 1.15; }
+.tb-head b { font-weight: 400; margin-right: .4em; }
+.tb-note { margin: .25em 0 0; font-size: .8em; line-height: 1.2; color: #2a2a2e; }
+.tb-note i { font-style: normal; opacity: .75; }
+.tb-list { flex: 1; min-height: 0; margin: .45em 0 0; padding: 0; list-style: none; overflow: hidden;
+  column-width: 10em; column-gap: 1.4em; column-fill: auto; font-size: .84em; line-height: 1.22; }
+.tb-list li { padding-left: 1.45em; text-indent: -1.45em; break-inside: avoid; }
+.tb-list li span { display: inline-block; width: 1.45em; text-indent: 0; opacity: .6; }
+.tb-list .tb-part, .tb-list .tb-artist { break-after: avoid; }
+.tb-list .tb-part { padding: 0; text-indent: 0; margin-top: .25em; font-size: .82em; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.tb-list .tb-artist { padding: 0; text-indent: 0; margin-top: .3em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.tb-list > li:first-child { margin-top: 0; }
+.tb-none { margin: auto 0; font-size: 1.1em; opacity: .75; }
+/* on a phone a long setlist makes the back run taller than the ticket */
+.tix-card.is-tall.is-back { height: auto !important; min-height: var(--h); max-height: 72vh; }
+.tix-card.is-tall.is-back .tix-card-back { position: relative; inset: auto; overflow-y: auto; max-height: 72vh; }
+.tix-card.is-tall.is-back .tb-ink { position: relative; }
+.tix-card.is-tall.is-back .tb-list { flex: none; overflow: visible; column-width: 9.5em; column-fill: balance; }
+.tix-card.is-tall.is-back .tb-ink { padding: 16px 16px 14px; }
+
+.tix-under { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 60px; }
+.tix-hint { margin: 0; color: rgba(245, 236, 220, .7); font-size: 13px; opacity: 0; transition: opacity .3s .4s; }
+.tix-pop.is-on .tix-hint { opacity: 1; }
+.tix-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; }
+.tix-links a { padding: 5px 12px; border-radius: 999px; color: #f6eedf; font-size: 13px; font-weight: 600; text-decoration: none;
+  background: rgba(255, 245, 225, .1); border: 1px solid rgba(255, 245, 225, .25); }
+.tix-links a:hover, .tix-links a:focus-visible { background: rgba(255, 245, 225, .2); }
+
+/* narrow windows and phones: one page at a time, the years in a strip of tabs above it */
+.tix.is-narrow .tix-stage { inset: 118px 0 70px; }
+.tix.is-narrow .tix-binder { width: var(--u); transform: none; }
+.tix.is-narrow .tix-page.is-right, .tix.is-narrow .tix-leaf { left: 0; transform-origin: left center; }
+.tix.is-narrow .tix-board, .tix.is-narrow .tix-cover { left: calc(var(--u) * -.035); }
+.tix.is-narrow .tix-inside, .tix.is-narrow .tix-rings, .tix.is-narrow .tix-page.is-left, .tix.is-narrow .tix-stack { display: none; }
+.tix.is-narrow .tix-tabs { position: absolute; inset: auto 0 auto 0; top: calc(var(--u) * -.045 - 46px); height: 44px; display: flex; gap: 4px; padding: 0 2px;
+  overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+.tix.is-narrow .tix-tabs::-webkit-scrollbar { display: none; }
+.tix.is-narrow .tix-tab, .tix.is-narrow .tix-tab.is-left { position: relative; flex: none; top: auto; left: auto; width: 56px; height: 40px; margin-top: 4px;
+  border-radius: 7px 7px 0 0; background: linear-gradient(0deg, var(--tab) 0 6px, rgba(235, 242, 248, .5) 6px), rgba(255,255,255,.15); transform: none; }
+.tix.is-narrow .tix-tab span { inset: 4px 4px 9px; font-size: 15px; }
+.tix.is-narrow .tix-tab[aria-current] { margin-top: 0; height: 44px; }
+.tix.is-narrow .tix-arrow { top: auto; bottom: 16px; margin: 0; width: 44px; height: 44px; font-size: 19px; }
+.tix.is-narrow .tix-arrow.is-prev { left: 12px; }
+.tix.is-narrow .tix-arrow.is-next { left: auto; right: 12px; }
+
+
+/* ---- round 8: the 3D page turn, tally card, ticket tilt and sheen, tools ---- */
+.tix-curl { position: absolute; left: 0; top: 0; z-index: 6; display: none; pointer-events: none; }
+.tix-page.is-right.is-blank { background: none; box-shadow: none; }     /* the inside back cover shows */
+.tix-page.is-tally { /* an index card: faint blue rules, a red margin line */
+  background: linear-gradient(90deg, transparent calc(16% - 1px), rgba(200,60,60,.3) calc(16% - 1px) 16%, transparent 16%),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--u) * .0465), rgba(70,110,170,.2) calc(var(--u) * .0465) calc(var(--u) * .0475)) 0 calc(var(--u) * .12) / 100% calc(100% - var(--u) * .12) no-repeat,
+    #f3eee2;
+  box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.tix-tally { position: absolute; inset: calc(var(--u) * .07) calc(var(--u) * .14) calc(var(--u) * .05) calc(var(--u) * .2); color: #1d2a5c; font-family: var(--vince);
+  font-size: calc(var(--u) * .036); line-height: 1.32; }
+.tix-tally p, .tix-tally ol { margin: 0; }
+.tix-tally-title { font-size: 2.6em; line-height: 1; color: #151515; margin-bottom: .25em !important; }
+.tix-tally-big { font-size: 1.5em; margin-bottom: .35em !important; }
+.tix-tally-big small { font-size: .62em; opacity: .7; margin-left: .3em; }
+.tix-tally-h { margin-top: .55em !important; font-size: .9em; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
+.tix-tally ol { padding: 0; list-style: none; }
+.tix-tally li { display: flex; justify-content: space-between; gap: 1em; }
+.tix-tally li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tix-tally li b { font-weight: 400; flex: none; }
+.tix-page.is-tally .tix-holes { left: 0; }
+
+/* the ticket in your hand */
+.tix-tilt { position: relative; }
+.tix-sheen, .tix-foil { display: none !important; }
+.tix-sheen { position: absolute; inset: 0; pointer-events: none; border-radius: 6px; mix-blend-mode: soft-light; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(circle at var(--sx) var(--sy), rgba(255,255,255,.75), rgba(255,255,255,.12) 28%, transparent 55%); }
+.tix-pop.is-on .tix-sheen { opacity: 1; }
+.tix-foil { position: absolute; top: 0; bottom: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: .55;
+  background: linear-gradient(115deg, #ff9ad5, #ffe48a, #8affc7, #8ad2ff, #c69aff, #ff9ad5) var(--sx) var(--sy) / 300% 300%; }
+.tix-card.is-sliding { filter: drop-shadow(0 4px 6px rgba(0,0,0,.55)); }
+/* the setlist writes itself in, line by line, the first time the back shows */
+.tix-card-back.is-writing .tb-head, .tix-card-back.is-writing .tb-note, .tix-card-back.is-writing .tb-list li, .tix-card-back.is-writing .tb-none {
+  animation: tb-write .42s calc(var(--i, 0) * 32ms + 120ms) cubic-bezier(.3,.6,.4,1) both; }
+@keyframes tb-write { from { clip-path: inset(0 100% 0 0); opacity: .3; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+
+/* find a show, shuffle, sound */
+.tix-tools { position: absolute; z-index: 9; white-space: nowrap; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; align-items: center; }
+.tix-tool { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 240, 210, .22); cursor: pointer;
+  background: rgba(20, 13, 8, .6); color: #f3ead9; font: 600 13px Inter, sans-serif; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.tix-tool:hover, .tix-tool[aria-expanded="true"] { background: rgba(20, 13, 8, .85); }
+.tix-tool.is-icon { width: 34px; padding: 0; display: grid; place-items: center; }
+.tix-tool svg { width: 18px; height: 18px; }
+.tix-tool[aria-pressed="true"] .off, .tix-tool[aria-pressed="false"] .on { display: none; }
+.tix-find { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: min(380px, 90vw); padding: 8px; border-radius: 12px;
+  background: rgba(24, 17, 11, .94); border: 1px solid rgba(255, 240, 210, .18); box-shadow: 0 14px 34px rgba(0,0,0,.5); }
+.tix-find input { width: 100%; height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255, 240, 210, .2); background: rgba(255,255,255,.06); color: #f6eedf; font: 500 15px Inter, sans-serif; }
+.tix-find input:focus { outline: none; border-color: rgba(255, 240, 210, .5); }
+.tix-find ul { margin: 6px 0 0; padding: 0; list-style: none; max-height: 46vh; overflow: auto; }
+.tix-find li { display: flex; flex-direction: column; padding: 7px 10px; border-radius: 7px; cursor: pointer; color: #f3ead9; }
+.tix-find li:hover, .tix-find li[aria-selected="true"] { background: rgba(255, 240, 210, .1); }
+.tix-find li b { font: 600 14px Inter, sans-serif; }
+.tix-find li span { font: 500 12px Inter, sans-serif; opacity: .65; }
+.tix-find li.is-empty { cursor: default; opacity: .6; font: 500 13px Inter, sans-serif; }
+.tix-pop { z-index: 20; }
+.tix.is-narrow .tix-tools { bottom: max(18px, env(safe-area-inset-bottom)); }
+.tix.is-narrow .tix-tool { height: 40px; }
+.tix.is-narrow .tix-tool:not(.is-icon) { padding: 0 12px; }
