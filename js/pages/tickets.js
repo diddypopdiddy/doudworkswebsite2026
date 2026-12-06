@@ -1001,7 +1001,7 @@ export default {
 
     layout();
     if (route.param && groupOf(route.param)) await openTo(route.param, false);
-    else if (!route.param && from === "home") await openTo("2008", false);
+    else if (!route.param && from === "home" && groups.length) await openTo(groups[0].key, false);
 
     return {
       update(r) {
