@@ -173,6 +173,22 @@
     return { panel, watch };
   }
 
+  /* Walkthrough targets shared by the editor lessons. The api passed in also has .tool. */
+  T.editorGuide = {
+    // Select a clip by name, open the Inspector and set its volume.
+    volume: (name, value) => api => {
+      const c = api.clips().find(x => x.name === name);
+      if (!c || !api.selected.includes(c.id)) return { at: 'clip:' + name, say: 'Click <b>' + name + '</b> to select it.' };
+      return [{ at: 'field:Volume', say: 'Set <b>Volume</b> to about <b>' + value + '</b>. Drag the slider or type in the box.' }, { at: 'button:Inspector', say: 'Open the <b>Inspector</b>.' }];
+    },
+    // Drag a transition from the Effects Library onto a clip edge ('in' or 'out').
+    // label: how to name the clip in the bubble (defaults to its clip name).
+    transition: (edge, clip, fx, cat, label) => [
+      { at: 'fx:' + fx, to: (edge === 'in' ? 'clipstart:' : 'clipend:') + clip, say: 'Drag <b>' + fx + '</b> onto the ' + (edge === 'in' ? 'start' : 'end') + ' of ' + (label || clip) + '.' },
+      { at: 'cat:' + cat, say: 'Open <b>' + (cat === 'atrans' ? 'Audio' : 'Video') + ' Transitions</b> in the Effects Library.' }
+    ]
+  };
+
   T.blocks['editor-exercise'] = b => {
     const level = b.level || 1;
     const records = b.media || [];
@@ -184,8 +200,12 @@
     const mount = el('div');
     const hint = el('p', { className: 'hint-line', role: 'status' });
     const touchOnly = matchMedia('(max-width: 600px) and (pointer: coarse) and (any-hover: none)');
-    let editor, keys, results = [], lastHint = -1;
+    let editor, keys, guide, results = [], lastHint = -1;
     const steps = (b.task && b.task.steps) || [];
+    // Tour steps (advance: 'click' or 'next') are finished by the guide rather than a check.
+    const task = b.task && Object.assign({}, b.task, { steps: steps.map((s, i) => Object.assign({}, s, {
+      check: api => !!(guide && guide.manual.has(i)) || (s.check ? s.check(api) : false)
+    })) });
     const hintButton = T.button('Show me a hint', () => {
       const index = steps.findIndex((_, i) => !results[i]);
       lastHint = index;
@@ -223,18 +243,102 @@
         height: b.height || 620,
         media,
         timeline: b.timeline || { video: 1, audio: 1 },
-        task: b.task,
+        task,
         allow: Object.assign({ import: false, addTracks: level > 1, library: level > 1 }, options.allow),
         onChange: api => { if (keys) keys.watch(api); },
         onTaskResults: value => {
           results = value;
           hintButton.disabled = results.every(Boolean);
           if (lastHint >= 0 && results[lastHint]) { hint.textContent = ''; lastHint = -1; }
+          syncGuide();
         }
       });
       editor = window.PracticeEditor.mount(mount, opts);
+      makeGuide();
       keys = keyboardControls(editor, level);
       work.append(keys.panel);
+    }
+    /* Walkthrough guide (shared/guide.js). Shorthand targets inside the editor:
+         media:<id>               a clip in the Media Pool
+         clip:<id>[@V1]           that clip on the timeline (by media id or clip name; @track narrows it)
+         clipid:<id>              a timeline clip by its api id
+         clipstart:<id> / clipend:<id>   the trim handle at the start or end of that clip
+         button:<tooltip>         a toolbar or transport button, e.g. button:Undo, button:Insert clip
+         tool:select | trim | blade      an edit-mode button
+         track:V1 / lane:A1       a track header or the lane beside it
+         panel:Media Pool | Timeline | Inspector | Effects Library | Timeline viewer
+         menu:<label>             an item in the open right-click menu
+         solo:A1 / mute:A1 / lock:V1     a track header button
+         marker:1                 the first marker on the ruler (2 for the second, and so on)
+         fx:<name>                an Effects Library item, e.g. fx:Dip to Color, fx:Cross Fade 0 dB
+         cat:vtrans | atrans | titles    an Effects Library category
+         field:Volume             an Inspector slider for the selected clip */
+    function find(t) {
+      const root = editor.root;
+      const i = t.indexOf(':'), kind = i > 0 ? t.slice(0, i) : t, arg = i > 0 ? t.slice(i + 1).trim() : '';
+      const lead = (l, a) => { l = String(l || '').toLowerCase(); a = a.toLowerCase(); return l === a || l.startsWith(a + ' ') || l.startsWith(a + ' (') || l.startsWith(a + ' —'); };
+      const any = (sel, test) => [...root.querySelectorAll(sel)].find(test) || null;
+      const clipOf = spec => {
+        const [media, track] = spec.split('@');
+        const c = editor.api().clips(track || undefined).find(x => x.media === media || x.name === media);
+        return c ? root.querySelector('.nle-clip[data-id="' + CSS.escape(c.id) + '"]') : null;
+      };
+      const header = name => any('.nle-th', n => (n.querySelector('.nle-th-id') || {}).textContent === name);
+      switch (kind) {
+        case 'media': return root.querySelector('.nle-pool [data-media="' + CSS.escape(arg) + '"]');
+        case 'clip': return clipOf(arg);
+        case 'clipid': return root.querySelector('.nle-clip[data-id="' + CSS.escape(arg) + '"]');
+        case 'clipstart': case 'clipend': { const c = clipOf(arg); return c && c.querySelector(kind === 'clipstart' ? '.nle-trim-l' : '.nle-trim-r'); }
+        case 'button': return any('button[title]', n => lead(n.title, arg)) || any('button', n => lead(n.textContent.trim(), arg));
+        case 'tool': return editor.ui.tools && editor.ui.tools[arg] || null;
+        case 'track': return header(arg);
+        case 'lane': { const hd = header(arg); return hd && root.querySelector('.nle-lane[data-track="' + CSS.escape(hd.dataset.track) + '"]'); }
+        case 'panel': return root.querySelector('[aria-label="' + CSS.escape(arg) + '"]');
+        case 'menu': return any('.nle-menu:not([hidden]) .nle-mi', n => lead(n.textContent.trim(), arg));
+        case 'solo': case 'mute': case 'lock': { const hd = header(arg); return hd && hd.querySelector('[data-act="' + kind + '"]'); }
+        case 'marker': return root.querySelectorAll('.nle-ruler .nle-mark')[(+arg || 1) - 1] || null;
+        case 'fx': return any('.nle-libitem', n => lead(String(n.getAttribute('aria-label')).replace(/^Apply /, ''), arg));
+        case 'cat': return root.querySelector('.nle-tree-r[data-category="' + CSS.escape(arg) + '"]');
+        case 'field': { const f = any('.nle-insp .nle-field', n => (n.querySelector('.nle-flabel') || {}).textContent === arg); return f && f.querySelector('.nle-range'); }
+        default: return null;
+      }
+    }
+    function makeGuide() {
+      if (!steps.length || !T.guide || !editor.ui.task) return;
+      guide = T.guide.create({
+        host: editor.root, mode: b.guide || 'tasks', lock: !!b.guideLock,
+        format: x => T.rich ? T.rich(String(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')) : x,
+        steps: () => steps.map((s, i) => ({ text: s.text, say: s.say, target: s.target, advance: s.advance, done: !!results[i] })),
+        find, context: () => Object.assign(editor.api(), { tool: editor.tool }),
+        onMode: () => syncGuide(),
+        onManual: () => editor.runChecks(),
+        nudge: on => editor.ui.task.classList.toggle('guide-nudge', on)
+      });
+      wrapper._guide = guide; // for the automated checks in specs/checks
+      const head = editor.ui.task.querySelector('.nle-task-head');
+      if (guide.switchEl) head.insertBefore(guide.switchEl, editor.ui.taskCount);
+      editor.ui.freeNote = el('p', { className: 'guide-freenote', hidden: true, text: 'Exploring freely. Choose Tasks or Walk me through whenever you want the steps back.' });
+      editor.ui.task.append(editor.ui.freeNote);
+      const reset = editor.reset.bind(editor);
+      editor.reset = () => { guide.manual.clear(); reset(); };
+      syncGuide();
+    }
+    /* Show the steps the way the current mode wants them. */
+    function syncGuide() {
+      if (!guide) return;
+      const mode = guide.mode, list = editor.ui.taskSteps;
+      const current = mode === 'guided' ? steps.findIndex((_, i) => !results[i]) : -1;
+      list.hidden = mode === 'free';
+      editor.ui.freeNote.hidden = mode !== 'free';
+      editor.ui.taskCount.hidden = mode === 'free';
+      hintButton.hidden = mode !== 'tasks';
+      if (mode !== 'tasks') hint.textContent = '';
+      [...list.children].forEach((li, i) => {
+        li.classList.toggle('guide-current', i === current);
+        li.querySelectorAll('.guide-showme').forEach(n => n.remove());
+        if (mode === 'tasks' && steps[i].target && !results[i]) li.append(T.guide.showMeButton(guide, i));
+      });
+      guide.update();
     }
     // The mount needs the page's real dimensions for its initial zoom.
     requestAnimationFrame(syncEditor);

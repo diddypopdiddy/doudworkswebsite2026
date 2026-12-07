@@ -9,7 +9,8 @@
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
   const exercise = (level, media, timeline, title, brief, steps, options) => ({ type: 'editor-exercise', level, media, timeline, task: { title, brief, steps }, options });
-  const step = (text, hint, check, sticky = false) => ({ text, hint, check, sticky });
+  // more: walkthrough fields (target, say), see shared/guide.js
+  const step = (text, hint, check, sticky = false, more) => ({ text, hint, check, sticky, ...more });
 
   const ids = ['p8-note-hall', 'p8-note-medium', 'p8-note-detail', 'p8-note-reaction'];
   const sourceIns = [T.mediaRecord(ids[0]).events.enter - 0.25,
@@ -33,11 +34,15 @@
             step('Move React after the book opens.', 'Park React past the end so you have room for the other clips.', api => {
               const list = api.clips('V1').map(c => c.media);
               return list.length === 4 && list.indexOf(ids[3]) > list.indexOf(ids[2]);
-            }),
+            }, false, { target: { at: 'clip:' + ids[3], say: 'Drag <b>React</b> past the last clip, beyond 12 seconds.' } }),
             step('Keep all four in storyboard order.', 'The final order is Hall, Sit, Open, React. Each shot still runs two seconds.', api => {
               const clips = api.clips('V1');
               return clips.length === 4 && clips.every((c, i) => c.media === ids[i] && api.near(c.duration, 2));
-            })
+            }, false, { target: api => {
+              const list = api.clips('V1').map(c => c.media), names = ['Hall', 'Sit', 'Open', 'React'];
+              const i = ids.findIndex((id, k) => list[k] !== id);
+              return i < 0 ? null : { at: 'clip:' + ids[i], say: 'Drag <b>' + names[i] + '</b> into place number ' + (i + 1) + ', right after ' + (i ? names[i - 1] : 'the start') + '.' };
+            } })
           ]))
     ],
     check: [

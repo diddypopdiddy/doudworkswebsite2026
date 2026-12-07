@@ -73,7 +73,7 @@
             shots: [
               { label: 'Hallway', desc: 'Walks in from screen left, out on screen right.', still: 'still-hall-mid', segment: T.seg('hall-walk', H.enter - 0.6, H.exit + 0.6) },
               { label: 'Room, wide', desc: 'Enters through the back door and starts to sit.', still: 'still-room-sit', segment: T.seg('room-wide', R.door - 0.4, sit(0.5)) },
-              { label: 'Medium', desc: 'Lands in the chair and lifts the book.', still: 'still-medium-seated', segment: T.seg('sit-medium', msit(0.5), mbook(0.5)) },
+              { label: 'Medium', desc: 'Sits at the table and opens the book.', still: 'still-medium-seated', segment: T.seg('sit-medium', msit(0.5), mbook(0.5)) },
               { label: 'Book, close-up', desc: 'The book opens and a note falls out.', still: 'still-book-close', segment: T.seg('book-close', cbook(0.5), bookEnd) },
               { label: 'Face, close-up', desc: 'Reads the note and looks up.', still: 'p6-reader-look-up', segment: T.seg('face-close', 1.4, 4.2) }
             ] },

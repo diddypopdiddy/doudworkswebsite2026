@@ -105,12 +105,14 @@
             {
               text: 'Solo A1 to identify its unwanted sound.',
               hint: 'Use S in the A1 track header.',
+              target: { at: 'solo:A1', say: 'Click <b>S</b> on A1, then play.' },
               check: (api) => api.tracks().some((t) => t.name === 'A1' && t.solo),
               sticky: true,
             },
             {
               text: 'Return only the unmuted, enabled performance to the final mix.',
               hint: 'Release S on all tracks. Turn on M for A1 only.',
+              target: (api) => { const solo = api.tracks().find((t) => t.solo); if (solo) return { at: 'solo:' + solo.name, say: 'Click <b>S</b> again to release Solo.' }; const a1 = api.tracks().find((t) => t.name === 'A1'); if (a1 && !a1.muted) return { at: 'mute:A1', say: 'Click <b>M</b> on A1.' }; return { at: 'mute:A2', say: 'Click <b>M</b> on A2 to turn its mute off.' }; },
               check: (api) =>
                 api.tracks().some((t) => t.name === 'A1' && t.muted) &&
                 api.tracks().some((t) => t.name === 'A2' && !t.muted) &&

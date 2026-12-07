@@ -23,12 +23,12 @@
     { shot: 'S05', events: { enter: 1.667, sitStart: 3.958, sitEnd: 4.667, bookStart: 4.75,
         bookEnd: 6.167, lookStart: 10.5, lookUp: 10.875 },
       offsetFrom: { media: 'room-wide', seconds: master.events.sitStart - 3.958 },
-      poster: noteFolder + 'medium-sit.jpg' });
+      poster: noteFolder + 'coverage-medium.jpg' });
   const book = filmed('s06-book-detail', 'Book · detail', 228,
     'The Reader lifts a book. A folded white note falls onto the table.',
     { shot: 'S06', events: { bookStart: 2.083, bookEnd: 3.875, noteDrop: 5.083 },
       offsetFrom: { media: 'room-wide', seconds: master.events.bookStart - 2.083 },
-      poster: noteFolder + 'book-close.jpg' });
+      poster: noteFolder + 'coverage-close.jpg' });
   const face = filmed('s07-reader-looks-up', 'Face · reaction', 102,
     'The Reader looks down at the note, then up toward screen left.',
     { shot: 'S07', events: { lookStart: 2.75, lookUp: 3.083 }, poster: noteFolder + 'face-close.jpg' });
@@ -380,10 +380,8 @@ window.TEXTBOOK_MEDIA = {
   'still-room-wide': frame('room-wide', 'A wide shot of the Reader seated in the classroom.', ['room-wide', 11.45]),
   'still-room-sit': frame('room-sit', 'Wide shot of the Reader lowering into the chair.', ['room-wide', 10.45]),
   'still-medium-sit': frame('medium-sit', 'Medium shot of the Reader lowering into the chair.', ['sit-medium', 4.32]),
-  'still-medium-seated': frame('medium-seated', 'The Reader lifts the book off the table.', ['sit-medium', 4.83]),
-  'still-book-close': frame('book-close', 'Close-up of hands opening the book.', ['book-close', 3.4]),
-  'still-coverage-medium': frame('coverage-medium', 'Medium shot of the Reader seated at the table, reading the open book.', ['sit-medium', 6.6]),
-  'still-coverage-close': frame('coverage-close', 'Close-up of two hands lifting the book off the table.', ['book-close', 1.9]),
+  'still-medium-seated': frame('coverage-medium', 'Medium shot of the Reader seated at the table, reading the open book.', ['sit-medium', 6.6]),
+  'still-book-close': frame('coverage-close', 'Close-up of two hands lifting the book off the table.', ['book-close', 1.9]),
   'still-face-close': frame('face-close', 'The Reader looks down to read.', ['face-close', 1.75]),
   'still-backpack-before': frame('backpack-before', 'The backpack sits on a chair.', ['backpack-pickup', 1.75]),
   'still-backpack-after': frame('backpack-after', 'The same chair is empty.', ['backpack-pickup', 4.8]),
@@ -1053,30 +1051,6 @@ window.TEXTBOOK_MEDIA = {
     h: 360,
     duration: 4,
     shot: "P4-03H"
-  },
-  "study-three": {
-    file: "lighting/study-three.mp4",
-    type: "video",
-    name: "Illustrated three demonstration",
-    alt: "Illustrated three demonstration",
-    source: "generated",
-    status: "standin",
-    w: 640,
-    h: 360,
-    duration: 4,
-    shot: "C4-01"
-  },
-  "study-mic": {
-    file: "lighting/study-mic.mp4",
-    type: "video",
-    name: "Illustrated mic demonstration",
-    alt: "Illustrated mic demonstration",
-    source: "generated",
-    status: "standin",
-    w: 640,
-    h: 360,
-    duration: 4,
-    shot: "C5-01"
   },
   "archive-achmed": {
     file: "pd/achmed/film.mp4",

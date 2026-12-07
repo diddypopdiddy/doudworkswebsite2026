@@ -8,7 +8,8 @@
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
   const exercise = (level, media, timeline, title, brief, steps, options) => ({ type: 'editor-exercise', level, media, timeline, task: { title, brief, steps }, options });
-  const step = (text, hint, check, sticky = false) => ({ text, hint, check, sticky });
+  // more: walkthrough fields (target, say), see shared/guide.js
+  const step = (text, hint, check, sticky = false, more) => ({ text, hint, check, sticky, ...more });
 
   const ids = ['p8-note-wide', 'p8-note-medium'];
   const meta = ids.map(id => T.mediaRecord(id));
@@ -28,8 +29,10 @@
       practice('Practice: trim to the marks', 'Trim each clip to its two markers. Zoom in for a one-frame adjustment.',
         exercise(1, ids, { video: 1, audio: 1, clips: meta.map((a, i) => ({ media: ids[i], track: 'V1', start: starts[i], duration: a.duration })), markers: marks.map(([, t]) => t) },
           'Tighten the take', '“Start each shot at the movement and end it after the important action.”', [
-            step('Trim both heads to their In markers.', 'Drag the left ends to the first and third markers. In the keyboard controls, use source seconds ' + cut[0][0] + ' and ' + cut[1][0] + '.', api => api.clips('V1').length === 2 && api.clips('V1').every((c, i) => api.near(c.in, cut[i][0]))),
-            step('Trim both tails to their Out markers.', 'Drag the right ends to the second and fourth markers. The source Out times are ' + cut[0][1] + ' and ' + cut[1][1] + ' seconds.', api => api.clips('V1').length === 2 && api.clips('V1').every((c, i) => api.near(c.out, cut[i][1])))
+            step('Trim both heads to their In markers.', 'Drag the left ends to the first and third markers. In the keyboard controls, use source seconds ' + cut[0][0] + ' and ' + cut[1][0] + '.', api => api.clips('V1').length === 2 && api.clips('V1').every((c, i) => api.near(c.in, cut[i][0])), false,
+              { target: api => { const i = api.clips('V1').findIndex((c, k) => !api.near(c.in, cut[k][0])); return i < 0 ? null : { at: 'clipstart:' + ids[i], say: 'Drag this left edge to the ' + (i ? 'third' : 'first') + ' marker.' }; } }),
+            step('Trim both tails to their Out markers.', 'Drag the right ends to the second and fourth markers. The source Out times are ' + cut[0][1] + ' and ' + cut[1][1] + ' seconds.', api => api.clips('V1').length === 2 && api.clips('V1').every((c, i) => api.near(c.out, cut[i][1])), false,
+              { target: api => { const i = api.clips('V1').findIndex((c, k) => !api.near(c.out, cut[k][1])); return i < 0 ? null : { at: 'clipend:' + ids[i], say: 'Drag this right edge to the ' + (i ? 'fourth' : 'second') + ' marker.' }; } })
           ]))
     ],
     check: [

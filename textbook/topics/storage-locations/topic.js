@@ -71,10 +71,15 @@
             { name: "School Cloud", letter: "S", kind: "cloud", children: [] }
           ],
           tasks: [
-            { text: "Double-click **This PC** on the desktop. Find the storage locations under Devices and drives.", check: s => s.opened("This PC") },
-            { text: "Right-click the USB Drive and choose **Properties** to see how much space is free.", check: s => s.did("properties", "USB Drive (E:)") },
-            { text: "Copy Interview_rough.mp4 from the desktop to the school network drive (H:).", check: s => s.copiedTo("H: > Interview_rough.mp4"), hint: "Drag it from the desktop onto the H: drive in File Explorer. A different drive means Windows copies it." },
-            { text: "Copy it to School Cloud too. Now a copy survives if the laptop goes missing.", check: s => s.copiedTo("S: > Interview_rough.mp4") }
+            { text: "Double-click **This PC** on the desktop. Find the storage locations under Devices and drives.", check: s => s.opened("This PC"), target: "desk:This PC" },
+            { text: "Right-click the USB Drive and choose **Properties** to see how much space is free.", check: s => s.did("properties", "USB Drive (E:)"),
+              target: [{ at: "menu:Properties", say: "Choose **Properties**." }, { at: "item:USB Drive", say: "Right-click **USB Drive (E:)**." }, { at: "desk:This PC", say: "Open **This PC** first." }] },
+            { text: "Copy Interview_rough.mp4 from the desktop to the school network drive (H:).", check: s => s.copiedTo("H: > Interview_rough.mp4"), hint: "Drag it from the desktop onto the H: drive in File Explorer. A different drive means Windows copies it.",
+              target: [{ at: "desk:Interview_rough.mp4", to: ["item:Student (school-server)", "nav:Student (school-server)"], say: "Drag it onto the **H:** drive and let go." },
+                { at: "desk:This PC", say: "Open **This PC** so you can see the H: drive." }] },
+            { text: "Copy it to School Cloud too. Now a copy survives if the laptop goes missing.", check: s => s.copiedTo("S: > Interview_rough.mp4"),
+              target: [{ at: "desk:Interview_rough.mp4", to: ["item:School Cloud", "nav:School Cloud"], say: "Drag it onto **School Cloud** and let go." },
+                { at: "desk:This PC", say: "Open **This PC** so you can see School Cloud." }] }
           ]
         }
       ]

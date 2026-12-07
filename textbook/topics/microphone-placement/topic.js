@@ -55,7 +55,17 @@
         'A few inches can put a boom tip inside the frame.',
         H.text('The blue box shows what the camera records. Look at the mic tip in each setup.'),
         H.row([frames[2], 'Boom clear of the frame'], [frames[3], 'Boom tip visible in the frame']),
-        H.watch('study-mic', 'Placement study', 2.3, 'Is the tip of the boom inside the camera border?'),
+        {
+          type: 'quick-check',
+          q: 'The boom tip is inside the blue box. What should the boom operator do?',
+          options: [
+            'Raise the boom until the tip is just outside the box',
+            { text: 'Move the boom across the room', clue: 'Far away, the voice gets thin and the room gets loud.' },
+            { text: 'Leave it; the editor can crop it out', clue: 'Cropping cuts into the picture. Fix it before recording.' },
+          ],
+          answer: 0,
+          explain: 'Keep the boom as close as you can, with the tip just outside what the camera records.',
+        },
       ),
       H.section(
         'Place the microphones yourself',

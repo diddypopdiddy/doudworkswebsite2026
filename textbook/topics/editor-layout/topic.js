@@ -6,7 +6,8 @@
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
   const exercise = (level, media, timeline, title, brief, steps, options) => ({ type: 'editor-exercise', level, media, timeline, task: { title, brief, steps }, options });
-  const step = (text, hint, check, sticky = false) => ({ text, hint, check, sticky });
+  // more: walkthrough fields (target, say), see shared/guide.js
+  const step = (text, hint, check, sticky = false, more) => ({ text, hint, check, sticky, ...more });
 
   const panel = { svg: D.editorLayout(true), alt: 'A is the bin at upper left. B is the picture screen. C is the horizontal strip with video and audio lanes.' };
   const layout = { svg: D.editorLayout(false), alt: 'Media Pool to the left, viewer to the right, timeline below with two tracks and one playhead.' };
@@ -27,12 +28,15 @@
           { x: 47, y: 66, label: 'Playhead', text: 'Move the line to inspect another time.' }
         ] }),
       practice('Practice: tour the editor', 'Choose a source, move to a new frame, and select the clip on V1.',
-        exercise(1, [wide, 'p8-note-detail'], { video: 1, audio: 1, clips: [{ media: wide, track: 'V1', start: 0, duration: 5 }] },
+        Object.assign(exercise(1, [wide, 'p8-note-detail'], { video: 1, audio: 1, clips: [{ media: wide, track: 'V1', start: 0, duration: 5 }] },
           'Find your tools', '“Show me where our footage lives and where we build the cut.”', [
-            step('Select a clip in the Media Pool.', 'Click either clip name in the Media Pool.', api => !!api.poolSelection, true),
-            step('Move the playhead past the first second.', 'Click the timeline ruler after 1 second or use Set playhead.', api => api.playhead >= 1 && api.playhead < 5, true),
-            step('Select the clip on V1.', 'Click the blue clip beneath the ruler, or choose it in Timeline clips.', api => api.clips('V1').some(c => api.selected.includes(c.id)))
-          ]))
+            step('Select a clip in the Media Pool.', 'Click either clip name in the Media Pool.', api => !!api.poolSelection, true,
+              { target: { at: 'media:' + wide, say: 'The <b>Media Pool</b> holds your footage. Click this clip once.' } }),
+            step('Move the playhead past the first second.', 'Click the timeline ruler after 1 second or use Set playhead.', api => api.playhead >= 1 && api.playhead < 5, true,
+              { target: { at: '.nle-ruler', say: 'This is the <b>ruler</b>. Click it a little to the right of the 1-second mark.' } }),
+            step('Select the clip on V1.', 'Click the blue clip beneath the ruler, or choose it in Timeline clips.', api => api.clips('V1').some(c => api.selected.includes(c.id)),
+              false, { target: { at: 'clip:' + wide + '@V1', say: 'The <b>timeline</b> is where you build the cut. Click the clip on V1.' } })
+          ]), { guide: 'guided' }))
     ],
     check: [
       q('Which letter is the viewer?', 'B', [['A', 'The left pane shows a list.'], ['C', 'The bottom pane has time and tracks.']], 'B displays a picture from the edit.', panel),

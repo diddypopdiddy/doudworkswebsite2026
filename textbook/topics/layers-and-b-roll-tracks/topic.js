@@ -7,7 +7,8 @@
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
   const exercise = (level, media, timeline, title, brief, steps, options) => ({ type: 'editor-exercise', level, media, timeline, task: { title, brief, steps }, options });
-  const step = (text, hint, check, sticky = false) => ({ text, hint, check, sticky });
+  // more: walkthrough fields (target, say), see shared/guide.js
+  const step = (text, hint, check, sticky = false, more) => ({ text, hint, check, sticky, ...more });
 
   const interview = 'p8-interview', sound = 'p8-interview-audio', detail = 'p8-note-detail', hall = 'p8-note-hall';
   const lanes = { svg: D.editTimeline({ title: 'A detail covers the interview', length: 10, lanes: [
@@ -32,9 +33,21 @@
           step('Keep the interview picture on V1 and its narration on A1.', 'Leave the first video and audio tracks in place.', api =>
             api.clips('V1').some(c => c.media === interview && api.near(c.duration, 10)) && api.clips('A1').some(c => c.media === sound && api.near(c.start, 0))),
           step('Put the book detail on V2, starting near 2 seconds.', 'Drag to V2. For keyboard placement, pick V2 and Overwrite at 2 seconds. Then trim to under 3 seconds.', api =>
-            api.clips('V2').some(c => c.media === detail && api.near(c.start, 2, 0.2) && c.duration > 0.8 && c.end <= 5.25)),
+            api.clips('V2').some(c => c.media === detail && api.near(c.start, 2, 0.2) && c.duration > 0.8 && c.end <= 5.25), false,
+            { target: api => {
+              const c = api.clips('V2').find(x => x.media === detail);
+              if (!c) return { at: 'media:' + detail, to: 'lane:V2', say: 'Drag the book detail onto V2 at about 2 seconds.' };
+              if (!api.near(c.start, 2, 0.2)) return { at: 'clip:' + detail + '@V2', say: 'Drag it so it starts at 2 seconds.' };
+              return { at: 'clipend:' + detail + '@V2', say: 'Drag its end left so it stops by 5 seconds.' };
+            } }),
           step('Add the hall shot near 7 seconds. Return to the speaker before 10.', 'Place the hall on V2 at 7 seconds and trim it so it ends by 9.25.', api =>
-            api.clips('V2').some(c => c.media === hall && api.near(c.start, 7, 0.2) && c.duration > 0.8 && c.end <= 9.25))
+            api.clips('V2').some(c => c.media === hall && api.near(c.start, 7, 0.2) && c.duration > 0.8 && c.end <= 9.25), false,
+            { target: api => {
+              const c = api.clips('V2').find(x => x.media === hall);
+              if (!c) return { at: 'media:' + hall, to: 'lane:V2', say: 'Drag the hall shot onto V2 at about 7 seconds.' };
+              if (!api.near(c.start, 7, 0.2)) return { at: 'clip:' + hall + '@V2', say: 'Drag it so it starts at 7 seconds.' };
+              return { at: 'clipend:' + hall + '@V2', say: 'Drag its end left so it stops by 9 seconds.' };
+            } })
         ]))
     ],
     check: [

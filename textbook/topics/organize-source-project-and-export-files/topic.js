@@ -1,11 +1,13 @@
 (function () {
   const T = window.Textbook, D = T.draw;
+  // Picture drawn like the practice desktop (shared/desktop.js, Textbook.draw.win11).
+  const downloadsPic = D.win11({ crop: [4, 4, 244, 128], windows: [{ x: 8, y: 8, w: 236, h: 116, title: 'Downloads', icon: 'downloads', pathIcon: 'downloads', path: ['Downloads'], items: [{ name: 'TheNote.prproj', note: 'editable sequence' }, { name: 'TheNote_final.mp4', note: 'delivered cut' }, { name: 'VID_004.mp4', note: 'camera original' }] }] });
   T.topic({
   "slug": "organize-source-project-and-export-files",
   "minutes": 12,
   "bigIdea": "Keep the raw clips, the edit and the final video apart.",
   "hook": {
-    "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">Downloads  ·  file details</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">VID_004.mp4    • camera original</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">TheNote.prproj    • editable sequence</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">TheNote_final.mp4    • delivered cut</text></svg>",
+    "svg": downloadsPic,
     "alt": "Downloads contains a camera original, an editable sequence and a delivered cut.",
     "question": "Which file can you hand to someone who just wants to watch the finished cut?",
     "options": [
@@ -50,7 +52,7 @@
         },
         {
           "type": "figure",
-          "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">Downloads  ·  file details</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">VID_004.mp4    • camera original</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">TheNote.prproj    • editable sequence</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">TheNote_final.mp4    • delivered cut</text></svg>",
+          "svg": downloadsPic,
           "alt": "Roles shown beside three files in Downloads.",
           "caption": "File extensions alone cannot tell you which MP4 is the export."
         }
@@ -93,11 +95,13 @@
           view: "details",
           open: "Downloads",
           tasks: [
-            { text: "Select the three camera clips and Room tone.wav with **Ctrl+click**, then move them into The Note > Source.", check: s => ["VID_004.mp4", "VID_005.mp4", "clock_detail.mov", "Room tone.wav"].every(n => s.movedTo("Documents > The Note > Source > " + n)), hint: "Drag the selection onto Documents in the left pane, open it, then keep dragging onto The Note and Source. Or use Cut and Paste." },
-            { text: "Move TheNote.prproj into Project.", check: s => s.exists("Documents > The Note > Project > TheNote.prproj") },
-            { text: "Move TheNote_final.mp4 into Exports.", check: s => s.exists("Documents > The Note > Exports > TheNote_final.mp4") },
-            { text: "In Source, rename VID_004.mp4 to TheNote_S04_T01_2026-11-21.mp4.", check: s => s.exists("Documents > The Note > Source > TheNote_S04_T01_2026-11-21.mp4") },
-            { text: "Check Downloads. It should now be empty.", check: s => s.at("Downloads") && s.count === 0 }
+            { text: "Select the three camera clips and Room tone.wav with **Ctrl+click**, then move them into The Note > Source.", check: s => ["VID_004.mp4", "VID_005.mp4", "clock_detail.mov", "Room tone.wav"].every(n => s.movedTo("Documents > The Note > Source > " + n)), hint: "Drag the selection onto Documents in the left pane, open it, then keep dragging onto The Note and Source. Or use Cut and Paste.",
+              target: T.desktopMove(["VID_004.mp4", "VID_005.mp4", "clock_detail.mov", "Room tone.wav"], "Downloads", "Documents > The Note > Source") },
+            { text: "Move TheNote.prproj into Project.", check: s => s.exists("Documents > The Note > Project > TheNote.prproj"), target: T.desktopMove("TheNote.prproj", "Downloads", "Documents > The Note > Project") },
+            { text: "Move TheNote_final.mp4 into Exports.", check: s => s.exists("Documents > The Note > Exports > TheNote_final.mp4"), target: T.desktopMove("TheNote_final.mp4", "Downloads", "Documents > The Note > Exports") },
+            { text: "In Source, rename VID_004.mp4 to TheNote_S04_T01_2026-11-21.mp4.", check: s => s.exists("Documents > The Note > Source > TheNote_S04_T01_2026-11-21.mp4"),
+              target: s => s.route("Documents > The Note > Source") || [{ at: ".w11-rename", say: "Type **TheNote_S04_T01_2026-11-21** and press **Enter**." }, { at: "menu:Rename", say: "Choose **Rename**." }, { at: "item:VID_004.mp4", say: "Click **VID_004.mp4**, then press **F2**." }] },
+            { text: "Check Downloads. It should now be empty.", check: s => s.at("Downloads") && s.count === 0, target: { at: "nav:Downloads", say: "Click **Downloads** in the left pane." } }
           ]
         }
       ]
@@ -233,7 +237,7 @@
       ],
       "answer": 1,
       "explain": "The .prproj file holds the edit decisions.",
-      "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">Downloads  ·  file details</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">VID_004.mp4    • camera original</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">TheNote.prproj    • editable sequence</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">TheNote_final.mp4    • delivered cut</text></svg>",
+      "svg": downloadsPic,
       "alt": "The .prproj file holds the edit decisions."
     },
     {

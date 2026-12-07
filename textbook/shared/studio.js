@@ -249,10 +249,11 @@
       pools,
       svg('g', { transform: `translate(${PLAN_X} ${PLAN_Y})`, 'aria-hidden': 'true' },
         svg('circle', { r: 20, fill: '#252c32', stroke: '#454e57' }),
-        svg('ellipse', { cy: 3, rx: 23, ry: 10, fill: '#41649c' }),
-        svg('circle', { r: 11, fill: '#a77b62' }),
-        svg('path', { d: 'M -11 -1 A 11 11 0 0 1 11 -1 Q 0 -5 -11 -1 Z', fill: '#2b2523' }),
-        svg('path', { d: 'M -3 10 L 0 15 L 3 10', fill: '#a77b62' })),
+        // Same shirt, skin and hair colours as the figure on the set (studio-kit.js drawSubject).
+        svg('ellipse', { cy: 3, rx: 23, ry: 10, fill: '#2a43b8' }),
+        svg('circle', { r: 11, fill: '#b9825f' }),
+        svg('path', { d: 'M -11 -1 A 11 11 0 0 1 11 -1 Q 0 -5 -11 -1 Z', fill: '#17120f' }),
+        svg('path', { d: 'M -3 10 L 0 15 L 3 10', fill: '#b9825f' })),
       kit);
 
     function icon(item) {

@@ -7,7 +7,8 @@
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
   const exercise = (level, media, timeline, title, brief, steps, options) => ({ type: 'editor-exercise', level, media, timeline, task: { title, brief, steps }, options });
-  const step = (text, hint, check, sticky = false) => ({ text, hint, check, sticky });
+  // more: walkthrough fields (target, say), see shared/guide.js
+  const step = (text, hint, check, sticky = false, more) => ({ text, hint, check, sticky, ...more });
 
   const ids = ['p8-note-hall', 'p8-note-medium', 'p8-note-detail', 'p8-note-reaction'];
   const sourceIns = [T.mediaRecord(ids[0]).events.enter - 0.25,
@@ -28,11 +29,14 @@
         exercise(2, ids, { video: 1, audio: 1, clips: ids.map((media, i) => ({ media, duration: 2, start: i * 2, in: sourceIns[i] })) },
           'Keep the sequence moving', '“Lose the middle shot without leaving the viewer looking at a blank screen.”', [
             step('Normal-delete the medium shot to leave a two-second gap.', 'Select the medium shot and press Delete. Notice that the book stays at 4 seconds.', api =>
-              !pick(api, ids[1]) && api.gaps('V1').some(g => api.near(g.start, 2) && api.near(g.end, 4)), true),
+              !pick(api, ids[1]) && api.gaps('V1').some(g => api.near(g.start, 2) && api.near(g.end, 4)), true,
+              { target: { at: 'clip:' + ids[1], say: 'Click the medium shot and press <b>Delete</b>.' } }),
             step('Undo. Then ripple-delete the medium shot.', 'Use Undo, select the medium shot again and press Shift+Delete. Watch the book start at 2 seconds.', api =>
-              !pick(api, ids[1]) && api.near(pick(api, ids[2])?.start, 2) && !api.gaps('V1').length, true),
+              !pick(api, ids[1]) && api.near(pick(api, ids[2])?.start, 2) && !api.gaps('V1').length, true,
+              { target: api => pick(api, ids[1]) ? { at: 'clip:' + ids[1], say: 'Click the medium shot and press <b>Shift+Delete</b>.' } : { at: 'button:Undo', say: 'Click <b>Undo</b> (Ctrl+Z) to bring the shot back.' } }),
             step('Ripple-trim one second from the end of the hall shot.', 'Press T for Trim edit mode and shorten the hall to one second. The following shots should still touch.', api =>
-              api.near(pick(api, ids[0])?.duration, 1) && api.near(pick(api, ids[2])?.start, 1) && api.near(pick(api, ids[3])?.start, 3) && !api.gaps('V1').length)
+              api.near(pick(api, ids[0])?.duration, 1) && api.near(pick(api, ids[2])?.start, 1) && api.near(pick(api, ids[3])?.start, 3) && !api.gaps('V1').length, false,
+              { target: api => api.tool === 'trim' ? { at: 'clipend:' + ids[0], say: 'Drag the end of Hall left to 1 second.' } : { at: 'tool:trim', say: 'Choose <b>Trim edit mode</b>, or press T.' } })
           ]))
     ],
     check: [

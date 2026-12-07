@@ -268,40 +268,6 @@
       interactive: true,
     };
   };
-  T.blocks['light-plot'] = (b) => {
-    const lamps = ['key', 'fill', 'back'];
-    const on = new Set(['key']),
-      plot = el('div'),
-      face = el('div'),
-      note = el('p', { 'aria-live': 'polite' });
-    const switches = lamps.map((k) =>
-      T.button(
-        k + ' light',
-        () => {
-          if (on.has(k)) on.delete(k);
-          else on.add(k);
-          draw();
-        },
-        'small',
-      ),
-    );
-    function draw() {
-      const keys = lamps.filter((lamp) => on.has(lamp));
-      plot.replaceChildren(show(H.art('plot', keys, 'Top-down placement of key, fill and back lights')));
-      face.replaceChildren(T.media(b.photos[keys.join('-') || 'off']));
-      switches.forEach((x, i) => x.setAttribute('aria-pressed', String(on.has(lamps[i]))));
-      note.textContent =
-        (on.has('key') ? 'The key shapes the cheek. ' : 'The cheek receives no key light. ') +
-        (on.has('fill') ? 'Fill lifts the dark side. ' : 'The shadow side stays dark. ') +
-        (on.has('back') ? 'A bright rim traces the hair.' : 'There is no rim on the hair.');
-    }
-    draw();
-    return {
-      el: T.stage(el('div', {}, plot, el('div', { className: 'actions' }, switches)), [face, note]),
-      wide: true,
-      interactive: true,
-    };
-  };
   T.blocks['frame-builder'] = (b) => {
     const colorFilters = {
       warm: 'sepia(.43) saturate(1.2)',

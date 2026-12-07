@@ -3,7 +3,7 @@
 .w11-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
 .w11-headtitle strong { display: block; font-size: 17px; }
 .w11-headtitle span { color: var(--muted, #555); font-size: 14px; }
-.w11-headbtns { display: flex; gap: 8px; }
+.w11-headbtns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .w11-headbtn { min-height: 36px; padding: 5px 14px; border: 1px solid var(--line, #ccc); border-radius: 8px; background: var(--card, #fff); color: inherit; font: 600 14px/1.2 inherit; cursor: pointer; }
 .w11-headbtn:hover { border-color: #9a9d9a; }
 .w11-stage { overflow-x: auto; border-radius: 10px; }
@@ -488,6 +488,9 @@
 .w11-tasklist li.done .w11-taskmark { background: var(--good, #17603a); border-color: var(--good, #17603a); }
 .w11-tasklist li.done .w11-tasktext { color: var(--muted, #555); }
 .w11-tasklist li.fresh .w11-taskmark { animation: w11-pop .45s ease-out; }
+.w11-tasklist li.current { margin: -4px -8px; padding: 4px 8px; border-radius: 7px; background: #fff6cc; box-shadow: inset 3px 0 0 #ffd21f; font-weight: 600; }
+.w11-tasks[data-mode="free"] { padding: 4px 4px; }
+.w11-wrap.is-full .w11-tasks[data-mode="free"] { padding: 2px 4px; }
 .w11-hintbtn { margin-left: 8px; padding: 0; color: var(--cobalt, #2952cc); font-size: 13px; text-decoration: underline; background: none; border: 0; cursor: pointer; }
 .w11-hint { display: block; margin-top: 4px; color: var(--muted, #555); font-size: 14px; }
 .w11-help { margin-top: 10px; font-size: 14px; }

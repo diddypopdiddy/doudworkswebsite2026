@@ -359,134 +359,123 @@
       );
     return g;
   }
+  /* The plain stand-in figure. Sizes, positions and colours are the ones `buildFallbackSubject` uses in
+     studio-live.js (feet, subject at the origin, facing +z), so the person looks the same in both studios.
+     Change the two together. */
+  let subjectSerial = 0;
   function drawSubject() {
-    const g = el("g", { "data-st-subject": "" }),
-      origin = D.project([0, 2.65, 0.15]),
-      s = D.project([0, 3, 0]).scale / 30;
-    const art = el(
-      "g",
-      {
-        transform:
-          "translate(" + origin.sx + " " + origin.sy + ") scale(" + s + ")",
-      },
-      g,
-    );
-    // Stool, shoes and tailored silhouettes are hand-drawn for this fixed view.
-    path(art, "M-21 21 L-27 81 M20 22 L23 79 M-3 28 L-5 90", "none", {
-      stroke: "#83898c",
-      "stroke-width": 4,
-    });
-    path(art, "M-25 64 L25 64", "none", {
-      stroke: "#434d55",
-      "stroke-width": 2,
-    });
-    el(
-      "ellipse",
-      {
-        cx: 0,
-        cy: 22,
-        rx: 29,
-        ry: 12,
-        fill: "#151b22",
-        stroke: "#626c73",
-        "stroke-width": 1.5,
-      },
-      art,
-    );
-    path(
-      art,
-      "M-20 17 Q-31 26 -23 47 L-19 76 L-3 78 L0 43 L4 44 L6 80 L23 78 L25 43 Q29 25 20 17Z",
-      "#26333d",
-    );
-    path(art, "M-21 43 L-16 72 M19 42 L17 72", "none", {
-      stroke: "#44525c",
-      "stroke-width": 3,
-    });
-    path(
-      art,
-      "M-20 73 Q-24 77 -28 85 Q-20 91 -3 85 L-3 76Z M7 76 L7 86 Q21 92 30 85 L22 76Z",
-      "#111920",
-      { stroke: "#60686e", "stroke-width": 1 },
-    );
-    path(
-      art,
-      "M-14 -37 Q-28 -33 -34 -19 L-28 0 L-22 -3 L-23 21 Q0 30 24 19 L21 -4 L29 0 L34 -20 Q27 -34 13 -38Z",
-      "#356989",
-    );
-    path(art, "M-14 -35 Q-1 -23 14 -35 L11 -43 L-10 -43Z", "#b98567");
-    path(
-      art,
-      "M-28 -5 Q-34 5 -25 22 L-12 29 Q-7 27 -11 22 L-19 16 L-20 -7Z M22 -6 L23 14 L11 22 Q7 28 13 28 L27 21 Q35 9 29 -4Z",
-      "#c99b7c",
-    );
-    path(art, "M-25 -7 L-20 -7 M21 -7 L29 -4", "none", {
-      stroke: "#7aabbc",
-      "stroke-width": 2,
-    });
-    path(art, "M-12 22 L-8 26 M-16 24 L-11 29 M15 24 L11 28", "none", {
-      stroke: "#9b6d59",
-      "stroke-width": 1,
-    });
-    path(
-      art,
-      "M-22 -18 Q-19 -5 -20 13 M20 -16 L18 14 M-11 17 Q0 21 13 16",
-      "none",
-      { stroke: "#234b69", "stroke-width": 2 },
-    );
-    path(
-      art,
-      "M-16 -59 Q-19 -42 -8 -34 Q0 -29 10 -36 Q18 -44 17 -60 L11 -70 L-10 -71Z",
-      "#ce9e80",
-    );
-    path(
-      art,
-      "M-16 -53 Q-21 -59 -17 -70 Q-10 -83 6 -78 Q20 -77 19 -61 L15 -51 L11 -63 Q1 -58 -10 -66 L-13 -51Z",
-      "#272728",
-    );
-    path(art, "M-14 -70 Q-2 -79 12 -69", "none", {
-      stroke: "#4c4640",
-      "stroke-width": 3,
-    });
-    path(art, "M-11 -52 L-5 -52 M5 -53 L11 -52", "none", {
-      stroke: "#51463e",
-      "stroke-width": 1.5,
-    });
-    path(art, "M1 -51 L-1 -43 L3 -42 M-5 -38 Q1 -36 7 -39", "none", {
-      stroke: "#996b57",
-      "stroke-width": 1.2,
-    });
-    const layers = el("g", { "data-subject-light-layers": "" }, art);
-    const shapes = {
-      "lit-camera-left":
-        "M-13 -63 Q-20 -43 -7 -35 L-8 -30 L-28 -25 L-23 14 L-2 21 L-2 -35 L1 -62Z",
-      "lit-camera-right":
-        "M3 -62 L13 -62 Q18 -44 7 -36 L9 -30 L28 -22 L23 14 L2 21 L2 -35Z",
-      "lit-front":
-        "M-13 -62 Q0 -68 14 -61 L14 -47 Q9 -31 0 -33 Q-12 -34 -15 -48Z",
-      rim: "M-20 -64 Q-20 -82 4 -80 Q19 -78 20 -62 L17 -65 Q10 -78 -3 -75 Q-15 -75 -17 -62Z M-16 -36 Q-30 -33 -35 -20 L-31 -17 Q-26 -29 -16 -32Z M16 -35 Q30 -31 35 -20 L31 -17 Q25 -29 16 -31Z",
-      "lit-top":
-        "M-17 -69 Q-6 -81 9 -76 L16 -67 Q0 -74 -17 -66Z M0 -53 L-2 -43 L3 -43 L4 -52Z",
-      "eye-shadow":
-        "M-13 -55 L-3 -55 L-3 -49 L-12 -49Z M4 -55 L13 -55 L12 -49 L4 -49Z",
-      "lit-under":
-        "M-12 -42 Q0 -29 12 -43 L7 -35 L-3 -32Z M-3 -43 L4 -43 L4 -40 L-3 -40Z",
-      "room-dark":
-        "M-17 -69 Q0 -88 18 -67 L17 -42 L14 -36 Q30 -34 34 -20 L30 1 L28 22 L25 44 L24 78 L30 85 L8 90 L-4 85 L-27 90 L-20 75 L-25 44 L-27 24 L-34 7 L-34 -20 Q-29 -33 -14 -37Z",
-    };
-    Object.keys(shapes).forEach((k) =>
-      path(
-        layers,
-        shapes[k],
-        k === "eye-shadow" || k === "room-dark" ? "#0b111c" : "#ffe6b8",
-        {
-          "data-light-layer": k,
-          opacity: 0,
-          style:
-            "mix-blend-mode:" +
-            (k === "eye-shadow" || k === "room-dark" ? "multiply" : "screen"),
+    const g = el("g", { "data-st-subject": "" });
+    const SKIN = "#b9825f", SHIRT = "#2a43b8", TROUSERS = "#22252b", HAIR = "#17120f", BLACK = "#151617",
+      LIT = "#ffe6b8", SHIRT_LIT = "#5873e6", DARK = "#0b111c";   // the shirt brightens but stays blue
+    /* An ellipsoid with its axes along the room's axes, drawn as the ellipse this fixed view sees. */
+    function blobShape(r, sx, sy, sz, x, y, z) {
+      const q = D.project([x, y, z]), axes = [r * sx, r * sy, r * sz];
+      let a = 0, b = 0, d = 0;
+      axes.forEach((len, i) => {
+        const u = D.right[i] * len, v = -D.up[i] * len;
+        a += u * u; b += u * v; d += v * v;
+      });
+      const mid = (a + d) / 2, spread = Math.hypot((a - d) / 2, b);
+      return {
+        tag: "ellipse", depth: q.depth,
+        attrs: {
+          cx: q.sx, cy: q.sy,
+          rx: Math.sqrt(mid + spread) * q.scale, ry: Math.sqrt(Math.max(0, mid - spread)) * q.scale,
+          transform: "rotate(" + (Math.atan2(2 * b, a - d) * 90) / Math.PI + " " + q.sx + " " + q.sy + ")",
         },
-      ),
+      };
+    }
+    function barShape(from, to, radius) {
+      const l = D.line3(from, to, radius * 2);
+      return {
+        tag: "path", stroke: true,
+        depth: D.project(D.mul(D.add(from, to), 0.5)).depth,
+        attrs: { d: l.d, "stroke-width": l.width, "stroke-linecap": "round" },
+      };
+    }
+    function draw(parent, shape, color, extra) {
+      return el(
+        shape.tag,
+        Object.assign({}, shape.attrs, shape.stroke ? { fill: "none", stroke: color } : { fill: color }, extra || {}),
+        parent,
+      );
+    }
+    const parts = [];
+    const blob = (name, color, ...shape) => parts.push(Object.assign(blobShape(...shape), { name, color }));
+    const bar = (name, color, from, to, radius) => parts.push(Object.assign(barShape(from, to, radius), { name, color }));
+
+    // Stool
+    for (let i = 0; i < 4; i++) {
+      const t = (i * Math.PI) / 2 + Math.PI / 4;
+      line(g, [Math.cos(t) * 0.45, 2.4, Math.sin(t) * 0.45], [Math.cos(t) * 0.72, 0, Math.sin(t) * 0.72], 0.09, "#3a3d42");
+    }
+    path(g, D.disc([0, 0.9, 0], 0.6), "none", { stroke: "#3a3d42", "stroke-width": 0.07 * D.project([0, 0.9, 0]).scale });
+    cylinder(g, [0, 2.36, 0], 0.62, 0.14, "#2c2e32");
+
+    // Body
+    blob("torso", SHIRT, 0.62, 1.0, 1.4, 0.62, 0, 3.42, 0.02);
+    const hy = 4.78, hz = 0.08;                                        // head centre
+    for (const s of [-1, 1]) {
+      const side = s < 0 ? "left" : "right";
+      blob("shoulder-" + side, SHIRT, 0.24, 1.1, 0.9, 1, s * 0.66, 4.02, 0.02);
+      bar("upper-arm-" + side, SHIRT, [s * 0.74, 3.95, 0.02], [s * 0.8, 3.1, 0.3], 0.15);
+      bar("forearm", SKIN, [s * 0.82, 3.1, 0.3], [s * 0.5, 2.82, 1.05], 0.14);
+      blob("hand", SKIN, 0.16, 1, 0.7, 1.2, s * 0.46, 2.8, 1.15);
+      bar("thigh", TROUSERS, [s * 0.33, 2.62, 0.05], [s * 0.4, 2.62, 1.45], 0.25);
+      bar("shin", TROUSERS, [s * 0.4, 2.55, 1.45], [s * 0.42, 0.3, 1.25], 0.19);
+      blob("shoe", BLACK, 0.22, 0.9, 0.55, 1.7, s * 0.42, 0.14, 1.5);
+      blob("eye", "#f1ece6", 0.062, 1.25, 0.8, 0.6, s * 0.135, hy + 0.035, hz + 0.305);
+      blob("pupil", "#2a1a12", 0.034, 1, 1, 0.6, s * 0.135, hy + 0.035, hz + 0.345);
+      blob("ear", SKIN, 0.1, 0.45, 1, 0.8, s * 0.335, hy - 0.03, hz - 0.02);
+    }
+    bar("neck", SKIN, [0, 4.1, 0.04], [0, 4.4, 0.04], 0.2);
+    blob("head", SKIN, 0.37, 0.9, 1.16, 1, 0, hy, hz);
+    blob("jaw", SKIN, 0.3, 0.86, 0.6, 0.9, 0, hy - 0.26, hz + 0.08);
+    blob("nose", "#a9744f", 0.075, 0.9, 1.5, 1.25, 0, hy - 0.07, hz + 0.36);
+    blob("mouth", "#8f5a48", 0.1, 1.3, 0.32, 0.5, 0, hy - 0.24, hz + 0.31);
+    blob("hair", HAIR, 0.4, 0.96, 0.98, 1.02, 0, hy + 0.13, hz - 0.07);
+    for (let i = 0; i < 26; i++) {
+      const t = i * 2.4, r = 0.3 + (i % 3) * 0.03;
+      blob("curl", HAIR, 0.1 + (i % 4) * 0.012, 1, 1, 1, Math.cos(t) * r * 0.95, hy + 0.3 + Math.sin(i * 1.7) * 0.14, hz - 0.06 + Math.sin(t) * r * 0.9);
+    }
+    parts.sort((p, q) => q.depth - p.depth);
+
+    const layer = (name, blend, parent) =>
+      el("g", Object.assign({ "data-light-layer": name, opacity: 0 }, blend ? { style: "mix-blend-mode:" + blend } : {}), parent);
+    const clipId = "stsubject-" + ++subjectSerial + "-",
+      centre = D.project([0, 4, 0.2]).sx;
+    const defs = el("defs", {}, g);
+    [["left", centre - 60], ["right", centre]].forEach(([side, x]) =>
+      el("rect", { x, y: D.project([0, 6, 0]).sy, width: 60, height: 200 }, el("clipPath", { id: clipId + side }, defs)),
     );
+    // A back light shows as a bright edge, so its layer sits behind the figure and only its outline shows.
+    const rim = layer("rim", "", g);
+    parts.filter((p) => /^(hair|curl|shoulder)/.test(p.name)).forEach((p) => draw(rim, p, LIT, { stroke: LIT, "stroke-width": 1.5 }));
+    // Each lit part is brightened straight after it is drawn, so nearer parts (hair, hands, legs) still cover it.
+    const body = el("g", {}, g);
+    const sideLit = /^(head|jaw|neck|torso|ear|shoulder|upper-arm)/, frontLit = /^(head|jaw|nose)$/;
+    parts.forEach((p) => {
+      draw(body, p, p.color);
+      const glow = p.color === SHIRT ? SHIRT_LIT : LIT;
+      if (sideLit.test(p.name))
+        for (const side of ["left", "right"]) {
+          if (/-(left|right)$/.test(p.name) && !p.name.endsWith(side)) continue;
+          draw(layer("lit-camera-" + side, "screen", body), p, glow).parentNode.setAttribute("clip-path", "url(#" + clipId + side + ")");
+        }
+      if (frontLit.test(p.name)) draw(layer("lit-front", "screen", body), p, LIT);
+    });
+    const layers = el("g", { "data-subject-light-layers": "" }, g);
+    const top = layer("lit-top", "screen", layers);
+    draw(top, blobShape(0.3, 1, 0.3, 0.9, 0, hy + 0.5, hz - 0.08), LIT);
+    draw(top, blobShape(0.06, 0.9, 1.2, 1, 0, hy - 0.05, hz + 0.4), LIT);
+    for (const s of [-1, 1]) draw(top, blobShape(0.2, 1.1, 0.3, 0.9, s * 0.66, 4.2, 0.02), LIT);
+    const eyes = layer("eye-shadow", "multiply", layers);
+    for (const s of [-1, 1]) draw(eyes, blobShape(0.11, 1.2, 0.8, 0.6, s * 0.14, hy + 0.04, hz + 0.33), DARK);
+    const under = layer("lit-under", "screen", layers);
+    draw(under, blobShape(0.22, 1, 0.45, 0.8, 0, hy - 0.4, hz + 0.16), LIT);
+    draw(under, blobShape(0.07, 1, 0.5, 1, 0, hy - 0.16, hz + 0.38), LIT);
+    const dark = layer("room-dark", "multiply", layers);
+    parts.forEach((p) => draw(dark, p, DARK));
     return g;
   }
   function create(svg) {

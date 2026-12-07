@@ -22,6 +22,7 @@ const params = new URLSearchParams(location.search);
 const embed = window.parent !== window && params.get('embed') === '1';
 if (embed) document.body.classList.add('lv-embedded');
 // A lesson can narrow the studio to the departments it teaches: ?dept=light, ?dept=camera, ?dept=sound or a list.
+// ?lesson=light-direction loads that topic's kit, starting lights and goals (shared/studio-lessons.js).
 const lesson = (window.TEXTBOOK_STUDIO_LESSONS || {})[params.get('lesson')] || null;
 window.live = LiveStudio.mount(host, { embed, lesson, dept: params.get('dept') || (lesson ? Object.keys(lesson.departments || {}).filter(k => lesson.departments[k]).join(',') : '') });
 if (embed) {

@@ -95,6 +95,7 @@
             {
               text: 'Align the recorder within one frame of the camera clap.',
               hint: 'Its source clap is at 1.20 s. Move the recorder start to about 0.80 s on A2.',
+              target: { at: 'clip:Separate recorder', say: 'Drag the recorder clip left until its clap spike lines up with the camera clap at 2 seconds.' },
               check: (api) =>
                 api
                   .clips('A2')
@@ -107,6 +108,7 @@
             {
               text: 'Keep the camera reference at its original time.',
               hint: 'The camera clip starts at 1.00 s and its clap is a second into that source.',
+              target: { at: 'clip:Camera reference', say: 'Drag the camera clip back so it starts at 1 second.' },
               check: (api) =>
                 api
                   .clips('A1')

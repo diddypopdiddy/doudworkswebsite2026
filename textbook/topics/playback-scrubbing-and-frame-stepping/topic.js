@@ -9,7 +9,8 @@
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
   const exercise = (level, media, timeline, title, brief, steps, options) => ({ type: 'editor-exercise', level, media, timeline, task: { title, brief, steps }, options });
-  const step = (text, hint, check, sticky = false) => ({ text, hint, check, sticky });
+  // more: walkthrough fields (target, say), see shared/guide.js
+  const step = (text, hint, check, sticky = false, more) => ({ text, hint, check, sticky, ...more });
 
   const id = 'p8-sync-clap', clip = T.mediaRecord(id), clap = clip.events.clap;
   const moments = card('Three frames', 'Frame A: hands apart; frame B: palms touch; frame C: hands separate again.', [['A · Before', 'Hands apart'], ['B · Contact', 'Palms touch'], ['C · After', 'Hands separate']]);
@@ -26,8 +27,10 @@
       practice('Practice: find the clap', 'Scrub to get close and use an arrow key to land on the contact frame.',
         exercise(1, [id], { video: 1, audio: 1, clips: [{ media: id, track: 'V1', linkAudio: true, duration: clip.duration }], markers: [clap] },
           'Find the sync frame', '“I need the frame when the palms meet so I can line up the sound.”', [
-            step('Park the playhead at the clap.', 'Click near the marker. Then use the arrow keys and look for the palms touching.', api => api.near(api.playhead, clap, 0.5 / api.fps)),
-            step('Mark that frame as In.', 'Press I while the editor has focus. The timecode should still show the clap.', api => Number.isFinite(api.inPoint) && api.near(api.inPoint, clap, 0.5 / api.fps))
+            step('Park the playhead at the clap.', 'Click near the marker. Then use the arrow keys and look for the palms touching.', api => api.near(api.playhead, clap, 0.5 / api.fps), false,
+              { target: [{ at: 'marker:1', say: 'Click the ruler at this marker, then tap the <b>←</b> and <b>→</b> arrow keys until the palms touch.' }, { at: '.nle-ruler', say: 'Click the ruler near the marker.' }] }),
+            step('Mark that frame as In.', 'Press I while the editor has focus. The timecode should still show the clap.', api => Number.isFinite(api.inPoint) && api.near(api.inPoint, clap, 0.5 / api.fps), false,
+              { target: { at: 'button:Mark In', say: 'Press <b>I</b>, or click <b>Mark In</b>.' } })
           ]))
     ],
     check: [

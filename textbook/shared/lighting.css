@@ -1,5 +1,4 @@
 .compare-stage,
-.light-plot-photo,
 .frame-preview {
   background: #171b1f;
   border-radius: 12px;
@@ -7,22 +6,8 @@
   min-height: 180px;
 }
 .compare-stage .still,
-.light-plot-photo .still,
 .frame-preview .still {
   height: 100%;
-}
-.light-plot-map {
-  position: relative;
-  min-height: 150px;
-  border-radius: 12px;
-  background: radial-gradient(circle at 50% 50%, #f3f1ec 0 16px, transparent 17px), #e7e3d8;
-}
-.plot-person {
-  position: absolute;
-  top: 44%;
-  left: 42%;
-  font-size: 12px;
-  font-weight: 700;
 }
 .light-controls,
 .frame-controls {

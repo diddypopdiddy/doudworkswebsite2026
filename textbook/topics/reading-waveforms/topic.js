@@ -120,12 +120,14 @@
             {
               text: 'Park on the isolated clap peak.',
               hint: 'Look near the first whole second.',
+              target: { at: '.nle-ruler', say: 'Click the ruler near <b>1 second</b>, right above the tall spike.' },
               check: (api) => api.near(api.playhead, 1, 0.1),
               sticky: true,
             },
             {
               text: 'Park inside the later quiet interval.',
               hint: 'Inspect the space after the words and before the last phrase.',
+              target: { at: '.nle-ruler', say: 'Click the ruler in the flat stretch of the waveform, around <b>5.5 seconds</b>.' },
               check: (api) => api.playhead >= 5.12 && api.playhead <= 5.88,
               sticky: true,
             },

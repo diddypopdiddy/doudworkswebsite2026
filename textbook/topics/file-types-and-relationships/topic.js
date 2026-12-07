@@ -1,16 +1,15 @@
 (function () {
   'use strict';
   const T = Textbook, D = T.draw;
-  const card = (title, alt, rows) => ({ svg: D.editCards(title, rows), alt });
   const figure = (picture, caption) => ({ type: 'figure', ...picture, caption });
   const teach = (title, intro, copy, ...blocks) => ({ title, intro, blocks: [{ type: 'text', html: copy }, ...blocks] });
   const hook = (pic, question, options, answer, reveal) => ({ ...pic, question, options, answer, reveal });
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
 
-  const icons = card('Downloads', 'Three icons: Note.mp4, Room.wav and Poster.jpg.', [
-    ['Note.mp4', 'Video'], ['Room.wav', 'Audio'], ['Poster.jpg', 'Image']
-  ]);
+  // Drawn like the practice desktop (shared/desktop.js, Textbook.draw.win11).
+  const icons = { svg: D.win11({ crop: [4, 4, 220, 116], windows: [{ x: 8, y: 8, w: 212, h: 104, title: 'Downloads', icon: 'downloads', pathIcon: 'downloads', path: ['Downloads'], view: 'icons',
+    items: [{ name: 'Note.mp4' }, { name: 'Room.wav' }, { name: 'Poster.jpg' }] }] }), alt: 'Downloads in Large icons view: Note.mp4, Room.wav and Poster.jpg.' };
   const sorter = {
     type: 'sorter', groups: ['Video', 'Audio', 'Image', 'Project'], prompt: 'Sort these files before you edit.',
     items: [
@@ -36,10 +35,15 @@
         { type: 'desktop-sim', extensions: false, open: 'Downloads', view: 'large',
           downloads: [{ name: 'Note.mp4', media: 'p8-note-wide' }, 'Room.wav', { name: 'Poster.jpg', media: 'p4-hard-edge' }, { name: 'Hall.mov', media: 'p8-note-hall' }, 'Title.png', 'Note.drp', 'Final.mp4'],
           tasks: [
-            { text: 'Two files look like they are both called Note. Turn on extensions: **View > Show > File name extensions**.', check: s => s.extensions },
-            { text: 'Switch to **Details** view, then click the **Type** column heading to sort by type.', check: s => s.did('view', 'details') && s.did('sort', 'type') },
-            { text: 'Make a folder named Audio and move Room.wav into it.', check: s => s.exists('Downloads > Audio > Room.wav') },
-            { text: 'Try renaming Poster.jpg to Poster.mp4. Read the warning, then choose **No**.', check: s => s.did('extension-warning') && s.exists('Downloads > Poster.jpg'), hint: 'Select Poster.jpg, press F2, change jpg to mp4 and press Enter.' }
+            { text: 'Two files look like they are both called Note. Turn on extensions: **View > Show > File name extensions**.', check: s => s.extensions,
+              target: [{ at: 'menu:File name extensions', say: 'Choose **File name extensions**.' }, { at: 'menu:Show', say: 'Point at **Show**.' }, { at: ".w11-cmdbar button[aria-label='View']", say: 'Click **View** in the command bar.' }] },
+            { text: 'Switch to **Details** view, then click the **Type** column heading to sort by type.', check: s => s.did('view', 'details') && s.did('sort', 'type'),
+              target: [{ at: '.w11-colbtn.c-type', when: s => s.did('view', 'details'), say: 'Click the **Type** column heading.' }, { at: 'menu:Details', say: 'Choose **Details**.' }, { at: ".w11-cmdbar button[aria-label='View']", say: 'Click **View** in the command bar.' }] },
+            { text: 'Make a folder named Audio and move Room.wav into it.', check: s => s.exists('Downloads > Audio > Room.wav'),
+              target: s => s.route('Downloads') || (s.isFolder('Downloads > Audio') ? [{ at: 'item:Room.wav', to: 'item:Audio', say: 'Drag **Room.wav** onto the Audio folder.' }]
+                : [{ at: '.w11-rename', say: 'Type **Audio** and press **Enter**.' }, { at: 'menu:Folder', say: 'Choose **Folder**.' }, { at: ".w11-cmdbar button[aria-label='New']", say: 'Click **New** in the command bar.' }]) },
+            { text: 'Try renaming Poster.jpg to Poster.mp4. Read the warning, then choose **No**.', check: s => s.did('extension-warning') && s.exists('Downloads > Poster.jpg'), hint: 'Select Poster.jpg, press F2, change jpg to mp4 and press Enter.',
+              target: [{ at: 'button:No', say: 'Read the warning, then choose **No**.' }, { at: '.w11-rename', say: 'Change **jpg** to **mp4** and press **Enter**.' }, { at: 'item:Poster.jpg', say: 'Click **Poster.jpg**, then press **F2**.' }] }
           ] })
     ],
     check: [

@@ -30,10 +30,15 @@
           ] }],
           drives: [{ name: 'USB Drive', letter: 'E', children: [] }, { name: 'School Cloud', letter: 'S', kind: 'cloud', children: [] }],
           tasks: [
-            { text: 'Copy the whole **The Note** folder to the USB Drive.', check: s => s.isFolder('USB Drive > The Note') && s.exists('USB Drive > The Note > Source > S04_master.mp4') },
-            { text: 'Copy The Note to School Cloud too. That is your off-site copy.', check: s => s.exists('S: > The Note > Project > TheNote_edit.prproj') },
-            { text: 'Check the USB copy: open READ ME first.txt and play S04_master.mp4 from the USB Drive.', check: s => s.previewed('USB Drive > The Note > READ ME first.txt') && s.previewed('USB Drive > The Note > Source > S04_master.mp4') },
-            { text: 'Right-click the USB Drive in the left pane and choose **Eject** before you unplug it.', check: s => s.did('eject') }
+            { text: 'Copy the whole **The Note** folder to the USB Drive.', check: s => s.isFolder('USB Drive > The Note') && s.exists('USB Drive > The Note > Source > S04_master.mp4'),
+              target: s => s.route('Documents') || { at: 'item:The Note', to: 'nav:USB Drive', say: 'Drag **The Note** onto **USB Drive** in the left pane. Another drive means a copy.' } },
+            { text: 'Copy The Note to School Cloud too. That is your off-site copy.', check: s => s.exists('S: > The Note > Project > TheNote_edit.prproj'),
+              target: s => s.route('Documents') || { at: 'item:The Note', to: 'nav:School Cloud', say: 'Drag **The Note** onto **School Cloud** in the left pane.' } },
+            { text: 'Check the USB copy: open READ ME first.txt and play S04_master.mp4 from the USB Drive.', check: s => s.previewed('USB Drive > The Note > READ ME first.txt') && s.previewed('USB Drive > The Note > Source > S04_master.mp4'),
+              target: s => !s.previewed('USB Drive > The Note > READ ME first.txt')
+                ? s.route('USB Drive > The Note') || { at: 'item:READ ME first.txt', say: 'Double-click **READ ME first.txt**.' }
+                : s.route('USB Drive > The Note > Source') || { at: 'item:S04_master.mp4', say: 'Double-click **S04_master.mp4**.' } },
+            { text: 'Right-click the USB Drive in the left pane and choose **Eject** before you unplug it.', check: s => s.did('eject'), target: [{ at: 'menu:Eject', say: 'Choose **Eject**.' }, { at: 'nav:USB Drive', say: 'Right-click **USB Drive** in the left pane.' }] }
           ] }),
       practice('Practice: check the backup plan', 'Sort each plan by what survives a lost device or a lost room.', { type: 'sorter', groups: ['Fits 3-2-1', 'Needs another copy or location'], items: [
         { text: 'Laptop plus copied USB drive plus separately recoverable school cloud copy.', group: 0, why: 'It has three copies, different places to store them, and one off-site.', clue: 'Count complete copies and find the off-site one.' },

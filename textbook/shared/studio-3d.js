@@ -217,5 +217,7 @@
     cross,
     unit,
     eye,
+    right,
+    up,
   };
 })();

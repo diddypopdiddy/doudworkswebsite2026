@@ -1,5 +1,19 @@
 (function () {
   const D = window.Textbook.draw;
+  // Pictures drawn like the practice desktop (shared/desktop.js, Textbook.draw.win11), on a plain background for printing.
+  const one = (title, path, items, o) => D.win11({ crop: [4, 4, 212, 104], windows: [Object.assign({ x: 8, y: 8, w: 204, h: 92, title, path, items, cmd: false }, o)] });
+  const half = (title, x, y, items, o) => Object.assign({ title, x, y, w: 148, h: 72, items, cmd: false }, o);
+  const pics = {
+    b1: one('Project', ['This PC', 'The Note', 'Project'], [{ name: 'TheNote_edit.prproj' }]),
+    b2: D.win11({ crop: [4, 4, 212, 128], windows: [{ x: 8, y: 8, w: 204, h: 92, cmd: false, title: 'Desktop', icon: 'desktop', pathIcon: 'desktop', path: ['Desktop'], items: [{ name: 'Project' }, { name: 'draft.txt', sel: true }] }],
+      menu: { x: 64, y: 58, items: [{ label: 'Open', icon: 'open', bold: true, key: 'Enter' }, { label: 'Open with', icon: 'open', sub: true }, { label: 'Copy as path', icon: 'path', key: 'Ctrl+Shift+C' }, { label: 'Properties', icon: 'props', key: 'Alt+Enter' }] } }),
+    b3: one('Source', ['This PC', 'Video', 'Shoot01', 'Source'], [{ name: 'S06_book.mp4' }]),
+    b4: one('Exports', ['This PC', 'The Note', 'Exports'], [{ name: 'TheNote_final.mp4' }]),
+    b5: D.win11({ labels: [{ x: 82, y: 13, text: 'Before' }, { x: 238, y: 13, text: 'After' }], windows: [
+      half('Desktop', 8, 19, [{ name: 'S06.mp4' }], { icon: 'desktop', pathIcon: 'desktop' }), half('Source', 8, 99, []),
+      half('Desktop', 164, 19, [], { icon: 'desktop', pathIcon: 'desktop' }), half('Source', 164, 99, [{ name: 'S06.mp4' }])] }),
+    c1: one('Desktop', ['This PC', 'Desktop'], [{ name: 'Plans' }, { name: 'note.txt', sel: true }], { icon: 'desktop', pathIcon: 'desktop' })
+  };
   window.TEXTBOOK_TEST = {
   "part": "getting-started",
   "minutes": 40,
@@ -108,7 +122,7 @@
             "Exports",
             "Project"
           ],
-          "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">This PC  ›  The Note  ›  Project</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">TheNote_edit.prproj</text></svg>",
+          "svg": pics.b1,
           "alt": "An address bar ends in Project; the edit file is listed below."
         },
         {
@@ -124,8 +138,8 @@
             "Open",
             "Paste"
           ],
-          "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">draft.txt  ·  actions</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">Open</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">Copy</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">Rename</text></svg>",
-          "alt": "Three menu options for draft.txt."
+          "svg": pics.b2,
+          "alt": "The right-click menu for the selected file draft.txt."
         },
         {
           "id": "b3",
@@ -140,7 +154,7 @@
             "Video",
             "This PC"
           ],
-          "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">This PC  ›  Video  ›  Shoot01  ›  Source</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">S06_book.mp4</text></svg>",
+          "svg": pics.b3,
           "alt": "The address shows the route to a camera clip."
         },
         {
@@ -156,7 +170,7 @@
             "Inside Exports",
             "At the drive root"
           ],
-          "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">This PC  ›  The Note  ›  Exports</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">TheNote_final.mp4</text></svg>",
+          "svg": pics.b4,
           "alt": "Exports is the current location."
         },
         {
@@ -172,7 +186,7 @@
             "Rename the clip",
             "Move"
           ],
-          "svg": D.editCards("Clip locations", [["Before", "Desktop: S06", "Source: empty"], ["After", "Desktop: empty", "Source: S06"]]),
+          "svg": pics.b5,
           "alt": "S06 changes from Desktop to Source."
         },
         {
@@ -222,7 +236,7 @@
             "Rename Desktop to Plans",
             "Open the file, then close it"
           ],
-          "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">This PC  ›  Desktop</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">note.txt</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">Plans</text></svg>",
+          "svg": pics.c1,
           "alt": "Desktop shows a note file next to Plans."
         },
         {

@@ -92,24 +92,28 @@
             {
               text: 'Set Answer 1 to a usable reference.',
               hint: 'Leave its volume around 0.85.',
+              target: T.editorGuide.volume('Answer 1', 0.85),
               check: (api) =>
                 api.clips('A1').some((c) => c.name === 'Answer 1' && c.volume >= 0.79 && c.volume <= 0.91),
             },
             {
               text: 'Match Answer 2 to the reference.',
               hint: 'Use about 0.31 on the 0–1 slider. Compare the repeated first phrase.',
+              target: T.editorGuide.volume('Answer 2', 0.31),
               check: (api) =>
                 api.clips('A1').some((c) => c.name === 'Answer 2' && Math.abs(c.volume - 0.31) <= 0.035),
             },
             {
               text: 'Match Answer 3 to the reference.',
               hint: 'Use about 0.17 on the 0–1 slider. Compare the repeated first phrase.',
+              target: T.editorGuide.volume('Answer 3', 0.17),
               check: (api) =>
                 api.clips('A1').some((c) => c.name === 'Answer 3' && Math.abs(c.volume - 0.17) <= 0.035),
             },
             {
               text: 'Match Answer 4 to the reference.',
               hint: 'Use about 0.31 on the 0–1 slider. Compare the repeated first phrase.',
+              target: T.editorGuide.volume('Answer 4', 0.31),
               check: (api) =>
                 api.clips('A1').some((c) => c.name === 'Answer 4' && Math.abs(c.volume - 0.31) <= 0.035),
             },

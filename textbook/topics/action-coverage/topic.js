@@ -47,8 +47,8 @@
           { type: 'text', html: '<p>[[Coverage]] means all the shots you film of one scene. A common set is a [[master shot]] (a [[wide shot]] of the whole action from start to finish), then a [[medium shot]] and a [[close-up]] of the same action. Each is a separate [[take]].</p><p>With coverage, the editor decides in the edit when to be wide and when to be close. Without it, they are stuck with one view.</p>' },
           { type: 'figure-row', items: [
             { media: 'still-room-wide', caption: '<strong>Master shot.</strong> The whole action.' },
-            { media: 'still-coverage-medium', caption: '<strong>Medium.</strong> The person and the book.' },
-            { media: 'still-coverage-close', caption: '<strong>Close-up.</strong> The hands and the book.' }
+            { media: 'still-medium-seated', caption: '<strong>Medium.</strong> The person and the book.' },
+            { media: 'still-book-close', caption: '<strong>Close-up.</strong> The hands and the book.' }
           ] }
         ]
       },

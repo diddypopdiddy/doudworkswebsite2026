@@ -7,7 +7,8 @@
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
   const exercise = (level, media, timeline, title, brief, steps, options) => ({ type: 'editor-exercise', level, media, timeline, task: { title, brief, steps }, options });
-  const step = (text, hint, check, sticky = false) => ({ text, hint, check, sticky });
+  // more: walkthrough fields (target, say), see shared/guide.js
+  const step = (text, hint, check, sticky = false, more) => ({ text, hint, check, sticky, ...more });
 
   const graph = { svg: D.svg('<rect width="320" height="180" fill="#f3f1ec"/><path d="M48 34v108h250" fill="none" stroke="#171b1f" stroke-width="2"/><polyline points="48,142 118,48 228,48 298,142" fill="none" stroke="#3157c8" stroke-width="4"/><circle cx="48" cy="142" r="5"/><circle cx="118" cy="48" r="5"/><circle cx="228" cy="48" r="5"/><circle cx="298" cy="142" r="5"/>' + D.txt(14, 51, '100%') + D.txt(22, 142, '0%') + D.txt(136, 166, 'Time') + D.txt(134, 38, 'Opacity')), alt: 'Opacity rises from zero to 100 percent, holds, then returns to zero. Four dots mark the changes.' };
   const id = 'p8-note-detail';
@@ -23,8 +24,10 @@
       practice('Practice: open and close from black', 'Use Dip to Color on both clip edges. In this exercise the color is black and the transitions stand in for keyframes.',
         exercise(3, [id], { video: 1, audio: 1, clips: [{ media: id, duration: 5 }] },
           'Ease the picture in and out', '“Let the viewer ease into the detail, see it clearly, then return to black.”', [
-            step('Add a dip from black at the start.', 'Open Effects and then Video Transitions. Drag Dip to Color to the beginning of the clip.', api => api.clips('V1').some(c => c.media === id && c.transitionIn === 'dip')),
-            step('Add a dip to black at the end.', 'Put the same transition on the last edge. Play the whole clip to see both fades.', api => api.clips('V1').some(c => c.media === id && c.transitionOut === 'dip'))
+            step('Add a dip from black at the start.', 'Open Effects and then Video Transitions. Drag Dip to Color to the beginning of the clip.', api => api.clips('V1').some(c => c.media === id && c.transitionIn === 'dip'), false,
+              { target: T.editorGuide.transition('in', id, 'Dip to Color', 'vtrans', 'the clip') }),
+            step('Add a dip to black at the end.', 'Put the same transition on the last edge. Play the whole clip to see both fades.', api => api.clips('V1').some(c => c.media === id && c.transitionOut === 'dip'), false,
+              { target: T.editorGuide.transition('out', id, 'Dip to Color', 'vtrans', 'the clip') })
           ], { libraryStart: 'vtrans' }))
     ],
     check: [

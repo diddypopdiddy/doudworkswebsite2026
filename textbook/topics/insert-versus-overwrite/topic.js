@@ -7,7 +7,8 @@
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
   const exercise = (level, media, timeline, title, brief, steps, options) => ({ type: 'editor-exercise', level, media, timeline, task: { title, brief, steps }, options });
-  const step = (text, hint, check, sticky = false) => ({ text, hint, check, sticky });
+  // more: walkthrough fields (target, say), see shared/guide.js
+  const step = (text, hint, check, sticky = false, more) => ({ text, hint, check, sticky, ...more });
 
   const a = 'p8-note-hall', b = 'p8-note-medium', pick = 'p8-pickup';
   const at = 2;
@@ -29,6 +30,10 @@
   const inserted = diagram('Edit A', insertEnd);
   const overwritten = diagram('Edit B', originalEnd);
   const hasPickup = api => api.clips('V1').some(c => c.media === pick && api.near(c.start, at));
+  // Walkthrough: park at the marker, choose the pickup, then press the edit button.
+  const editAt = (button, key) => api => !api.near(api.playhead, at) ? { at: 'marker:1', say: 'Click the ruler at the marker to park the playhead at ' + at + ' seconds.' }
+    : api.poolSelection !== pick ? { at: 'media:' + pick, say: 'Click <b>Note · insert</b> in the Media Pool.' }
+    : { at: 'button:' + button, say: 'Click <b>' + button.split(' ')[0] + '</b>, or press ' + key + '.' };
   T.topic({
     slug: 'insert-versus-overwrite', minutes: 12, bigIdea: "Insert pushes clips later. Overwrite replaces what's there.",
     hook: hook({ pair: [inserted, overwritten] }, 'Both added the same Note take. Which edit got longer?', ['A · ' + insertEnd + ' seconds', 'B · ' + originalEnd + ' seconds'], 0, 'Edit A pushed the whole Sit shot later. That is an [[insert edit]]. B replaced the time already there: an [[overwrite edit]].'),
@@ -42,9 +47,11 @@
         exercise(2, [a, b, pick], { video: 1, audio: 1, clips: base, markers: [at] },
           'Choose the kind of edit', '“Add the note take as extra time. Then try using it to replace the beginning of Sit.”', [
             step('Insert at the marker. Reach ' + insertEnd + ' seconds.', 'Park at 2 seconds, select Note · insert and use Insert (F9). The Sit clip should stay whole.', api =>
-              hasPickup(api) && api.near(api.duration, insertEnd) && api.clips('V1').some(c => c.media === b && api.near(c.duration, sitLength)), true),
+              hasPickup(api) && api.near(api.duration, insertEnd) && api.clips('V1').some(c => c.media === b && api.near(c.duration, sitLength)), true,
+              { target: editAt('Insert clip', 'F9') }),
             step('Undo and overwrite at the marker. Keep ' + originalEnd + ' seconds.', 'Undo, park the playhead back at 2 seconds and use Overwrite (F10). The end of Sit should stay at ' + originalEnd + ' seconds.', api =>
-              hasPickup(api) && api.near(api.duration, originalEnd) && api.clips('V1').some(c => c.media === b && api.near(c.in, sitIn + noteLength)))
+              hasPickup(api) && api.near(api.duration, originalEnd) && api.clips('V1').some(c => c.media === b && api.near(c.in, sitIn + noteLength)), false,
+              { target: api => hasPickup(api) && api.near(api.duration, insertEnd) ? { at: 'button:Undo', say: 'Click <b>Undo</b> to take the insert back out.' } : editAt('Overwrite clip', 'F10')(api) })
           ]))
     ],
     check: [

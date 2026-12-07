@@ -1,11 +1,14 @@
 (function () {
   const T = window.Textbook, D = T.draw;
+  // Pictures drawn like the practice desktop (shared/desktop.js, Textbook.draw.win11).
+  const selectedPic = D.win11({ desktop: [{ name: 'This PC', icon: 'pc' }, { name: 'Recycle Bin', icon: 'bin' }, { name: 'Project', sel: true }, { name: 'S04_master.mp4' }, { name: 'S06_book.mp4' }, { name: 'Notes.txt' }] });
+  const openedPic = D.win11({ desktop: [{ name: 'This PC', icon: 'pc' }, { name: 'Recycle Bin', icon: 'bin' }, { name: 'Project' }, { name: 'S04_master.mp4' }, { name: 'S06_book.mp4' }, { name: 'Notes.txt' }], windows: [{ x: 70, y: 14, w: 238, h: 132, title: 'Project', path: ['Desktop', 'Project'], items: [{ name: 'Shot list.txt' }, { name: 'TheNote_edit.prproj' }] }] });
   T.topic({
   "slug": "select-open-and-close",
   "minutes": 8,
   "bigIdea": "One click selects. Two clicks open.",
   "hook": {
-    "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">This PC</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#d9e4ff\" stroke=\"#3157c8\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">Project    • selected</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">S04_master.mp4</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">S06_book.mp4</text></svg>",
+    "svg": selectedPic,
     "alt": "Project is highlighted. Two clips remain visible beside it.",
     "question": "Can you see the contents of Project yet?",
     "options": [
@@ -49,14 +52,14 @@
           "items": [
             {
               "type": "figure",
-              "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">This PC</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#d9e4ff\" stroke=\"#3157c8\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">Project    • selected</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">S04_master.mp4</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">S06_book.mp4</text></svg>",
+              "svg": selectedPic,
               "alt": "Project highlighted among neighboring items.",
               "caption": "Selected. The clips are still beside Project."
             },
             {
               "type": "figure",
-              "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">This PC  ›  Project</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">TheNote_edit.prproj</text></svg>",
-              "alt": "Project contains one edit file.",
+              "svg": openedPic,
+              "alt": "The Project window is open. It holds a shot list and an edit file.",
               "caption": "Opened. The location ends in Project."
             }
           ]
@@ -96,11 +99,19 @@
             { name: "S06_book.mp4", media: "p8-note-detail" },
             { name: "Notes.txt", text: "Bring the blue notebook." }
           ],
+          guide: "guided",
           tasks: [
-            { text: "Double-click **Project** on the desktop to open it.", check: s => s.opened("Desktop > Project"), hint: "Point at the yellow Project folder and click twice quickly." },
-            { text: "Close the Project window with the **X** in its top-right corner.", check: s => s.closed("Desktop > Project") },
-            { text: "Select both MP4 files together. Click one, then hold **Ctrl** and click the other.", check: s => s.did("select-toggle") && s.selection.length === 2 && s.selection.every(x => /\.mp4$/i.test(x.name)), hint: "On a Mac, hold Command instead of Ctrl." },
-            { text: "Double-click S04_master.mp4 to play it, then close Media Player.", check: s => s.previewed("Desktop > S04_master.mp4") && s.did("close-app", e => e.app === "player") },
+            { text: "Double-click **Project** on the desktop to open it.", check: s => s.opened("Desktop > Project"), hint: "Point at the yellow Project folder and click twice quickly.", target: "desk:Project" },
+            { text: "Close the Project window with the **X** in its top-right corner.", check: s => s.closed("Desktop > Project"), target: ["close:Project", { at: "desk:Project", say: "Open Project first, then close it." }] },
+            { text: "Select both MP4 files together. Click one, then hold **Ctrl** and click the other.", check: s => s.did("select-toggle") && s.selection.length === 2 && s.selection.every(x => /\.mp4$/i.test(x.name)), hint: "On a Mac, hold Command instead of Ctrl.",
+              target: s => {
+                const one = s.selectedNames.length === 1 && /\.mp4$/i.test(s.selectedNames[0]) ? s.selectedNames[0] : null;
+                if (!one) return { at: "desk:S04_master.mp4", say: "Click S04_master.mp4 once." };
+                const other = /S04/.test(one) ? "S06_book.mp4" : "S04_master.mp4";
+                return { at: "desk:" + other, say: "Now hold **Ctrl** (**Command** on a Mac) and click " + other + "." };
+              } },
+            { text: "Double-click S04_master.mp4 to play it, then close Media Player.", check: s => s.previewed("Desktop > S04_master.mp4") && s.did("close-app", e => e.app === "player"),
+              target: [{ at: "close:Media Player", when: s => s.apps.includes("player"), say: "Close Media Player with its **X**." }, { at: "desk:S04_master.mp4", say: "Double-click S04_master.mp4." }] },
             { text: "Click an empty part of the desktop, then press **Ctrl+A** to select everything.", check: s => s.did("select-all") }
           ]
         }
@@ -119,7 +130,7 @@
       ],
       "answer": 0,
       "explain": "Only Project has the highlight.",
-      "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">This PC</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#d9e4ff\" stroke=\"#3157c8\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">Project    • selected</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">S04_master.mp4</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">S06_book.mp4</text></svg>",
+      "svg": selectedPic,
       "alt": "Only Project has the highlight."
     },
     {

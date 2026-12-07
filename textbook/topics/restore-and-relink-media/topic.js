@@ -1,16 +1,17 @@
 (function () {
   'use strict';
   const T = Textbook, D = T.draw;
-  const card = (title, alt, rows) => ({ svg: D.editCards(title, rows), alt });
   const figure = (picture, caption) => ({ type: 'figure', ...picture, caption });
   const teach = (title, intro, copy, ...blocks) => ({ title, intro, blocks: [{ type: 'text', html: copy }, ...blocks] });
   const hook = (pic, question, options, answer, reveal) => ({ ...pic, question, options, answer, reveal });
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
 
-  const offline = card('Media offline', 'An offline clip named Note.mov. The project expects it in The Note / Source; a drive now shows it in Moved clips.', [
-    ['Project expects', 'Source / Note.mov'], ['File now in', 'Moved clips', 'Note.mov']
-  ]);
+  // Drawn like the practice desktop (shared/desktop.js, Textbook.draw.win11).
+  const offline = { svg: D.win11({ labels: [{ x: 82, y: 13, text: 'Where the project looks' }, { x: 238, y: 13, text: 'Where the file is now' }], windows: [
+    { title: 'Source', x: 8, y: 19, w: 148, h: 120, cmd: false, path: ['The Note', 'Source'], items: [] },
+    { title: 'Moved clips', x: 164, y: 19, w: 148, h: 120, cmd: false, path: ['Documents', 'Moved clips'], items: [{ name: 'Note.mov', sel: true }, { name: 'Note_backup.mov' }] }] }),
+    alt: 'The project expects Note.mov in The Note, Source, which is empty. The file is now in Documents, Moved clips.' };
   const fs = {
     documents: [
       { name: 'The Note', children: [{ name: 'Source', children: [] }, { name: 'Project', children: ['TheNote_edit.prproj'] }] },
@@ -31,10 +32,13 @@
         { type: 'callout', kind: 'try', html: 'Keep the project and its sources together so a folder move is easier to fix.', link: { href: '../../topics/organize-source-project-and-export-files/index.html', label: 'Review how to organize project files' } }),
       practice('Practice: locate a missing source', 'Find and preview Note.mov. Then choose the relink steps you would take in the editor.',
         Object.assign({ type: 'desktop-sim', tasks: [
-          { text: 'Source is empty. Search Documents for Note.mov to find where it went.', check: s => s.searched(target) },
-          { text: 'Open the folder that holds it: right-click Note.mov in the results and choose **Open file location**.', check: s => s.opened('Documents > Moved clips') },
-          { text: 'Compare the two files. Turn on the **Details pane** and check each Length, then play Note.mov.', check: s => s.did('pane', e => e.detail === 'details' && e.on) && s.previewed(target) },
-          { text: 'Move Note.mov back into The Note > Source, where the project expects it.', check: s => s.movedTo('Documents > The Note > Source > Note.mov') }
+          { text: 'Source is empty. Search Documents for Note.mov to find where it went.', check: s => s.searched(target), target: s => s.route('Documents') || { at: 'search', say: 'Click the search box and type **Note.mov**.' } },
+          { text: 'Open the folder that holds it: right-click Note.mov in the results and choose **Open file location**.', check: s => s.opened('Documents > Moved clips'), target: [{ at: 'menu:Open file location', say: 'Choose **Open file location**.' }, { at: 'item:Note.mov', when: s => s.searching, say: 'Right-click **Note.mov** in the results.' },
+            s => s.route('Documents') || { at: 'search', say: 'Search Documents for **Note.mov** first.' }] },
+          { text: 'Compare the two files. Turn on the **Details pane** and check each Length, then play Note.mov.', check: s => s.did('pane', e => e.detail === 'details' && e.on) && s.previewed(target),
+            target: s => !s.did('pane', e => e.detail === 'details' && e.on) ? { at: '.w11-cright .w11-cbtn', say: 'Click **Details** at the right of the command bar.' }
+              : s.route('Documents > Moved clips') || { at: 'item:Note.mov', say: 'Click each file to compare its Length, then double-click **Note.mov**.' } },
+          { text: 'Move Note.mov back into The Note > Source, where the project expects it.', check: s => s.movedTo('Documents > The Note > Source > Note.mov'), target: T.desktopMove('Note.mov', 'Documents > Moved clips', 'Documents > The Note > Source') }
         ] }, fs),
         { type: 'quiz', items: [
           q('The project asks for Note.mov. Two files look similar. What do you check?', 'The filename, duration and first frames against the original.', [['Only the extension.', 'Both names may have the same ending.'], ['Only which one is newest.', 'A duplicate may have a newer date.']], 'Confirm that it is the source your cuts were made from.'),

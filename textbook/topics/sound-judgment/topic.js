@@ -129,6 +129,7 @@
             {
               text: 'Use the clean alternate instead of the clipped original.',
               hint: 'Mute A1. Leave the clean replacement enabled on A2.',
+              target: (api) => api.tracks().some((t) => t.name === 'A1' && !t.muted) ? { at: 'mute:A1', say: 'Click <b>M</b> on A1.' } : { at: 'mute:A2', say: 'Turn <b>M</b> off on A2.' },
               check: (api) =>
                 api.tracks().some((t) => t.name === 'A1' && t.muted) &&
                 api.tracks().some((t) => t.name === 'A2' && !t.muted) &&
@@ -137,6 +138,7 @@
             {
               text: 'Bring the quiet pickup within range of the replacement.',
               hint: 'In Inspector, set the pickup volume near 0.68.',
+              target: T.editorGuide.volume('Quiet pickup', 0.68),
               check: (api) =>
                 api
                   .clips('A2')
@@ -145,6 +147,7 @@
             {
               text: 'Leave an audible bed below the voice.',
               hint: 'Reduce the music clip to about 0.20.',
+              target: (api) => api.tracks().some((t) => t.name === 'A3' && t.muted) ? { at: 'mute:A3', say: 'Turn <b>M</b> off on A3.' } : T.editorGuide.volume('Music bed', 0.2)(api),
               check: (api) =>
                 api
                   .clips('A3')
@@ -155,6 +158,7 @@
             {
               text: 'Smooth the abrupt start of the music.',
               hint: 'Apply an Audio Transition on the left edge of Music bed.',
+              target: T.editorGuide.transition('in', 'Music bed', 'Cross Fade 0 dB', 'atrans'),
               check: (api) =>
                 api.clips().some((c) => c.name === 'Music bed' && /^afade/.test(c.transitionIn || '')),
             },

@@ -1,12 +1,14 @@
 (function () {
   const T = window.Textbook, D = T.draw;
+  // Picture drawn like the practice desktop (shared/desktop.js, Textbook.draw.win11).
+  const notePic = D.win11({ crop: [4, 4, 244, 128], windows: [{ x: 8, y: 8, w: 236, h: 116, title: 'The Note', path: ['This PC', 'Documents', 'Video', 'The Note'], items: [{ name: 'Exports', note: 'inside: TheNote_final.mp4' }, { name: 'Project', note: 'inside: TheNote_edit.prproj' }, { name: 'Source', note: 'inside: S04_master.mp4' }] }] });
   T.topic({
   "slug": "file-explorer-navigation",
   "minutes": 12,
   "bigIdea": "Every file has an address.",
   "hook": {
-    "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">This PC  ›  Documents  ›  Video  ›  The Note</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">Source    ›    S04_master.mp4</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">Project    ›    TheNote_edit.prproj</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">Exports    ›    TheNote_final.mp4</text></svg>",
-    "alt": "A common path ends at The Note. The rows show three branches.",
+    "svg": notePic,
+    "alt": "The address bar reads This PC, Documents, Video, The Note. Inside are Exports, Project and Source.",
     "question": "How many folders below This PC do you enter to reach S04_master.mp4?",
     "options": [
       "Four",
@@ -48,8 +50,8 @@
         },
         {
           "type": "figure",
-          "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">This PC  ›  Documents  ›  Video  ›  The Note</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">Source    ›    S04_master.mp4</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">Project    ›    TheNote_edit.prproj</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">Exports    ›    TheNote_final.mp4</text></svg>",
-          "alt": "Folder tree with Source, Project and Exports below The Note.",
+          "svg": notePic,
+          "alt": "File Explorer open at The Note, showing Exports, Project and Source.",
           "caption": "The three folders share a parent."
         },
         {
@@ -104,12 +106,28 @@
           ],
           drives: [{ name: "USB Drive", letter: "E", children: [{ name: "S04_master.mp4", media: "p8-note-wide" }, { name: "S05_reaction.mp4", media: "p8-note-reaction" }, { name: "S06_book.mp4", media: "p8-note-detail" }] }],
           open: "Home",
+          guide: "guided",
           tasks: [
-            { text: "In the left pane, click **Documents**. Open Video, The Note, then Source. Double-click S04_master.mp4.", check: s => s.previewed("Documents > Video > The Note > Source > S04_master.mp4") },
-            { text: "Click **The Note** in the address bar (or press Back). Open Project and double-click TheNote_edit.prproj.", check: s => s.previewed("Documents > Video > The Note > Project > TheNote_edit.prproj") && (s.did("crumb") || s.did("back")) },
-            { text: "Click an empty part of the address bar. Type `C:\\Users\\Student\\Documents\\Video\\The Note\\Exports` and press Enter. Open TheNote_final.mp4.", check: s => s.did("address") && s.previewed("Documents > Video > The Note > Exports > TheNote_final.mp4"), hint: "Each backslash \\ separates one folder from the next." },
-            { text: "Open **View** in the command bar and choose **List**. Then switch to **Large icons**.", check: s => s.did("view", "list") && s.did("view", "large") },
-            { text: "Click the USB Drive in the left pane. Click S04_master.mp4, hold **Shift** and click S06_book.mp4 to select all three clips.", check: s => s.did("select-range") && s.selection.length === 3 && s.at("USB Drive") }
+            { text: "In the left pane, click **Documents**. Open Video, The Note, then Source. Double-click S04_master.mp4.", check: s => s.previewed("Documents > Video > The Note > Source > S04_master.mp4"),
+              target: s => s.at("Documents > Video > The Note > Source") ? { at: "item:S04_master.mp4", say: "Double-click S04_master.mp4." }
+                : s.at("Documents > Video > The Note") ? { at: "item:Source", say: "Double-click **Source**." }
+                : s.at("Documents > Video") ? { at: "item:The Note", say: "Double-click **The Note**." }
+                : s.at("Documents") ? { at: "item:Video", say: "Double-click **Video**." }
+                : [{ at: "nav:Documents", say: "Click **Documents** in the left pane." }, { at: "taskbar:File Explorer", say: "Open File Explorer from the taskbar." }] },
+            { text: "Click **The Note** in the address bar (or press Back). Open Project and double-click TheNote_edit.prproj.", check: s => s.previewed("Documents > Video > The Note > Project > TheNote_edit.prproj") && (s.did("crumb") || s.did("back")),
+              target: s => s.at("Documents > Video > The Note > Project") ? { at: "item:TheNote_edit.prproj", say: "Double-click TheNote_edit.prproj." }
+                : s.at("Documents > Video > The Note") ? { at: "item:Project", say: "Double-click **Project**." }
+                : { at: "button:The Note", say: "Click **The Note** in the address bar." } },
+            { text: "Click an empty part of the address bar. Type `C:\\Users\\Student\\Documents\\Video\\The Note\\Exports` and press Enter. Open TheNote_final.mp4.", check: s => s.did("address") && s.previewed("Documents > Video > The Note > Exports > TheNote_final.mp4"), hint: "Each backslash \\ separates one folder from the next.",
+              target: s => s.at("Documents > Video > The Note > Exports") ? { at: "item:TheNote_final.mp4", say: "Double-click TheNote_final.mp4." }
+                : [{ at: ".w11-addr-in", say: "Type the path exactly, then press **Enter**." }, { at: "address", say: "Click an empty part of the address bar, to the right of the folder names." }] },
+            { text: "Open **View** in the command bar and choose **List**. Then switch to **Large icons**.", check: s => s.did("view", "list") && s.did("view", "large"),
+              target: [{ at: "menu:List", when: s => !s.did("view", "list"), say: "Choose **List**." }, { at: "menu:Large icons", when: s => s.did("view", "list"), say: "Choose **Large icons**." },
+                { at: ".w11-cmdbar button[aria-label='View']", say: "Click **View** in the command bar." }] },
+            { text: "Click the USB Drive in the left pane. Click S04_master.mp4, hold **Shift** and click S06_book.mp4 to select all three clips.", check: s => s.did("select-range") && s.selection.length === 3 && s.at("USB Drive"),
+              target: s => !s.at("USB Drive") ? { at: "nav:USB Drive", say: "Click **USB Drive** in the left pane." }
+                : s.selectedNames.length === 1 && /S04/.test(s.selectedNames[0]) ? { at: "item:S06_book.mp4", say: "Hold **Shift** and click S06_book.mp4." }
+                : { at: "item:S04_master.mp4", say: "Click S04_master.mp4 once." } }
           ]
         }
       ]
@@ -127,7 +145,7 @@
       ],
       "answer": 1,
       "explain": "The final file sits inside Exports.",
-      "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">This PC  ›  Documents  ›  Video  ›  The Note</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">Source    ›    S04_master.mp4</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">Project    ›    TheNote_edit.prproj</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">Exports    ›    TheNote_final.mp4</text></svg>",
+      "svg": notePic,
       "alt": "The final file sits inside Exports."
     },
     {

@@ -8,7 +8,8 @@
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
   const exercise = (level, media, timeline, title, brief, steps, options) => ({ type: 'editor-exercise', level, media, timeline, task: { title, brief, steps }, options });
-  const step = (text, hint, check, sticky = false) => ({ text, hint, check, sticky });
+  // more: walkthrough fields (target, say), see shared/guide.js
+  const step = (text, hint, check, sticky = false, more) => ({ text, hint, check, sticky, ...more });
 
   const media = 'p8-cough';
   const rec = T.mediaRecord(media);
@@ -29,11 +30,20 @@
         exercise(2, [media], { video: 1, audio: 1, clips: [{ media, duration: rec.duration, linkAudio: true }], markers: [a, b] },
           'Take the cough out', '“Keep both parts of the take. I don’t want the cough or a black hole between them.”', [
             step('Make two splits around the cough.', 'Use the two markers as the cut points. In the keyboard controls select the clip each time before using Split at playhead.', api =>
-              kept(api, c => api.near(c.out, a)) === 1 && kept(api, c => api.near(c.in, a) && api.near(c.out, b)) === 1 && kept(api, c => api.near(c.in, b)) === 1, true),
+              kept(api, c => api.near(c.out, a)) === 1 && kept(api, c => api.near(c.in, a) && api.near(c.out, b)) === 1 && kept(api, c => api.near(c.in, b)) === 1, true,
+              { target: api => {
+                const n = kept(api, c => api.near(c.out, a)) ? 2 : 1;
+                return api.tool === 'blade' ? { at: 'marker:' + n, say: 'Click the clip exactly under marker ' + n + '. Snapping helps.' }
+                  : [{ at: 'tool:blade', say: 'Choose the <b>Blade</b>, then click the clip under each marker. Or park on a marker and press Ctrl+B.' }];
+              } }),
             step('Keep the first and last parts only.', 'Select the short middle clip, then delete it.', api =>
-              kept(api, c => api.near(c.in, 0) && api.near(c.out, a)) === 1 && kept(api, c => api.near(c.in, b) && api.near(c.out, rec.duration)) === 1 && api.clips('V1').length === 2),
+              kept(api, c => api.near(c.in, 0) && api.near(c.out, a)) === 1 && kept(api, c => api.near(c.in, b) && api.near(c.out, rec.duration)) === 1 && api.clips('V1').length === 2, false,
+              { target: api => { const mid = api.clips('V1').find(c => api.near(c.in, a) && api.near(c.out, b)); return mid ? { at: 'clipid:' + mid.id, say: api.selected.includes(mid.id) ? 'Press <b>Delete</b>, or <b>Shift+Delete</b> to close the gap too.' : 'Click the short middle clip.' }
+                : { at: 'tool:blade', say: 'Make the two splits first.' }; } }),
             step('Close the picture and sound gaps.', 'Close the empty space on both tracks, or ripple delete the linked middle when you remove it.', api =>
-              ['V1', 'A1'].every(track => api.clips(track).length === 2 && !api.gaps(track).length))
+              ['V1', 'A1'].every(track => api.clips(track).length === 2 && !api.gaps(track).length), false,
+              { target: api => { const t = ['V1', 'A1'].find(k => api.gaps(k).length); if (t) return { at: 'lane:' + t, say: 'Click the empty space on ' + t + ', then press <b>Delete</b>.' };
+                const mid = api.clips('V1').find(c => api.near(c.in, a) && api.near(c.out, b)); return mid ? { at: 'clipid:' + mid.id, say: 'Click the middle clip and press <b>Shift+Delete</b> to remove it and close the gap.' } : { at: 'tool:blade', say: 'Make the two splits first.' }; } })
           ]))
     ],
     check: [

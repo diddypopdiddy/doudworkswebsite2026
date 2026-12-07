@@ -9,7 +9,8 @@
      drives: [{ name: 'USB Drive', letter: 'E', kind: 'usb' | 'sd' | 'network' | 'cloud', children: [...] }],
      open: 'Documents > Video',          // optional: File Explorer windows open at the start
      extensions: true,                   // show file name extensions (Windows hides them by default)
-     tasks: [{ text, check: s => ..., hint }] }
+     tasks: [{ text, check: s => ..., hint, target, say, advance }],
+     guide: 'guided' | 'tasks' | 'free', guideLock: true   // walkthrough mode, see shared/guide.js
    A file is a string ('clip.mp4') or { name, media, meta, text, size, modified }.
    A folder is { name, children: [...] }. */
 (function () {
@@ -567,9 +568,10 @@
       const reset = h('button', { type: 'button', class: 'w11-headbtn', text: 'Start over' });
       reset.onclick = () => this.restart();
       this.fullBtn = full;
+      this.makeGuide();
       this.head = h('div', { class: 'w11-head' },
         h('div', { class: 'w11-headtitle' }, h('strong', { text: this.block.title || 'Practice desktop' }), h('span', { text: 'Works like Windows 11. Files here are practice copies.' })),
-        h('div', { class: 'w11-headbtns' }, full, reset));
+        h('div', { class: 'w11-headbtns' }, this.guide && this.guide.switchEl, full, reset));
       this.tasksEl = h('div', { class: 'w11-tasks' });
       this.help = h('details', { class: 'w11-help' }, h('summary', { text: 'Mouse and keyboard help' }), h('div', { class: 'w11-helpgrid', html: [
         ['Click', 'Select one item'], ['Double-click or Enter', 'Open'], ['Ctrl + click', 'Add or remove one item from the selection'], ['Shift + click', 'Select everything between two items'],
@@ -581,6 +583,84 @@
         ['Ctrl + Esc', 'Open Start'], ['On a Mac', 'Use Command where Windows uses Ctrl']
       ].map(([a, b]) => '<kbd>' + a + '</kbd><span>' + b + '</span>').join('') }));
       this.wrap.append(this.head, h('div', { class: 'w11-stage' }, this.screen), this.tasksEl, this.help);
+    }
+    /* Walkthrough guide (shared/guide.js): Walk me through, Tasks or Explore. Lessons choose the
+       starting mode with guide: 'guided' | 'tasks' | 'free' and point at things with each task's target. */
+    makeGuide() {
+      const tasks = this.block.tasks || [];
+      if (!tasks.length || !T.guide) return;
+      this.guide = T.guide.create({
+        host: this.screen, mode: this.block.guide || 'tasks', lock: !!this.block.guideLock, format: md,
+        coverSel: '.w11-win, .w11-menu, .w11-dialog, .w11-start',
+        coveredSay: 'It is behind a window. Minimize or move the window first.',
+        dropCoveredSay: 'Where it goes is hidden behind a window. Drag a title bar so you can see both.',
+        blocker: () => this.screen.querySelector('.w11-dialog'), blockerSay: 'Read this message and answer it first.',
+        steps: () => tasks.map((t, i) => ({ text: t.text, say: t.say, target: t.target, advance: t.advance, done: !!(this.done && this.done.has(i)) })),
+        find: t => this.find(t), context: () => this.state(),
+        onMode: () => { if (this.guide) this.updateTasks(); },
+        onManual: () => this.updateTasks(),
+        nudge: on => this.tasksEl.classList.toggle('guide-nudge', on)
+      });
+    }
+    /* Shorthand targets for the guide:
+         item:Name        a file or folder icon (the front window first, then the desktop)
+         item:Name@Title  only in the window whose title starts with Title
+         ptab:Details     a tab in a Properties window;  status:Title  a window's status bar
+         desk:Name        an icon on the desktop only
+         nav:Label        a row in File Explorer's navigation pane
+         menu:Label       an item in the open right-click or command menu
+         button:Label     any button by its label or tooltip (command bar, dialogs, Back, Up)
+         close:Title, max:Title, min:Title, win:Title   window parts; Title can be the start of the title
+         tab:Title, start, search, address, taskbar:App name */
+    find(t) {
+      const i = t.indexOf(':'), kind = i > 0 ? t.slice(0, i) : t, arg = i > 0 ? t.slice(i + 1).trim() : '';
+      const scr = this.screen;
+      const nameIs = l => !!l && (same(l, arg) || same(l, baseOf(arg)) || same(baseOf(l), arg));
+      const labelOf = n => n.getAttribute('aria-label') || n.getAttribute('title') || n.textContent.trim();
+      const lead = (l, a) => { l = String(l || '').toLowerCase(); a = a.toLowerCase(); return l === a || l.startsWith(a + ' ') || l.startsWith(a + ' (') || l.startsWith(a + ' -'); };
+      const wins = this.windows.filter(w => !w.minimized).sort((a, b) => (+b.el.style.zIndex) - (+a.el.style.zIndex));
+      const explorerFor = title => wins.find(w => w.app === 'explorer' && (!title || lead(w.title, title)));
+      const winFor = title => title ? wins.find(w => lead(w.title, title)) || wins.find(w => String(w.title).toLowerCase().includes(title.toLowerCase())) : wins[0];
+      const inside = (root, sel, test) => root ? [...root.querySelectorAll(sel)].find(test) || null : null;
+      // An icon by its exact name first (with or without the extension), then by the start of its name ("USB Drive" finds "USB Drive (E:)").
+      const findIcon = (roots, name) => {
+        const is = l => !!l && (same(l, name) || same(l, baseOf(name)) || same(baseOf(l), name));
+        for (const r of roots) { const hit = inside(r, '[data-key]', n => is(n.getAttribute('aria-label'))); if (hit) return hit; }
+        for (const r of roots) { const hit = inside(r, '[data-key]', n => lead(n.getAttribute('aria-label'), name)); if (hit) return hit; }
+        return null;
+      };
+      switch (kind) {
+        case 'item': {
+          // item:Name@Window looks only in the window whose title starts with Window.
+          const at = arg.lastIndexOf('@'), name = at > 0 ? arg.slice(0, at).trim() : arg, scope = at > 0 ? arg.slice(at + 1).trim() : null;
+          const roots = scope ? wins.filter(w => lead(w.title, scope)).map(w => w.el) : wins.map(w => w.el).concat(this.deskEl);
+          return findIcon(roots, name);
+        }
+        case 'desk': return findIcon([this.deskEl], arg);
+        case 'ptab': { const w = wins.find(x => x.el.querySelector('.w11-ptab')); return w && inside(w.el, '.w11-ptab', n => same(n.textContent.trim(), arg)); }
+        case 'status': { const w = winFor(arg); return w && w.el.querySelector('.w11-status'); }
+        case 'nav': {
+          const w = wins.find(x => x.app === 'explorer'), txt = n => (n.querySelector('.w11-navlabel') || n).textContent.trim();
+          return w && (inside(w.el, '.w11-navrow', n => same(txt(n), arg)) || inside(w.el, '.w11-navrow', n => lead(txt(n), arg)));
+        }
+        case 'menu': {
+          const txt = n => (n.querySelector('.w11-mi-label') || {}).textContent || n.getAttribute('aria-label') || n.getAttribute('title') || '';
+          return inside(scr, '.w11-menu button', n => same(txt(n).trim(), arg)) || inside(scr, '.w11-menu button', n => lead(txt(n).trim(), arg));
+        }
+        case 'button': {
+          const roots = [...scr.querySelectorAll('.w11-dialog, .w11-menu, .w11-start')].concat(wins.map(w => w.el), [this.taskbar, scr]);
+          for (const r of roots) { const hit = inside(r, 'button', n => same(labelOf(n), arg)) || inside(r, 'button', n => lead(labelOf(n), arg)); if (hit) return hit; }
+          return null;
+        }
+        case 'close': case 'max': case 'min': { const w = winFor(arg); return w && w.el.querySelector('.w11-wbtn.' + kind); }
+        case 'win': { const w = winFor(arg); return w && w.el; }
+        case 'tab': { const w = explorerFor(''); return w && inside(w.el, '.w11-tab', n => lead(n.getAttribute('title'), arg)); }
+        case 'start': return this.tbStart;
+        case 'search': { const w = explorerFor(arg); return w && w.el.querySelector('.w11-search-in'); }
+        case 'address': { const w = explorerFor(arg); return w && w.el.querySelector('.w11-addr'); }
+        case 'taskbar': return inside(this.taskbar, 'button', n => lead(labelOf(n), arg));
+        default: return null;
+      }
     }
     toggleFull() {
       const doc = document;
@@ -611,6 +691,7 @@
       this.renderDesktop();
       this.renderTaskbar();
       [].concat(this.block.open || []).forEach(p => { const loc = this.parseLoc(p); if (loc) this.openExplorer(loc); });
+      if (this.guide) this.guide.manual.clear();
       this.updateTasks();
     }
     bind() {
@@ -668,7 +749,19 @@
         location, at: p => eq(location, p), view: w ? w.view() : null, count: w ? w.surface.entries().length : this.deskEntries().length,
         inBin: name => sim.recycle.some(r => same(r.node.name, name)), bin: sim.recycle.map(r => r.node.name),
         windows: sim.windows.filter(x => x.app === 'explorer').length, apps: sim.windows.map(x => x.app),
-        extensions: sim.showExt, clipboard: sim.clipboard && sim.clipboard.mode, pathOf: n => sim.pathOf(n)
+        extensions: sim.showExt, clipboard: sim.clipboard && sim.clipboard.mode, pathOf: n => sim.pathOf(n),
+        searching: !!(w && w.tab.loc.t === 'search'),
+        /* For the walkthrough guide: the next click on the way to a folder, or null when the front
+           File Explorer window is already there. route('Documents > The Note > Source') */
+        route: path => {
+          const parts = String(path).split(/\s*>\s*/), here = w && w.tab.loc.t !== 'search' ? sim.canon(location) : null;
+          if (here) for (let i = parts.length; i >= 1; i--) {
+            const c = sim.canon(parts.slice(0, i).join(' > '));
+            if (here === c) return i === parts.length ? null : { at: 'item:' + parts[i], say: 'Double-click **' + parts[i] + '**.' };
+            if (here.startsWith(c + '/')) return { at: 'button:' + parts[i - 1], say: 'Click **' + parts[i - 1] + '** in the address bar to go back up.' };
+          }
+          return [{ at: 'nav:' + parts[0], say: 'Click **' + parts[0] + '** in the left pane.' }, { at: 'taskbar:File Explorer', say: 'Open File Explorer from the taskbar.' }];
+        }
       };
     }
     updateTasks() {
@@ -677,28 +770,38 @@
       if (!tasks.length) return;
       const s = this.state();
       const fresh = [];
+      const g = this.guide, mode = g ? g.mode : 'tasks';
       tasks.forEach((task, i) => {
         let ok = false;
-        try { ok = !!task.check(s); } catch (err) { ok = false; }
+        try { ok = (g && g.manual.has(i)) || (task.check ? !!task.check(s) : false); } catch (err) { ok = false; }
         if (ok && !this.done.has(i)) { this.done.add(i); fresh.push(i); }
         if (!ok && task.sticky === false) this.done.delete(i);
       });
       const n = this.done.size;
+      const all = n === tasks.length;
+      this.wrap.classList.toggle('all-done', all);
+      this.tasksEl.dataset.mode = mode;
+      if (mode === 'free') {
+        fill(this.tasksEl, h('p', { class: 'guide-freenote', text: all ? 'Exploring freely. You have also finished every task.' : 'Exploring freely. Choose Tasks or Walk me through above whenever you want the checklist back.' }));
+        if (g) g.update();
+        return;
+      }
+      const current = mode === 'guided' ? tasks.findIndex((_, i) => !this.done.has(i)) : -1;
       const list = h('ol', { class: 'w11-tasklist' }, tasks.map((task, i) => {
         const done = this.done.has(i);
-        const hintBtn = task.hint && !done ? h('button', { type: 'button', class: 'w11-hintbtn', text: this.hints.has(i) ? 'Hide hint' : 'Hint' }) : null;
+        const hintBtn = mode === 'tasks' && task.hint && !done ? h('button', { type: 'button', class: 'w11-hintbtn', text: this.hints.has(i) ? 'Hide hint' : 'Hint' }) : null;
         if (hintBtn) hintBtn.onclick = () => { if (this.hints.has(i)) this.hints.delete(i); else this.hints.add(i); this.updateTasks(); };
-        return h('li', { class: (done ? 'done' : '') + (fresh.includes(i) ? ' fresh' : '') },
+        const showBtn = g && mode === 'tasks' && task.target && !done ? T.guide.showMeButton(g, i) : null;
+        return h('li', { class: (done ? 'done' : '') + (fresh.includes(i) ? ' fresh' : '') + (i === current ? ' current' : '') },
           h('span', { class: 'w11-taskmark', html: done ? GL.check : '', 'aria-hidden': 'true' }),
           h('span', { class: 'w11-tasktext' }, h('span', { html: md(task.text) }), done ? h('span', { class: 'sr-only', text: ' (done)' }) : null,
-            hintBtn, this.hints.has(i) && !done ? h('span', { class: 'w11-hint', html: md(task.hint) }) : null));
+            showBtn, hintBtn, this.hints.has(i) && !done && mode === 'tasks' ? h('span', { class: 'w11-hint', html: md(task.hint) }) : null));
       }));
-      const all = n === tasks.length;
       fill(this.tasksEl, 
         h('div', { class: 'w11-taskhead' }, h('strong', { text: 'Tasks' }), h('span', { class: 'w11-taskcount', role: 'status', text: all ? 'All ' + n + ' done. Nice work.' : n + ' of ' + tasks.length + ' done' }),
           h('span', { class: 'w11-taskbar-prog' }, h('span', { style: 'width:' + (n / tasks.length * 100) + '%' }))),
         list);
-      this.wrap.classList.toggle('all-done', all);
+      if (g) g.update();
     }
 
     /* ---------- names and paths */
@@ -2861,6 +2964,239 @@
     el: T.desktopSim(b), wide: true, interactive: true,
     printNote: 'Practice desktop. Open this topic on a computer to try the file tasks.'
   });
+
+  /* Walkthrough targets for copying or moving files with Copy/Cut and Paste: go to the files,
+     select them, copy or cut, go to the destination and paste. names is one file name or a list. */
+  const transfer = mode => (names, from, dest) => s => {
+    const list = [].concat(names), left = list.filter(n => !s.exists(dest + ' > ' + n) && s.exists(from + ' > ' + n));
+    if (!left.length) return null;
+    const verb = mode === 'cut' ? 'Cut' : 'Copy', keys = mode === 'cut' ? 'Ctrl+X' : 'Ctrl+C';
+    if (s.clipboard === mode) return s.route(dest) || [{ at: 'menu:Paste', say: 'Choose **Paste**.' }, { at: null, say: 'Right-click an empty spot in this folder and choose **Paste**, or press **Ctrl+V**.' }];
+    const r = s.route(from);
+    if (r) return r;
+    if (list.length > 1) {
+      const unsel = left.filter(n => !s.selectedNames.some(x => same(x, n)));
+      if (unsel.length) return { at: 'item:' + unsel[0], say: unsel.length < left.length ? 'Hold **Ctrl** (**Command** on a Mac) and click **' + unsel[0] + '**.' : 'Click **' + unsel[0] + '**.' };
+    }
+    return [{ at: 'menu:' + verb, say: 'Choose **' + verb + '**.' },
+      { at: 'item:' + left[0], say: (list.length > 1 ? 'Right-click one of the selected files' : 'Right-click **' + left[0] + '**') + ' and choose **' + verb + '**, or press **' + keys + '**.' }];
+  };
+  T.desktopMove = transfer('cut');
+  T.desktopCopy = transfer('copy');
+
+  /* ------------------------------------------------------------------ still pictures for lesson figures
+     Textbook.draw.win11(scene) draws a still Windows 11 scene with the practice desktop's own icons,
+     colours and window layout, so a lesson picture looks like the simulator the student uses.
+     Returns an SVG string (viewBox 320 x 180, like the other lesson drawings).
+     scene: {
+       desktop: true | [{ name, sel }],     wallpaper, taskbar and desktop icons (column by column)
+       windows: [{ x, y, w, h, title, path: ['This PC', 'Documents'], view: 'details' | 'icons',
+                   items: [{ name, folder, sel, type, size, note }], status, empty, label, cols: ['type'] }],
+       props: [{ x, y, w, h, title, label, tab, rows: [['Frame width', '1920'] or ['Video'] for a heading] }],
+       menu: { x, y, hover: 'rename', tip: 'Rename (F2)', items: [{ label, icon, key, bold, sub }] },
+       labels: [{ x, y, text, anchor }],
+       crop: [x, y, w, h] }                 show only that part of the 320 x 180 scene, larger
+     An item's note is a teaching label drawn as an orange tag at the end of its row. */
+  (function () {
+    const D = T.draw || (T.draw = {});
+    const FONT = "'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,Inter,sans-serif";
+    const X = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const n1 = v => +(+v).toFixed(1);
+    const place = (markup, x, y, w, h, style) => markup.replace('<svg ', '<svg x="' + n1(x) + '" y="' + n1(y) + '" width="' + n1(w) + '" height="' + n1(h == null ? w : h) + '"' + (style ? ' style="' + style + '"' : '') + ' ');
+    const gl = (name, x, y, s, color) => place(GL[name], x, y, s, s, 'color:' + (color || '#3b3b3b'));
+    const rect = (x, y, w, h, fill, o = {}) => '<rect x="' + n1(x) + '" y="' + n1(y) + '" width="' + n1(w) + '" height="' + n1(h) + '"' + (o.rx ? ' rx="' + o.rx + '"' : '') + ' fill="' + fill + '"' + (o.stroke ? ' stroke="' + o.stroke + '" stroke-width="' + (o.sw || 0.6) + '"' : '') + (o.op != null ? ' opacity="' + o.op + '"' : '') + '/>';
+    // Bands with only the top or bottom corners rounded, so nothing pokes past a window's corners.
+    // (No clip paths or gradients: the same picture can appear several times on one page, and SVG ids would clash.)
+    const topBand = (x, y, w, h, r, fill) => '<path d="M' + n1(x) + ' ' + n1(y + h) + 'V' + n1(y + r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + (-r) + 'H' + n1(x + w - r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r + 'V' + n1(y + h) + 'z" fill="' + fill + '"/>';
+    const bottomBand = (x, y, w, h, r, fill) => '<path d="M' + n1(x) + ' ' + n1(y) + 'H' + n1(x + w) + 'V' + n1(y + h - r) + 'a' + r + ' ' + r + ' 0 0 1 ' + (-r) + ' ' + r + 'H' + n1(x + r) + 'a' + r + ' ' + r + ' 0 0 1 ' + (-r) + ' ' + (-r) + 'z" fill="' + fill + '"/>';
+    const tx = (x, y, s, o = {}) => '<text x="' + n1(x) + '" y="' + n1(y) + '" font-size="' + (o.size || 8) + '" font-weight="' + (o.weight || 400) + '" fill="' + (o.fill || '#1a1a1a') + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + (o.extra || '') + '>' + X(s) + '</text>';
+    const widthOf = (s, size) => String(s).length * size * 0.54;
+    const fit = (s, px, size) => { s = String(s); if (widthOf(s, size) <= px) return s; let n = Math.max(1, Math.floor(px / (size * 0.54)) - 1); return s.slice(0, n) + '…'; };
+    const isFolder = it => it.folder != null ? it.folder : !it.drive && !extOf(it.name);
+    const iconOf = it => it.drive ? ICON[it.drive] : isFolder(it) ? ICON.folder(!!it.full) : ICON.file(kindOf({ name: it.name }));
+    const typeOf = it => it.type || (it.drive ? 'Removable Disk' : isFolder(it) ? 'File folder' : typeName({ name: it.name }));
+    // A steady, believable size for a file when the scene gives none (videos are large, text is tiny).
+    const sizeOf = it => { const k = kindOf({ name: it.name }), base = { video: 9e6, audio: 2e6, image: 4e5, project: 3e5, text: 600 }[k] || 2e4; return fmtKB(base * (1 + hash(it.name) % 900 / 100)); };
+    const tag = (xRight, yMid, text) => {
+      const w = widthOf(text, 6.6) + 9;
+      return rect(xRight - w, yMid - 5.5, w, 11, '#a3562a', { rx: 5.5 }) + tx(xRight - w / 2, yMid + 2.3, text, { size: 6.6, weight: 700, fill: '#fff', anchor: 'middle' });
+    };
+
+    /* Wallpaper, desktop icons (filled down each column, like Windows) and the taskbar. */
+    function desktop(list, W, H) {
+      // The Windows 11 bloom: a deep blue field brightening toward a glow right of centre.
+      let o = rect(0, 0, W, H, '#0e3590');
+      // Many faint layers instead of a gradient, so there are no bands to see.
+      for (let i = 0; i < 64; i++) {
+        const k = i / 63, r = 230 * (1 - k) + 4, c = k < 0.55 ? '#3f86f0' : k < 0.85 ? '#8fc0ff' : '#e6f2ff';
+        o += '<circle cx="' + n1(W * 0.62) + '" cy="' + n1(H * 0.56) + '" r="' + n1(r) + '" fill="' + c + '" opacity="' + (k < 0.55 ? 0.04 : k < 0.85 ? 0.045 : 0.06) + '"/>';
+      }
+      for (let i = 0; i < 10; i++) o += rect(0, H * (0.62 + i * 0.038), W, H, '#06184a', { op: 0.025 });
+      const TB = 16, tileW = 50, tileH = 40, rows = Math.max(1, Math.floor((H - TB - 4) / tileH));
+      (list || []).forEach((it, i) => {
+        const cx = 4 + Math.floor(i / rows) * tileW, cy = 4 + (i % rows) * tileH;
+        if (it.sel) o += rect(cx, cy, tileW - 2, tileH - 2, 'rgba(255,255,255,.27)', { rx: 2, stroke: 'rgba(255,255,255,.55)', sw: 0.7 });
+        const ic = it.icon ? ICON[it.icon] : iconOf(it);
+        o += place(typeof ic === 'function' ? ic(false) : ic, cx + (tileW - 2) / 2 - 10, cy + 3, 20);
+        const label = it.name, size = 6.6, max = tileW - 4, per = Math.floor(max / (size * 0.54));
+        // Wrap the way Windows does: after a dot, underscore or space when one is close to the edge.
+        let cut = per;
+        if (label.length > per) { const k = Math.max(label.lastIndexOf('.', per - 1), label.lastIndexOf('_', per - 1), label.lastIndexOf(' ', per - 1)); if (k >= per - 5) cut = k + 1; }
+        const lines = label.length <= per ? [label] : [label.slice(0, cut), label.slice(cut)];
+        lines.slice(0, 2).forEach((ln, k) => { o += tx(cx + (tileW - 2) / 2, cy + 29.5 + k * 7.4, fit(ln, max, size), { size, fill: '#fff', anchor: 'middle', extra: ' stroke="rgba(0,0,0,.45)" stroke-width="1.6" paint-order="stroke"' }); });
+      });
+      o += rect(0, H - TB, W, TB, '#eef2f9', { op: 0.92 });
+      const mid = W / 2;
+      o += place(GL.start, mid - 46, H - TB + 3, 10) + rect(mid - 32, H - TB + 3.5, 46, 9, '#fff', { rx: 4.5, stroke: '#d0d5dd', sw: 0.5 }) + gl('search', mid - 29, H - TB + 5.2, 5.6, '#555') + tx(mid - 21.5, H - TB + 10, 'Search', { size: 5.6, fill: '#666' });
+      o += place(ICON.folder(false), mid + 19, H - TB + 2.5, 11) + rect(mid + 22, H - 2, 5, 1.2, '#7b8494', { rx: 0.6 });
+      return o;
+    }
+
+    /* A File Explorer window. */
+    function win(w) {
+      const { x, y } = w, W = w.w, H = w.h;
+      let o = rect(x + 0.8, y + 2, W, H, '#000', { rx: 6, op: 0.16 }) + rect(x, y, W, H, '#f9f9f9', { rx: 6 });
+      // Title bar with one tab and the window buttons.
+      const TBh = 17, tabW = Math.min(104, W * 0.5);
+      o += topBand(x, y, W, TBh, 6, '#e9e9e9');
+      o += '<path d="M' + n1(x + 5) + ' ' + n1(y + TBh) + 'v-10.5a3 3 0 0 1 3-3h' + n1(tabW - 6) + 'a3 3 0 0 1 3 3v10.5z" fill="#f9f9f9"/>';
+      o += place(w.icon ? ICON[w.icon] : ICON.folder(false), x + 10, y + 6.6, 8.5) + tx(x + 21, y + 13.3, fit(w.title, tabW - 22, 7), { size: 7 });
+      if (W > 120) { o += gl('min', x + W - 37, y + 5.5, 7, '#333') + gl('max', x + W - 25, y + 5.5, 7, '#333') + gl('close', x + W - 13, y + 5.5, 7, '#333'); }
+      else o += gl('close', x + W - 12, y + 5.5, 7, '#333');
+      let cy = y + TBh;
+      // Command bar (full-size windows only).
+      if (w.cmd !== false && H >= 110 && W >= 200) {
+        o += rect(x, cy, W, 15, '#f9f9f9') + rect(x, cy + 15, W, 0.5, '#e5e5e5');
+        o += gl('plus', x + 7, cy + 4, 7, '#005fb8') + tx(x + 16, cy + 10.3, 'New', { size: 6.6 });
+        ['cut', 'copy', 'paste', 'rename', 'share', 'del'].forEach((g, i) => { o += gl(g, x + 42 + i * 12, cy + 4, 7, '#8a8a8a'); });
+        o += gl('sort', x + 120, cy + 4, 7) + tx(x + 129, cy + 10.3, 'Sort', { size: 6.6 }) + gl('view', x + 150, cy + 4, 7) + tx(x + 159, cy + 10.3, 'View', { size: 6.6 });
+        cy += 15.5;
+      }
+      // Address row: back, forward, up, the path and the search box.
+      o += rect(x, cy, W, 15, '#f9f9f9') + rect(x, cy + 15, W, 0.5, '#ececec');
+      const small = W < 170;
+      if (!small) o += gl('back', x + 5, cy + 4, 7, '#555') + gl('fwd', x + 16, cy + 4, 7, '#b0b0b0') + gl('up', x + 27, cy + 4, 7, '#555');
+      const crumbs = (w.path || [w.title]).join('  ›  ');
+      // The path matters more than the search box: shrink or drop the search box so the whole path shows.
+      const ax = x + (small ? 4 : 38), room = W - (ax - x) - (small ? 4 : 8), need = widthOf(crumbs, 6.3) + 18;
+      let searchW = small ? 0 : Math.min(64, W * 0.24);
+      if (room - searchW < need) searchW = room - need >= 34 ? room - need : 0;
+      const aw = room - searchW;
+      o += rect(ax, cy + 2.5, aw, 10, '#fff', { rx: 2.5, stroke: '#e0e0e0', sw: 0.5 });
+      o += place(w.pathIcon ? ICON[w.pathIcon] : ICON.folder(false), ax + 3, cy + 4.3, 6.5) + tx(ax + 12, cy + 9.9, fit(crumbs, aw - 15, 6.3), { size: 6.3, fill: '#333' });
+      if (searchW) { o += rect(x + W - searchW - 4, cy + 2.5, searchW, 10, '#fff', { rx: 2.5, stroke: '#e0e0e0', sw: 0.5 }) + gl('search', x + W - 12, cy + 4.3, 6, '#777') + tx(x + W - searchW, cy + 9.9, fit('Search ' + (w.path ? w.path[w.path.length - 1] : w.title), searchW - 14, 5.8), { size: 5.8, fill: '#8a8a8a' }); }
+      cy += 15.5;
+      // Content.
+      const statusH = w.status === false ? 0 : 11, bodyH = y + H - statusH - cy;
+      o += rect(x, cy, W, statusH ? bodyH : bodyH - 6, '#fff');
+      const items = w.items || [];
+      if (!items.length) o += tx(x + W / 2, cy + Math.min(22, bodyH / 2 + 3), w.empty || 'This folder is empty.', { size: 6.8, fill: '#777', anchor: 'middle' });
+      else if (w.view === 'icons') {
+        const tw = 50, th = 46, perRow = Math.max(1, Math.floor((W - 8) / tw));
+        items.forEach((it, i) => {
+          const ix = x + 6 + (i % perRow) * tw, iy = cy + 4 + Math.floor(i / perRow) * th;
+          if (it.sel) o += rect(ix, iy, tw - 3, th - 3, '#cce8ff', { rx: 2 });
+          o += place(iconOf(it), ix + (tw - 3) / 2 - 13, iy + 3, 26) + tx(ix + (tw - 3) / 2, iy + 38, fit(it.name, tw - 4, 7), { size: 7, anchor: 'middle' });
+          if (it.note) o += tag(ix + tw - 3, iy + 4, it.note);
+        });
+      } else {
+        const hasNote = items.some(it => it.note), rowH = 13.5, colW = { date: 62, type: 52, size: 34 };
+        const noteW = hasNote ? Math.min(118, Math.max(...items.map(it => it.note ? widthOf(it.note, 6.6) + 14 : 0))) : 0;
+        const longest = Math.max(...items.map(it => widthOf(it.name, 7.2))) + 22;
+        // Columns that fit beside the longest name, dropping the date first, then the size.
+        let cols = w.cols || ['date', 'type', 'size'];
+        if (!w.cols) for (const drop of ['date', 'size', 'type']) { if (W - 12 - noteW - cols.reduce((a, c) => a + colW[c], 0) >= longest) break; cols = cols.filter(c => c !== drop); }
+        const used = cols.reduce((a, c) => a + colW[c], 0);
+        const nameW = Math.max(60, W - 12 - used - noteW);
+        let hx = x + 6 + nameW;
+        o += tx(x + 22, cy + 9, 'Name', { size: 6.3, fill: '#555' });
+        const colX = {};
+        cols.forEach(c => { colX[c] = hx; o += rect(hx - 3, cy + 3, 0.5, 8, '#e5e5e5') + tx(hx, cy + 9, { date: 'Date modified', type: 'Type', size: 'Size' }[c], { size: 6.3, fill: '#555' }); hx += colW[c]; });
+        o += rect(x, cy + 12.5, W, 0.5, '#eeeeee');
+        items.forEach((it, i) => {
+          const ry = cy + 14 + i * rowH;
+          if (ry + rowH > y + H - statusH + 1) return;
+          if (it.sel) o += rect(x + 3, ry, W - 6, rowH - 1, '#cce8ff', { rx: 2 });
+          o += place(iconOf(it), x + 8, ry + 2.2, 9.5) + tx(x + 22, ry + 9, fit(it.name, nameW - 18, 7.2), { size: 7.2 });
+          if (colX.date) o += tx(colX.date, ry + 9, it.date || '11/21/2026 3:15 PM', { size: 6.2, fill: '#666' });
+          if (colX.type) o += tx(colX.type, ry + 9, fit(typeOf(it), colW.type - 4, 6.2), { size: 6.2, fill: '#666' });
+          if (colX.size) o += tx(colX.size + colW.size - 6, ry + 9, isFolder(it) ? '' : (it.size || sizeOf(it)), { size: 6.2, fill: '#666', anchor: 'end' });
+          if (it.note) o += tag(x + W - 6, ry + 6.2, it.note);
+        });
+      }
+      if (statusH) {
+        o += bottomBand(x, y + H - statusH, W, statusH, 6, '#f9f9f9');
+        const sel = items.filter(it => it.sel).length;
+        const st = w.status || (items.length + (items.length === 1 ? ' item' : ' items') + (sel ? '    ' + sel + (sel === 1 ? ' item' : ' items') + ' selected' : ''));
+        o += tx(x + 7, y + H - 3.4, st, { size: 6, fill: w.statusStrong ? '#1a1a1a' : '#444', weight: w.statusStrong ? 700 : 400 });
+      } else o += bottomBand(x, y + H - 6, W, 6, 6, '#fff');
+      return o + rect(x, y, W, H, 'none', { rx: 6, stroke: '#a9a9a9', sw: 0.5 });
+    }
+
+    /* A Properties dialog open on one tab. */
+    function props(p) {
+      const { x, y } = p, W = p.w, H = p.h;
+      let o = rect(x + 0.8, y + 2, W, H, '#000', { rx: 6, op: 0.16 }) + rect(x, y, W, H, '#f3f3f3', { rx: 6, stroke: '#a9a9a9', sw: 0.5 });
+      o += tx(x + 7, y + 11, fit(p.title, W - 26, 6.8), { size: 6.8 }) + gl('close', x + W - 12, y + 4.5, 7, '#333');
+      const tabs = p.tabs || ['General', 'Details', 'Security'];
+      let tx0 = x + 6;
+      tabs.forEach(tb => { const tw = widthOf(tb, 6.2) + 8; const on = tb === (p.tab || 'Details'); if (on) o += rect(tx0, y + 16, tw, 10, '#fff', { stroke: '#d0d0d0', sw: 0.5 }); o += tx(tx0 + 4, y + 23.5, tb, { size: 6.2, weight: on ? 700 : 400, fill: on ? '#1a1a1a' : '#555' }); tx0 += tw + 1; });
+      const bx = x + 6, by = y + 26, bw = W - 12, bh = H - 32;
+      o += rect(bx, by, bw, bh, '#fff', { stroke: '#d0d0d0', sw: 0.5 });
+      o += tx(bx + 4, by + 8, 'Property', { size: 6, fill: '#666' }) + tx(bx + bw * 0.5, by + 8, 'Value', { size: 6, fill: '#666' }) + rect(bx, by + 10.5, bw, 0.5, '#e5e5e5');
+      (p.rows || []).forEach((r, i) => {
+        const ry = by + 18.5 + i * 9.6;
+        if (r.length === 1) o += tx(bx + 4, ry, r[0], { size: 6.4, weight: 700, fill: '#333' });
+        else {
+          if (r[2]) o += rect(bx + 2, ry - 7, bw - 4, 9.4, '#cce8ff', { rx: 1.5 });
+          o += tx(bx + 8, ry, fit(r[0], bw * 0.5 - 9, 5.9), { size: 5.9, fill: '#333' }) + tx(bx + bw * 0.5, ry, fit(r[1], bw * 0.5 - 3, 5.9), { size: 5.9, weight: 600 });
+        }
+      });
+      return o;
+    }
+
+    /* The Windows 11 right-click menu: icon row on top, commands below. */
+    function menu(m) {
+      const items = m.items || [], W = m.w || 128, rowH = 12, H = 24 + items.length * rowH + 4;
+      let o = rect(m.x + 0.8, m.y + 2, W, H, '#000', { rx: 6, op: 0.18 }) + rect(m.x, m.y, W, H, '#f9f9f9', { rx: 6, stroke: '#c4c4c4', sw: 0.5 });
+      const top = m.top || ['cut', 'copy', 'rename', 'share', 'del'];
+      top.forEach((g, i) => {
+        const bx = m.x + 6 + i * 16;
+        if (g === m.hover) o += rect(bx - 2, m.y + 4, 15, 14, '#e6e6e6', { rx: 3 });
+        o += gl(g, bx + 1.5, m.y + 7.5, 8, '#333');
+      });
+      o += rect(m.x + 4, m.y + 21, W - 8, 0.5, '#e0e0e0');
+      items.forEach((it, i) => {
+        const ry = m.y + 24 + i * rowH;
+        if (it.sep) { o += rect(m.x + 4, ry + 5.5, W - 8, 0.5, '#e0e0e0'); return; }
+        if (it.icon) o += gl(it.icon, m.x + 8, ry + 2.3, 7.5, '#444');
+        o += tx(m.x + 22, ry + 8.4, it.label, { size: 6.8, weight: it.bold ? 700 : 400 });
+        if (it.key) o += tx(m.x + W - 7, ry + 8.4, it.key, { size: 5.8, fill: '#777', anchor: 'end' });
+        if (it.sub) o += gl('chevR', m.x + W - 13, ry + 2.5, 7, '#666');
+      });
+      if (m.hover && m.tip) {
+        const i = top.indexOf(m.hover), bx = m.x + 6 + i * 16 + 5.5, tw = widthOf(m.tip, 6.4) + 10;
+        o += rect(bx - tw / 2 + 0.6, m.y - 15 + 1.2, tw, 12, '#000', { rx: 3, op: 0.15 }) + rect(bx - tw / 2, m.y - 15, tw, 12, '#fff', { rx: 3, stroke: '#bdbdbd', sw: 0.5 }) + tx(bx, m.y - 6.6, m.tip, { size: 6.4, anchor: 'middle' });
+      }
+      return o;
+    }
+
+    D.win11 = scene => {
+      const W = 320, H = 180;
+      // crop: [x, y, w, h] shows only that part, larger. Use it when the picture will be small (tests, side-by-side figures).
+      const vb = scene.crop || [0, 0, W, H];
+      let o = '';
+      if (scene.desktop) o += desktop(scene.desktop === true ? [] : scene.desktop, W, H);
+      else o += rect(vb[0], vb[1], vb[2], vb[3], '#f3f1ec', { rx: 8 * vb[2] / W });
+      (scene.windows || []).forEach(w => { o += win(w); });
+      (scene.props || []).forEach(p => { o += props(p); });
+      if (scene.menu) o += menu(scene.menu);
+      (scene.labels || []).forEach(l => {
+        o += tx(l.x, l.y, l.text, { size: l.size || 8.5, weight: 700, fill: scene.desktop ? '#fff' : '#171b1f', anchor: l.anchor || 'middle', extra: scene.desktop ? ' stroke="rgba(0,0,0,.45)" stroke-width="2" paint-order="stroke"' : '' });
+      });
+      return '<svg viewBox="' + vb.join(' ') + '" xmlns="http://www.w3.org/2000/svg" font-family="' + FONT + '">' + o + '</svg>';
+    };
+  })();
 
   /* Ordered sorter used by Part 1 lessons (kept from the earlier desktop file). */
   const groupedSorter = T.blocks.sorter;

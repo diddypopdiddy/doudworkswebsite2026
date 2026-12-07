@@ -7,7 +7,8 @@
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
   const exercise = (level, media, timeline, title, brief, steps, options) => ({ type: 'editor-exercise', level, media, timeline, task: { title, brief, steps }, options });
-  const step = (text, hint, check, sticky = false) => ({ text, hint, check, sticky });
+  // more: walkthrough fields (target, say), see shared/guide.js
+  const step = (text, hint, check, sticky = false, more) => ({ text, hint, check, sticky, ...more });
 
   const id = 'p8-sync-clap', rec = T.mediaRecord(id);
   const shifted = { svg: D.editTimeline({ title: 'Picture and sound drift apart', length: rec.duration, lanes: [
@@ -27,15 +28,23 @@
       practice('Practice: break and restore sync', 'Unlink the two clips and move only the audio. Watch and listen around the clap. Then put them back together.',
         exercise(2, [id], { video: 1, audio: 1, clips: [{ media: id, duration: rec.duration, linkAudio: true }], markers: [rec.events.clap] },
           'Line up the clap', '“The sound needs to land when the hands touch. Show me what happens when it’s late, then fix it.”', [
-            step('Unlink the video and audio.', 'Right-click the clip and choose Unlink Audio/Video. The keyboard panel has an Unlink selected button.', api => tracks(api).every(c => c && !c.linked), true),
+            step('Unlink the video and audio.', 'Right-click the clip and choose Unlink Audio/Video. The keyboard panel has an Unlink selected button.', api => tracks(api).every(c => c && !c.linked), true,
+              { target: [{ at: 'menu:Unlink', say: 'Choose <b>Unlink Audio/Video</b>.' }, { at: 'clip:' + id + '@V1', say: 'Right-click the clip.' }] }),
             step('Make the clap late by moving only A1 half a second.', 'Move Audio on A1 to 0.5 seconds. Leave the V1 clip at zero and play it.', api => {
               const [v, a] = tracks(api);
               return v && a && api.near(v.start, 0) && api.near(a.start, 0.5);
-            }, true),
+            }, true, { target: { at: 'clip:' + id + '@A1', say: 'Drag only the audio on A1 right to 0.5 seconds.' } }),
             step('Return A1 to zero and link both parts again.', 'Move A1 back to the start. Select V1 and A1 together and choose Link Selected Clips.', api => {
               const [v, a] = tracks(api);
               return v && a && v.linked && a.linked && api.near(v.start - v.in, a.start - a.in);
-            })
+            }, false, { target: api => {
+              const [v, a] = tracks(api);
+              if (v && a && !api.near(v.start - v.in, a.start - a.in)) return { at: 'clip:' + id + '@A1', say: 'Drag the audio on A1 back to the start.' };
+              const both = v && a && api.selected.includes(v.id) && api.selected.includes(a.id);
+              return both ? [{ at: 'menu:Link', say: 'Choose <b>Link Selected Clips</b>.' }, { at: 'clip:' + id + '@A1', say: 'Right-click one of the selected clips.' }]
+                : v && api.selected.includes(v.id) ? { at: 'clip:' + id + '@A1', say: 'Hold <b>Shift</b> and click the audio on A1 too.' }
+                : { at: 'clip:' + id + '@V1', say: 'Click the picture on V1.' };
+            } })
           ]))
     ],
     check: [

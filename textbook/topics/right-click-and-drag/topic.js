@@ -1,12 +1,14 @@
 (function () {
   const T = window.Textbook, D = T.draw;
+  // Picture drawn like the practice desktop (shared/desktop.js, Textbook.draw.win11).
+  const menuPic = D.win11({ desktop: [{ name: 'Project' }, { name: 'Poster.jpg' }, { name: 'draft.txt', sel: true }], menu: { x: 52, y: 62, hover: 'rename', tip: 'Rename (F2)', items: [{ label: 'Open', icon: 'open', bold: true, key: 'Enter' }, { label: 'Open with', icon: 'open', sub: true }, { label: 'Compress to ZIP file', icon: 'zip' }, { label: 'Copy as path', icon: 'path', key: 'Ctrl+Shift+C' }, { label: 'Properties', icon: 'props', key: 'Alt+Enter' }] } });
   T.topic({
   "slug": "right-click-and-drag",
   "minutes": 8,
   "bigIdea": "Right-click shows choices. Drag moves things.",
   "hook": {
-    "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">draft.txt  ·  actions</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">Open</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">Copy</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#d9e4ff\" stroke=\"#3157c8\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">Rename</text></svg>",
-    "alt": "Menu beside draft.txt lists Open, Copy and Rename.",
+    "svg": menuPic,
+    "alt": "The right-click menu for draft.txt. The pointer rests on the Rename button.",
     "question": "Which command changes the label on draft.txt?",
     "options": [
       "Rename",
@@ -45,8 +47,8 @@
         },
         {
           "type": "figure",
-          "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">draft.txt  ·  actions</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">Open</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">Copy</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#d9e4ff\" stroke=\"#3157c8\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">Rename</text></svg>",
-          "alt": "The Rename command in the menu for draft.txt.",
+          "svg": menuPic,
+          "alt": "The Rename button in the right-click menu for draft.txt.",
           "caption": "The menu belongs to draft.txt."
         }
       ]
@@ -81,11 +83,22 @@
             { name: "Project", children: ["TheNote_edit.prproj"] },
             { name: "Poster.jpg", media: "p4-hard-edge" }
           ],
+          guide: "guided",
           tasks: [
-            { text: "Right-click draft.txt and choose **Rename** (the pencil icon). Name it plan.txt.", check: s => s.exists("Desktop > plan.txt") && s.did("context-menu"), hint: "On a trackpad, click with two fingers. Type plan and press Enter; the .txt stays." },
-            { text: "Drag plan.txt onto the Project folder and let go. Open Project and double-click plan.txt.", check: s => s.previewed("Desktop > Project > plan.txt") },
-            { text: "In Project, right-click plan.txt and choose **Cut**. Right-click an empty spot on the desktop and choose **Paste**.", check: s => s.movedTo("Desktop > plan.txt") && s.did("paste") },
-            { text: "Hold the **right** mouse button, drag Poster.jpg onto Project, let go and choose **Copy here**.", check: s => s.did("right-drag") && s.copiedTo("Desktop > Project > Poster.jpg"), hint: "A menu appears when you let go of the right button." }
+            { text: "Right-click draft.txt and choose **Rename** (the pencil icon). Name it plan.txt.", check: s => s.exists("Desktop > plan.txt") && s.did("context-menu"), hint: "On a trackpad, click with two fingers. Type plan and press Enter; the .txt stays.",
+              target: [{ at: ".w11-rename", say: "Type **plan** and press **Enter**. The .txt stays." }, { at: "menu:Rename", say: "Choose **Rename**." }, { at: "desk:draft.txt", say: "Right-click draft.txt. On a trackpad, click with two fingers." }] },
+            { text: "Drag plan.txt onto the Project folder and let go. Open Project and double-click plan.txt.", check: s => s.previewed("Desktop > Project > plan.txt"),
+              target: [{ at: "item:plan.txt", when: s => s.exists("Desktop > Project > plan.txt"), say: "Double-click plan.txt." },
+                { at: "desk:Project", when: s => s.exists("Desktop > Project > plan.txt"), say: "Double-click Project to open it." },
+                { at: "desk:plan.txt", to: "desk:Project", say: "Drag plan.txt onto the Project folder and let go." }] },
+            { text: "In Project, right-click plan.txt and choose **Cut**. Right-click an empty spot on the desktop and choose **Paste**.", check: s => s.movedTo("Desktop > plan.txt") && s.did("paste"),
+              target: [{ at: "menu:Paste", when: s => s.clipboard === "cut", say: "Choose **Paste**." },
+                { at: null, when: s => s.clipboard === "cut", say: "Right-click an empty spot on the blue desktop." },
+                { at: "menu:Cut", say: "Choose **Cut** (the scissors)." },
+                { at: "item:plan.txt", when: s => s.exists("Desktop > Project > plan.txt"), say: "Right-click plan.txt in the Project window." },
+                { at: "desk:Project", say: "Open Project first." }] },
+            { text: "Hold the **right** mouse button, drag Poster.jpg onto Project, let go and choose **Copy here**.", check: s => s.did("right-drag") && s.copiedTo("Desktop > Project > Poster.jpg"), hint: "A menu appears when you let go of the right button.",
+              target: [{ at: "menu:Copy here", say: "Choose **Copy here**." }, { at: "desk:Poster.jpg", to: "desk:Project", say: "Hold the right button on Poster.jpg, drag it onto Project and let go." }] }
           ]
         }
       ]
@@ -97,13 +110,13 @@
       "options": [
         {
           "text": "The name of its parent folder",
-          "clue": "Read the menu heading."
+          "clue": "The menu opened on the highlighted file."
         },
         "The name of draft.txt"
       ],
       "answer": 1,
       "explain": "The menu belongs to draft.txt.",
-      "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" rx=\"8\" fill=\"#f3f1ec\"/><rect x=\"12\" y=\"14\" width=\"296\" height=\"32\" rx=\"5\" fill=\"#263a65\"/><text x=\"22\" y=\"35\" font-size=\"12\" font-weight=\"700\" fill=\"white\">draft.txt  ·  actions</text><rect x=\"20\" y=\"57\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 63h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"74\" font-size=\"12\" fill=\"#171b1f\">Open</text><rect x=\"20\" y=\"86\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#fff\" stroke=\"#dbd8d1\"/><path d=\"M29 92h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"103\" font-size=\"12\" fill=\"#171b1f\">Copy</text><rect x=\"20\" y=\"115\" width=\"278\" height=\"25\" rx=\"3\" fill=\"#d9e4ff\" stroke=\"#3157c8\"/><path d=\"M29 121h8l3 3h8v10H29z\" fill=\"#b86533\"/><text x=\"58\" y=\"132\" font-size=\"12\" fill=\"#171b1f\">Rename</text></svg>",
+      "svg": menuPic,
       "alt": "The menu belongs to draft.txt."
     },
     {

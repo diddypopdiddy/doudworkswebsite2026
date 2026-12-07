@@ -1,13 +1,17 @@
 (function () {
   'use strict';
   const T = Textbook, D = T.draw;
-  const card = (title, alt, rows) => ({ svg: D.editCards(title, rows), alt });
   const teach = (title, intro, copy, ...blocks) => ({ title, intro, blocks: [{ type: 'text', html: copy }, ...blocks] });
   const hook = (pic, question, options, answer, reveal) => ({ ...pic, question, options, answer, reveal });
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
 
-  const bird = card('Ingest check', 'Camera card shows 18 clips. The copy in Source shows 17 clips.', [['Memory card', '18 clips'], ['Source folder', '17 clips']]);
+  // Drawn like the practice desktop (shared/desktop.js, Textbook.draw.win11).
+  const clipList = nums => nums.map(n => ({ name: 'C00' + String(n).padStart(2, '0') + '.MP4' }));
+  const bird = { svg: D.win11({ labels: [{ x: 82, y: 13, text: 'Camera card' }, { x: 238, y: 13, text: 'Copy in Source' }], windows: [
+    { title: 'Clips', x: 8, y: 19, w: 148, h: 152, cmd: false, icon: 'sd', pathIcon: 'sd', path: ['Camera Card (F:)', 'Clips'], items: clipList([1, 2, 3, 4, 5, 6, 7, 8]), status: '18 items', statusStrong: true },
+    { title: 'Source', x: 164, y: 19, w: 148, h: 152, cmd: false, path: ['The Note', 'Source'], items: clipList([1, 2, 3, 4, 6, 7, 8, 9]), status: '17 items', statusStrong: true }] }),
+    alt: 'Camera card shows 18 clips. The copy in Source shows 17 clips.' };
   const names = ['01_Hall.mp4', '02_Table.mp4', '03_Note.mp4'];
   const source = 'Documents > The Note > Source';
   const cardPath = 'Camera Card > Clips';
@@ -31,10 +35,19 @@
         { type: 'callout', kind: 'mistake', html: 'Formatting clears the card. Ask the teacher before formatting a shared card.' }),
       practice('Practice: ingest The Note', 'Use the Camera Card and This PC drives. Copy the Clips folder, open it in Source, then preview each copy.',
         Object.assign({ type: 'desktop-sim', tasks: [
-          { text: 'Open Clips on the Camera Card. The status bar at the bottom of the window should say 3 items.', check: s => s.at(cardPath) && s.count === 3 },
-          { text: 'Select all three clips (Ctrl+A) and copy them into The Note > Source. Drag them, or use Ctrl+C and Ctrl+V.', check: allCopied, hint: 'Dragging from the camera card to the computer copies, because they are different drives.' },
-          { text: 'Open Source and play each copy to check it.', check: s => names.every(name => s.previewed(source + ' > Clips > ' + name) || s.previewed(source + ' > ' + name)) },
-          { text: 'Compare the counts: Source should also show 3 items.', check: s => (s.at(source) && s.count === 3) || (s.at(source + ' > Clips') && s.count === 3) }
+          { text: 'Open Clips on the Camera Card. The status bar at the bottom of the window should say 3 items.', check: s => s.at(cardPath) && s.count === 3,
+            target: [{ at: 'item:Clips@Camera Card', say: 'Double-click **Clips** on the Camera Card.' }, { at: 'status:Clips', say: 'Read the count in the status bar.' }] },
+          { text: 'Select all three clips (Ctrl+A) and copy them into The Note > Source. Drag them, or use Ctrl+C and Ctrl+V.', check: allCopied, hint: 'Dragging from the camera card to the computer copies, because they are different drives.',
+            target: [{ at: 'item:' + names[0] + '@Clips', to: ['item:Source@The Note', 'win:Source'], when: s => s.selection.length === 3 && s.at(cardPath), say: 'Drag the selected clips onto **Source** and let go.' },
+              T.desktopCopy(names, cardPath, source)] },
+          { text: 'Open Source and play each copy to check it.', check: s => names.every(name => s.previewed(source + ' > Clips > ' + name) || s.previewed(source + ' > ' + name)),
+            target: s => {
+              const n = names.find(x => !(s.previewed(source + ' > Clips > ' + x) || s.previewed(source + ' > ' + x)));
+              return [{ at: 'item:' + n + '@Clips', when: s => s.at(source + ' > Clips') }, { at: 'item:' + n + '@Source', say: 'Double-click **' + n + '**.' },
+                { at: 'item:Clips@Source', say: 'Open **Clips** inside Source.' }, { at: 'item:Source@The Note', say: 'Double-click **Source**.' }];
+            } },
+          { text: 'Compare the counts: Source should also show 3 items.', check: s => (s.at(source) && s.count === 3) || (s.at(source + ' > Clips') && s.count === 3),
+            target: [{ at: 'status:Clips', when: s => s.at(source + ' > Clips'), say: 'Read the count here. It should match the card.' }, { at: 'status:Source', say: 'Read the count in the status bar.' }, { at: 'item:Source@The Note', say: 'Open **Source**.' }] }
         ] }, fs))
     ],
     check: [

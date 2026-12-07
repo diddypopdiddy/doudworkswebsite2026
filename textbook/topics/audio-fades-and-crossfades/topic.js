@@ -80,12 +80,14 @@
             {
               text: 'Fade in the first bed.',
               hint: 'Drag an Audio Transition from the Effects Library to its left edge.',
+              target: T.editorGuide.transition('in', 'Opening bed', 'Cross Fade 0 dB', 'atrans'),
               check: (api) =>
                 api.clips().some((c) => c.name === 'Opening bed' && /^afade/.test(c.transitionIn || '')),
             },
             {
               text: 'Crossfade the overlapping beds.',
               hint: 'Fade the first bed out and the second in at the overlap.',
+              target: (api) => api.clips().some((c) => c.name === 'Opening bed' && /^afade/.test(c.transitionOut || '')) ? T.editorGuide.transition('in', 'Closing bed', 'Cross Fade 0 dB', 'atrans') : T.editorGuide.transition('out', 'Opening bed', 'Cross Fade 0 dB', 'atrans'),
               check: (api) =>
                 api.clips().some((c) => c.name === 'Opening bed' && /^afade/.test(c.transitionOut || '')) &&
                 api.clips().some((c) => c.name === 'Closing bed' && /^afade/.test(c.transitionIn || '')),
@@ -93,6 +95,7 @@
             {
               text: 'Fade out the closing bed.',
               hint: 'Place an Audio Transition at its right edge.',
+              target: T.editorGuide.transition('out', 'Closing bed', 'Cross Fade 0 dB', 'atrans'),
               check: (api) =>
                 api.clips().some((c) => c.name === 'Closing bed' && /^afade/.test(c.transitionOut || '')),
             },
