@@ -2,17 +2,21 @@
 RT.createUI = function (map, cats, noteKinds, mobile) {
   const U = RT.U, esc = U.escapeHtml;
   const $ = (id) => document.getElementById(id);
+  const icon = RT.icon;
+  const topic = { prompting: 'MessageSquareText', privacy: 'LockKeyhole', verification: 'SearchCheck', ethics: 'Scale',
+    history: 'History', 'how-ai-works': 'Settings2', myth: 'Lightbulb', 'around-you': 'MapPin' };
   const catById = Object.fromEntries(cats.map((c) => [c.id, c]));
 
   // ---------- permit tracker ----------
   function buildPermit(goal) {
     $('creditRows').innerHTML = cats.map((c) => `
       <li data-cat="${c.id}" style="--c:${c.color}">
-        <span class="ic" aria-hidden="true">${c.icon}</span>
+        <span class="ic" aria-hidden="true">${icon(topic[c.id])}</span>
         <span class="lbl">${esc(c.label)}</span>
         <span class="boxes">${Array.from({ length: goal }, () => '<i class="box"></i>').join('')}</span>
       </li>`).join('');
-    $('goalText').textContent = 'Goal: ' + goal * cats.length + ' game credits + 6 practice hours';
+    $('goalText').textContent = goal * cats.length + ' game credits · 6 practice hours';
+    document.querySelectorAll('.help-goal').forEach(el => el.textContent = goal + ' credits in each category (' + goal * cats.length + ' total)');
   }
   function setPermit(credits, goal, pop) {
     for (const c of cats) {
@@ -29,14 +33,14 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
       li.setAttribute('aria-label', c.label + ': ' + Math.min(credits[c.id], goal) + ' of ' + goal + ' credits');
     }
   }
-  const setName = (n) => { $('permitName').textContent = n || 'Student Driver'; };
-  const setNotes = (n) => { $('notesCount').textContent = '📒 ' + n + (n === 1 ? ' note' : ' notes'); };
-  const setScore = (s) => { $('safeScore').textContent = '🛡️ ' + Math.round(s); };
-  const setHours = (h, goal) => { $('hoursCount').textContent = '⏱ ' + Math.min(h, goal) + '/' + goal + ' hrs'; };
+  const setName = (n) => { $('permitName').textContent = n || 'Driver'; $('permitName').title = n || 'Student Driver'; };
+  const setNotes = (n) => { $('notesCount').textContent = n + (n === 1 ? ' note' : ' notes'); };
+  const setScore = (s) => { $('safeScore').textContent = Math.round(s); };
+  const setHours = (h, goal) => { $('hoursCount').textContent = Math.min(h, goal) + '/' + goal + ' hrs'; };
   let lastBadge = '';
-  const setCreditsBadge = (t, total) => { const v = t + '/' + total; if (v !== lastBadge) { $('creditBadge').textContent = v; lastBadge = v; } };
+  const setCreditsBadge = (t, total) => { const v = t + '/' + total; if (v !== lastBadge) { $('creditBadge').textContent = v; $('mobileCredits').textContent = v + ' game credits'; lastBadge = v; } };
   function confetti() {
-    if (mobile) return;
+    if (mobile || $('app').classList.contains('reduce-motion')) return;
     const box = $('confetti');
     const colors = ['#ffc233', '#2f6fa3', '#1fae64', '#d7263d', '#6b4e9a', '#31c3c3'];
     for (let k = 0; k < 90; k++) {
@@ -58,7 +62,8 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
     const v = Math.round(mph);
     if (v !== lastSpeed) { $('speedNum').textContent = v; lastSpeed = v; }
     if (limit !== lastLimit) { $('limitNum').textContent = limit; lastLimit = limit; }
-    $('gear').textContent = reversing ? 'R' : 'D';
+    const gear = reversing ? 'R' : 'D';
+    if ($('gear').textContent !== gear) $('gear').textContent = gear;
     $('dash').classList.toggle('over', over);
   }
   function setBlinker(dir, on) {
@@ -73,6 +78,9 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
     objKey = k;
     $('objective').innerHTML = html;
     $('objective').classList.toggle('gold', !!gold);
+    // Announce changes of direction without reading a new distance every frame.
+    const direction = $('objective').querySelector('.txt')?.textContent || '';
+    if ($('routeCue').textContent !== direction) $('routeCue').textContent = direction;
   }
 
   // ---------- "stop ahead" alert ----------
@@ -82,10 +90,12 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
     if (k === alertKey) return;
     alertKey = k;
     const el = $('alert');
-    if (!kind) { el.className = ''; return; }
+    const cue = kind ? text.replace(/ · [0-9]+ m$/, '') : '';
+    if ($('stopCue').textContent !== cue) $('stopCue').textContent = cue;
+    if (!kind) { el.className = ''; el.replaceChildren(); return; }
     const icon = kind === 'stop' ? '<i class="oct">STOP</i>' : kind === 'red' ? '<i class="lamp red"></i>' : kind === 'yellow' ? '<i class="lamp yellow"></i>' : '<i class="lamp green"></i>';
     el.className = 'show ' + kind;
-    el.innerHTML = icon + '<span>' + text + '</span>';
+    el.innerHTML = icon + '<span>' + esc(text) + '</span>';
   }
 
   // ---------- instructor ----------
@@ -115,6 +125,7 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
   }
   function toast(text, color, bad) {
     const t = document.createElement('div');
+    if (!mobile) while ($('toasts').childElementCount >= 2) $('toasts').firstElementChild.remove();
     t.className = 'toast' + (bad ? ' bad' : '');
     if (color) t.style.setProperty('--c', color);
     t.textContent = text;
@@ -129,9 +140,29 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
     setTimeout(() => t.remove(), 3200);
   }
 
+  function resetMessages() {
+    clearTimeout(sayTimer);
+    sayUntil = sayPriority = 0;
+    $('instructor').className = '';
+    $('instructorText').textContent = '';
+    $('toasts').replaceChildren();
+    toastQueue.length = 0;
+    setAlert(null);
+    setObjective('', false);
+  }
+
   // ---------- cards ----------
   const ICONS = {
-    // a live signal: CSS lights it red while a question is open and green once it is answered
+    patrol: `<svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48">
+      <path stroke="#ff7080" stroke-width="2.6" stroke-linecap="round" d="M6 9l5 3m2-10 3 5"/>
+      <path stroke="#79cdff" stroke-width="2.6" stroke-linecap="round" d="M42 9l-5 3M35 2l-3 5"/>
+      <rect x="14" y="10" width="20" height="7" rx="2" fill="white"/>
+      <path fill="#ea2446" d="M15 11h8v5h-8z"/><path fill="#1389ea" d="M25 11h8v5h-8z"/>
+      <path fill="white" d="M8 26l4-9q1-2 4-2h16q3 0 4 2l4 9 4 4v12q0 2-2 2h-4q-2 0-2-2v-2H12v2q0 2-2 2H6q-2 0-2-2V30z"/>
+      <path fill="#173659" d="M12 26l4-8h16l4 8zM16 32h16l-2 5H18z"/>
+      <g fill="#ffbd30" stroke="#bb6800"><circle cx="10.5" cy="33" r="3"/><circle cx="37.5" cy="33" r="3"/></g>
+    </svg>`,
+    // The road light stays red until the driver closes the question and traffic clears.
     light: '<div class="signal" aria-hidden="true"><i></i><i></i><i></i></div>',
     stop: '<svg viewBox="0 0 40 40" width="40" height="40"><polygon points="13,2 27,2 38,13 38,27 27,38 13,38 2,27 2,13" fill="#fff"/><polygon points="14,4.5 26,4.5 35.5,14 35.5,26 26,35.5 14,35.5 4.5,26 4.5,14" fill="#c8102e"/><text x="20" y="24" font-size="10" font-weight="900" text-anchor="middle" fill="#fff" font-family="Arial">STOP</text></svg>',
     look: '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="13" cy="24" r="8" fill="#fff"/><circle cx="27" cy="24" r="8" fill="#fff"/><rect x="13" y="14" width="14" height="9" fill="#fff"/><circle cx="13" cy="24" r="4" fill="#31777A"/><circle cx="27" cy="24" r="4" fill="#31777A"/></svg>'
@@ -139,49 +170,76 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
   let cardKeyHandler = null;
   let cardOpenedAt = 0;
   function openCard(html, color, light) {
+    stopSpeaking();
     const card = $('card');
     card.className = 'card';
     card.style.setProperty('--c', color);
     card.style.setProperty('--cl', light || '#f5f7fb');
     card.innerHTML = html;
     $('cardLayer').hidden = false;
+    $('hud').inert = true;
     cardOpenedAt = performance.now();
     card.scrollTop = 0;
   }
-  function closeCard() { $('cardLayer').hidden = true; cardKeyHandler = null; stopSpeaking(); }
+  function closeCard() {
+    $('cardLayer').hidden = true;
+    $('hud').inert = false;
+    cardKeyHandler = null;
+    stopSpeaking();
+    $('scene').focus({ preventScroll: true });
+  }
   // A card can appear under a thumb that was about to press the road. Ignore that first stray tap.
   if (mobile) $('cardLayer').addEventListener('click', (e) => {
     if (e.isTrusted && performance.now() - cardOpenedAt < 450) { e.stopPropagation(); e.preventDefault(); }
   }, true);
 
-  // ---------- read aloud (built-in browser voices, works offline on most devices) ----------
-  const canSpeak = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
-  function stopSpeaking() { if (canSpeak) window.speechSynthesis.cancel(); }
-  function addReadAloud(getText) {
-    if (!canSpeak) return;
+  // ---------- on-demand narration ----------
+  const reader = RT.createReader();
+  const stopSpeaking = reader.stop;
+  function addReadAloud(getLines) {
     const chips = document.querySelector('#card .chips');
     const b = document.createElement('button');
-    b.className = 'read-btn'; b.type = 'button'; b.textContent = '🔊 Read aloud';
-    b.setAttribute('aria-label', 'Read this card aloud');
-    b.onclick = () => {
-      if (window.speechSynthesis.speaking) { stopSpeaking(); b.textContent = '🔊 Read aloud'; return; }
-      const u = new SpeechSynthesisUtterance(getText());
-      u.rate = 0.95; u.lang = 'en-US';
-      u.onend = u.onerror = () => { b.textContent = '🔊 Read aloud'; };
-      b.textContent = '⏹ Stop';
-      window.speechSynthesis.speak(u);
+    b.className = 'read-btn'; b.type = 'button';
+    const state = (playing) => {
+      b.setAttribute('aria-label', playing ? 'Stop reading' : 'Read this card aloud');
+      b.setAttribute('aria-pressed', String(playing));
+      b.innerHTML = icon(playing ? 'Square' : 'Volume2') + '<span>' + (playing ? 'Stop' : 'Read aloud') + '</span>';
     };
+    state(false);
+    b.onclick = () => reader.playing ? reader.stop() : reader.read(getLines(), state);
     chips.prepend(b);
   }
-  // chips are plain labels, or { html } for a ready-made chip
-  function band(icon, kicker, title, chips) {
+  function band(icon, kicker, title, chips = []) {
     return `<div class="card-band"><div class="trigger">${ICONS[icon]}</div>
       <div class="band-text"><div class="kicker">${esc(kicker)}</div><h2 id="cardTitle">${esc(title)}</h2></div>
-      <div class="chips">${chips.map((c) => (c && c.html) || `<span class="chip">${esc(c)}</span>`).join('')}</div></div>`;
+      <div class="chips">${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div></div>`;
+  }
+
+  function showTrafficStop({ pulledOver, cost, onClose }) {
+    const { title, lead, detail } = RT.narration.trafficStop(pulledOver);
+    const header = band(pulledOver ? 'patrol' : 'light', '', title);
+    const html = header + `
+      <div class="card-body traffic-stop">
+        <p>${esc(lead)}</p>
+        <p>${esc(detail)}</p>
+        <div class="card-foot">
+          ${cost ? `<span class="return-hint">−${cost} driving ${cost === 1 ? 'point' : 'points'}</span>` : ''}
+          <button class="btn primary" id="cardContinue">${pulledOver ? 'Back to the start' : 'Got it'}</button>
+        </div>
+      </div>`;
+    openCard(html, pulledOver ? '#183b68' : '#a51e33');
+    $('card').classList.add('traffic-card');
+    addReadAloud(() => RT.narration.violation(pulledOver));
+    const cont = $('cardContinue');
+    cont.onclick = () => { closeCard(); onClose(); };
+    cont.focus({ preventScroll: true });
+    cardKeyHandler = (e) => {
+      if (['Enter','NumpadEnter','Space'].includes(e.code)) { e.preventDefault(); cont.click(); }
+    };
   }
 
   // The thing a question is about (a prompt, a record, a post, a photo). "A • B • C" content becomes a short list.
-  const EX_ICON = { prompt: '💬', record: '📋', headline: '📰', photo: '🖼️' };
+  const EX_ICON = { prompt: 'MessageSquareText', record: 'FileText', headline: 'Newspaper', photo: 'Image' };
   function exhibitHtml(ex) {
     if (!ex) return '';
     const kind = EX_ICON[ex.kind] ? ex.kind : 'record';
@@ -191,25 +249,21 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
       ? `<ul class="ex-items">${parts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`
       : `<div class="ex-content">${esc(ex.content)}</div>`;
     const typed = kind === 'prompt' && parts.length === 1 && /prompt/i.test(label) ? ' typed' : '';
-    return `<div class="exhibit ${kind}${typed}"><div class="ex-label"><span aria-hidden="true">${EX_ICON[kind]}</span>${esc(label)}</div>${content}</div>`;
+    return `<div class="exhibit ${kind}${typed}"><div class="ex-label"><span aria-hidden="true">${icon(EX_ICON[kind])}</span>${esc(label)}</div>${content}</div>`;
   }
 
   /**
-   * opts: { q, order (array of original option indexes), credited, have, goal, chipCredit, secondLook,
-   *         onAnswer(correct) -> { title, stamp }, onClose() }
+   * opts: { q, order (array of original option indexes), credited, secondLook,
+   *         onAnswer(correct) -> { title }, onClose() }
    */
   function showQuestion(opts) {
     const { q } = opts;
     const cat = catById[q.category];
-    const have = opts.have || 0, goal = opts.goal || 3;
-    const stake = opts.credited
-      ? { html: `<span class="chip stake" role="img" aria-label="Playing for credit ${have + 1} of ${goal}">Credit<span class="pips" aria-hidden="true">${Array.from({ length: goal }, (_, i) => `<i class="${i < have ? 'on' : i === have ? 'at' : ''}"></i>`).join('')}</span></span>` }
-      : (opts.chipCredit || 'Practice');
-    const heading = mobile ? band('light', 'Red light', 'AI question', []) : band('light', 'Red light · AI question', cat.icon + ' ' + cat.label, [q.type, stake]);
+    const heading = band('light', 'Red light · AI question', cat.label);
     const html = heading + `
       <div class="card-body question-body">
         <div class="question-context">
-        ${opts.secondLook ? '<div class="second-look">🔁 Second look: you missed this one earlier</div>' : ''}
+        ${opts.secondLook ? '<div class="second-look">Second look · Try this decision again</div>' : ''}
         ${exhibitHtml(q.exhibit)}
         <p class="question">${esc(q.question)}</p>
         </div>
@@ -217,16 +271,16 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
         <div class="opts" role="group" aria-label="Answer choices">
           ${opts.order.map((oi, k) => `<button class="opt" style="--i:${k}" data-k="${k}" data-oi="${oi}"><span class="key">${k + 1}</span><span>${esc(q.options[oi])}</span></button>`).join('')}
         </div>
-        <div id="verdictSlot"></div>
-        <div class="card-foot"><span class="hint">Choose with a click or keys 1–4</span><span></span></div>
+        <div id="verdictSlot" role="status" aria-live="polite" aria-atomic="true"></div>
         </div>
       </div>`;
     openCard(html, cat.color, cat.light);
-    let answered = false, spoken = '';
+    let answered = false, spoken;
     const buttons = [...document.querySelectorAll('#card .opt')];
     const tag = (b, text) => { const t = document.createElement('em'); t.className = 'tag'; t.textContent = text; b.appendChild(t); };
     const choose = (k) => {
       if (answered) return;
+      stopSpeaking();
       answered = true;
       const oi = Number(buttons[k].dataset.oi);
       const correct = oi === q.answer;
@@ -235,16 +289,16 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
         const boi = Number(b.dataset.oi);
         if (boi === q.answer) { b.classList.add('correct'); tag(b, correct ? 'Correct' : 'Best answer'); }
         else if (b === buttons[k]) { b.classList.add('wrong'); tag(b, 'Your pick'); }
-        else b.classList.add('faded');
+        else { b.classList.add('faded'); b.setAttribute('aria-hidden','true'); }
       });
       const res = opts.onAnswer(correct);
       const best = esc(q.options[q.answer]);
-      spoken = (correct ? 'Correct. ' : 'The best answer is: ' + q.options[q.answer] + '. ') + q.reason;
+      spoken = RT.narration.answer(q, correct);
       if (mobile) {
-        const title = correct ? (opts.credited ? 'Correct · +1 credit' : 'Correct') : 'Best answer';
+        const title = correct ? (opts.credited ? '+1 ' + cat.label + ' credit' : 'Correct') : 'Best answer';
         $('verdictSlot').innerHTML = correct
           ? `<div class="verdict good"><div><b>${esc(title)}</b><p>${esc(q.reason)}</p></div></div>`
-          : `<div class="verdict bad"><div><b>${esc(title)}</b><p>${best}<br>${esc(q.reason)}</p></div></div>`;
+          : `<div class="verdict bad"><div><b>${esc(title)}</b><p>${best}<br>${esc(q.reason)}</p><small>Review in Pause under Second look.</small></div></div>`;
       } else {
         // the stamp lands, the reason explains, and the category's big idea ties it back together
         const seal = correct
@@ -253,22 +307,23 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
         const rule = cat.blurb ? `<div class="v-rule"><strong>${esc(cat.label)} rule of the road:</strong> ${esc(cat.blurb)}</div>` : '';
         $('verdictSlot').innerHTML = `<div class="verdict ${correct ? 'good' : 'bad'}">${seal}<div>
           <b>${esc(res.title)}</b><p>${esc(q.reason)}</p>
-          ${correct ? '' : '<div class="v-note">You will get a second look at this one later.</div>'}${rule}</div></div>`;
-        if (correct && opts.credited) { const pip = document.querySelector('#card .pips .at'); if (pip) pip.className = 'on pop'; }
+          ${correct ? '' : '<div class="v-note">No credits lost. Find this question in Pause under Second look.</div>'}${rule}</div></div>`;
       }
       $('card').classList.add('answered');
-      document.querySelector('#card .card-foot').innerHTML = `<span class="hint">Press Enter to drive on</span><button class="btn primary" id="cardContinue">Drive on</button>`;
+      $('verdictSlot').insertAdjacentHTML('afterend', `<div class="card-foot"><span class="return-hint">Wait for green.</span><button class="btn primary" id="cardContinue">Back to road</button></div>`);
       const cont = $('cardContinue');
       cont.focus({ preventScroll: true });
+      requestAnimationFrame(() => {
+        if (cont.isConnected && cont.getBoundingClientRect().bottom > $('card').getBoundingClientRect().bottom)
+          $('card').scrollTop = $('card').scrollHeight;
+      });
       cont.onclick = () => { closeCard(); opts.onClose(correct); };
     };
     buttons.forEach((b, k) => { b.onclick = () => choose(k); });
-    addReadAloud(() => {
-      if (answered) return spoken;
-      const example = q.exhibit ? (q.exhibit.label || 'Example') + '. ' + String(q.exhibit.content).replace(/\s+•\s+/g, ', ') + '. ' : '';
-      return example + q.question + ' ' + opts.order.map((oi, k) => 'Option ' + (k + 1) + ': ' + q.options[oi] + '.').join(' ');
-    });
-    buttons[0].focus({ preventScroll: true });
+    addReadAloud(() => answered ? spoken : RT.narration.question(q, opts.order));
+    const prompt = $('card').querySelector('.question');
+    prompt.tabIndex = -1;
+    prompt.focus({ preventScroll: true });
     cardKeyHandler = (e) => {
       if (performance.now() - cardOpenedAt < 350 || e.repeat) return;
       if (!answered && /^Digit[1-4]$|^Numpad[1-4]$/.test(e.code)) { const k = Number(e.code.slice(-1)) - 1; if (buttons[k]) choose(k); e.preventDefault(); }
@@ -295,11 +350,11 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
     const { note, index, total, review } = opts;
     const k = noteKinds[note.kind] || noteKinds['how-ai-works'];
     const n = noteParts(note);
-    const heading = mobile ? band('stop', 'Stop sign', 'Road Note', []) : band('stop', 'Stop sign · Road Note', k.label, [review ? 'Review' : 'New note', 'No quiz']);
+    const heading = band('stop', 'Stop sign · Road Note', k.label);
     const html = heading + `
       <div class="card-body note-page${n.myth ? ' myth' : ''}">
         <div class="note-head">
-          <div class="note-glyph" aria-hidden="true">${k.icon}</div>
+          <div class="note-glyph" aria-hidden="true">${icon(topic[note.kind])}</div>
           <div>${n.tag ? `<div class="note-tag">${esc(n.tag)}</div>` : ''}<h3 class="note-title">${esc(n.title)}</h3></div>
         </div>
         ${n.myth
@@ -307,13 +362,13 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
           : `<p class="note-body">${leadHtml(n.body)}</p>`}
         ${note.source ? `<div class="note-source">Source: ${esc(note.source)}</div>` : ''}
         <div class="note-progress" role="img" aria-label="${index} of ${total} Road Notes collected">
-          <span>📒 ${review ? 'Logbook' : 'Saved to your logbook'}</span><span class="np-bar"><i style="width:${Math.round(100 * index / Math.max(1, total))}%"></i></span><span class="np-count">${index} / ${total}</span>
+          <span>${review ? 'Logbook' : 'Saved to your logbook'}</span><span class="np-bar"><i style="width:${Math.round(100 * index / Math.max(1, total))}%"></i></span><span class="np-count">${index} / ${total}</span>
         </div>
-        <div class="card-foot"><span class="hint">Nothing to answer · Enter to drive on</span><button class="btn primary" id="cardContinue">Drive on</button></div>
+        <div class="card-foot"><button class="btn primary" id="cardContinue">Drive on</button></div>
       </div>`;
     openCard(html, k.color, k.light);
     $('card').classList.add('go');
-    addReadAloud(() => note.title + '. ' + note.body);
+    addReadAloud(() => RT.narration.note(note));
     const cont = $('cardContinue');
     cont.focus({ preventScroll: true });
     cont.onclick = () => { closeCard(); opts.onClose(); };
@@ -335,7 +390,7 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
       </div>`;
     openCard(html, '#31777A', '#DDEFF0');
     $('card').classList.add('go');
-    addReadAloud(() => r.prompt + ' ' + r.nudge);
+    addReadAloud(() => RT.narration.reflection(r));
     const cont = $('cardContinue');
     cont.focus({ preventScroll: true });
     cont.onclick = () => { closeCard(); opts.onClose(); };
@@ -344,7 +399,12 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
       if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); cont.click(); }
     };
   }
-  const handleCardKey = (e) => { if (cardKeyHandler) cardKeyHandler(e); return !!cardKeyHandler; };
+  const handleCardKey = e => {
+    const action = ['Space','Enter','NumpadEnter'].includes(e.code);
+    if (action && (e.repeat || performance.now() - cardOpenedAt < 350)) { e.preventDefault(); return; }
+    if (action && e.target?.closest('.read-btn, .opt')) return;
+    if (cardKeyHandler) cardKeyHandler(e);
+  };
 
   // ---------- maps ----------
   const W0 = -300, W1 = 520, Z0 = -300, Z1 = 300; // world window covered by the static map
@@ -373,26 +433,6 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
       g.beginPath(); g.moveTo(...toPx(a.x, a.z)); g.lineTo(...toPx(b.x, b.z)); g.stroke();
     }
     g.setLineDash([]);
-    for (const n of map.nodes) {
-      const [x, z] = toPx(n.x, n.z);
-      if (n.kind === 'signal') {
-        g.fillStyle = '#1d2733'; g.fillRect(x - 6, z - 6, 12, 12);
-        g.fillStyle = '#ffc233'; g.beginPath(); g.arc(x, z, 3, 0, Math.PI * 2); g.fill();
-      } else if (n.kind === 'stop' && n.allWay) {
-        g.fillStyle = '#c8102e'; g.beginPath();
-        for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; g.lineTo(x + Math.cos(a) * 6.5, z + Math.sin(a) * 6.5); }
-        g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
-      } else if (n.kind === 'stop') {
-        // two-way stop: small octagons only on the stopping arms
-        for (const k of ['N', 'E', 'S', 'W']) {
-          if (n.exits[k] === null || !map.stopsFor(n, (k === 'N' || k === 'S') ? 'ns' : 'ew')) continue;
-          const d = U.DIRS[k], ax = x + d.x * 11, az = z + d.z * 11;
-          g.fillStyle = '#c8102e'; g.beginPath();
-          for (let q = 0; q < 8; q++) { const a = Math.PI / 8 + q * Math.PI / 4; g.lineTo(ax + Math.cos(a) * 4.5, az + Math.sin(a) * 4.5); }
-          g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke();
-        }
-      }
-    }
     // landmarks
     const [ox, oz] = toPx(map.finishSpot.x, map.finishSpot.z);
     g.fillStyle = '#ffc233'; g.strokeStyle = '#8a5d00'; g.lineWidth = 2;
@@ -402,6 +442,38 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
     g.fillStyle = '#37c3c3'; g.beginPath(); g.arc(lx, lz, 7, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff'; g.stroke();
   })();
 
+  // Paint the intersection controls above the cyan route and below the
+  // player. Drawing them into the base map hid stops on the selected route.
+  const controls = map.nodes.filter(n => n.kind === 'signal' || n.kind === 'stop');
+  function drawControls(g, tx, big) {
+    function stop(x, z, radius) {
+      g.fillStyle = '#c8102e'; g.strokeStyle = '#fff'; g.lineWidth = big ? 2 : 1.35;
+      g.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = Math.PI / 8 + i * Math.PI / 4;
+        g.lineTo(x + Math.cos(a) * radius, z + Math.sin(a) * radius);
+      }
+      g.closePath(); g.fill(); g.stroke();
+    }
+    for (const n of controls) {
+      const [x,z] = tx(n.x, n.z);
+      if (!big && x*x + z*z > (g.canvas.width / 2 + 16) ** 2) continue;
+      if (n.kind === 'signal') {
+        const r = big ? 9 : 6;
+        g.fillStyle = '#ffc233'; g.fillRect(x-r, z-r, 2*r, 2*r);
+        g.fillStyle = '#1d2733'; g.fillRect(x-r*.58, z-r*.58, r*1.16, r*1.16);
+      } else if (n.allWay) {
+        stop(x, z, big ? 10 : 7);
+      } else {
+        for (const k of ['N', 'E', 'S', 'W']) {
+          if (n.exits[k] === null || !map.stopsFor(n, U.axisOf(k))) continue;
+          const d = U.DIRS[k], offset = big ? 14 : 10;
+          stop(x + d.x * offset, z + d.z * offset, big ? 7 : 5);
+        }
+      }
+    }
+  }
+
   function drawPlayerArrow(g, x, z, heading, size) {
     g.save(); g.translate(x, z); g.rotate(-heading + Math.PI);
     g.beginPath(); g.moveTo(0, -size); g.lineTo(size * 0.72, size * 0.8); g.lineTo(0, size * 0.4); g.lineTo(-size * 0.72, size * 0.8); g.closePath();
@@ -410,8 +482,10 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
   }
   function drawRoute(g, pts, tx) {
     if (!pts || pts.length < 2) return;
-    g.strokeStyle = '#ffc233'; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
+    const big = g.canvas.id === 'bigmap';
+    g.strokeStyle = '#0b2b4c'; g.lineWidth = big ? 15 : 9; g.lineCap = 'round'; g.lineJoin = 'round';
     g.beginPath(); pts.forEach((p, k) => { const [x, z] = tx(p.x, p.z); if (k) g.lineTo(x, z); else g.moveTo(x, z); }); g.stroke();
+    g.strokeStyle = '#35deff'; g.lineWidth = big ? 9 : 5; g.stroke();
   }
 
   const mini = $('minimap'), mg = mini.getContext('2d');
@@ -428,7 +502,9 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
     mg.rotate(heading + Math.PI);
     const span = viewM * 1.45;
     mg.drawImage(staticMap, (player.x - span / 2 - W0) * PXM, (player.z - span / 2 - Z0) * PXM, span * PXM, span * PXM, -span * scale / 2, -span * scale / 2, span * scale, span * scale);
-    drawRoute(mg, route, (x, z) => [(x - player.x) * scale, (z - player.z) * scale]);
+    const tx = (x,z) => [(x - player.x) * scale, (z - player.z) * scale];
+    drawRoute(mg, route, tx);
+    drawControls(mg, tx, false);
     mg.restore();
     drawPlayerArrow(mg, W / 2, H / 2, Math.PI, 10);
     // north marker on the rim
@@ -437,45 +513,122 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
     mg.fillStyle = '#fff'; mg.font = 'bold 11px Arial'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('N', nx, ny + 1);
     mg.strokeStyle = 'rgba(19,41,75,.35)'; mg.lineWidth = 2; mg.beginPath(); mg.arc(W / 2, H / 2, W / 2 - 1, 0, Math.PI * 2); mg.stroke();
   }
-  function drawBigMap(player, heading, route) {
+  function drawBigMap(player, heading, route, lessons, p, title) {
+    const dest = lessons.dest;
+    const target = dest ? dest.name.replace(/^the /, '') : 'Permit Office';
+    const extra = p.hours >= 5 && !p.complete || p.freeDrive;
+    $('mapGoal').textContent = extra && !p.freeDrive ? title + ' · ' + target : title;
+    $('mapItinerary').innerHTML = lessons.LESSONS.map(({ dest: id }, i) => {
+      const done = i < p.hours, current = !extra && !done && lessons.DESTS[id] === dest;
+      const label = lessons.DESTS[id].name.replace(/^the /,'');
+      return `<div class="${current ? 'current' : done ? 'visited' : ''}"${current ? ' aria-current="step"' : ''}>
+        <span>${done ? icon('CircleCheck') : i + 1}</span>${esc(label)}</div>`;
+    }).join('');
+    $('bigmap').setAttribute('aria-label', 'Town map. Follow the blue route to ' + target + '. ' + $('objective').innerText);
+
     const c = $('bigmap'), g = c.getContext('2d');
     const W = c.width, H = c.height;
-    const x0 = -290, x1 = 300, z0 = -295, z1 = 295;
+    const x0 = -262, x1 = 282, z0 = -272, z1 = 272;
     const scale = W / (x1 - x0);
     g.clearRect(0, 0, W, H);
     g.drawImage(staticMap, (x0 - W0) * PXM, (z0 - Z0) * PXM, (x1 - x0) * PXM, (z1 - z0) * PXM, 0, 0, W, H);
     const tx = (x, z) => [(x - x0) * scale, (z - z0) * scale];
     drawRoute(g, route, tx);
+    drawControls(g, tx, true);
     // street labels
-    g.font = 'bold 12px Arial'; g.fillStyle = 'rgba(19,41,75,.9)'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const labelled = new Set();
+    g.font = 'bold 19px Arial'; g.fillStyle = 'rgba(19,41,75,.9)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    // Keep labels away from the car, destination and the highlighted route.
+    const streets = new Map();
     for (const s of map.segments) {
-      if (labelled.has(s.name + s.axis)) continue;
-      const a = map.nodes[s.a], b = map.nodes[s.b];
-      if (s.axis === 'x' && a.i !== 2) continue;
-      if (s.axis === 'z' && a.j !== 1) continue;
-      labelled.add(s.name + s.axis);
-      const [x, z] = tx((a.x + b.x) / 2, (a.z + b.z) / 2);
-      g.save(); g.translate(x, z); if (s.axis === 'z') g.rotate(-Math.PI / 2);
-      const w = g.measureText(s.name).width + 10;
-      g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(-w / 2, -8, w, 16);
-      g.fillStyle = '#13294b'; g.fillText(s.name, 0, 1); g.restore();
+      const key = s.name + s.axis;
+      if (!streets.has(key)) streets.set(key, []);
+      streets.get(key).push(s);
+    }
+    const markers = [dest, player].filter(Boolean).map(p => tx(p.x,p.z));
+    for (const segments of streets.values()) {
+      const {name,axis} = segments[0], horizontal = axis === 'x';
+      const w = g.measureText(name).width + 10;
+      const candidates = segments.map(s => {
+        const a = map.nodes[s.a], b = map.nodes[s.b];
+        const [x,z] = tx((a.x+b.x)/2, (a.z+b.z)/2);
+        const blocked = markers.some(([mx,mz]) =>
+          Math.abs(x-mx) < (horizontal ? w/2 : 12)+28 && Math.abs(z-mz) < (horizontal ? 12 : w/2)+28);
+        const onRoute = route?.some((p,i) => {
+          if (!i) return false;
+          const prev = route[i-1], cx = (a.x+b.x)/2, cz = (a.z+b.z)/2;
+          return cx >= Math.min(prev.x,p.x)-6 && cx <= Math.max(prev.x,p.x)+6 &&
+                 cz >= Math.min(prev.z,p.z)-6 && cz <= Math.max(prev.z,p.z)+6;
+        });
+        return {x,z,rank:(blocked ? 2*W : onRoute ? W : 0) + Math.abs(horizontal ? x-W/2 : z-H*.3)};
+      });
+      const {x,z} = candidates.sort((a,b) => a.rank-b.rank)[0];
+      g.save(); g.translate(x,z); if (!horizontal) g.rotate(-Math.PI/2);
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(-w/2,-12,w,24);
+      g.fillStyle = '#13294b'; g.fillText(name,0,1); g.restore();
     }
     const [ox, oz] = tx(map.finishSpot.x, map.finishSpot.z);
-    g.fillStyle = '#13294b'; g.font = 'bold 13px Arial'; g.fillText('Permit Office', ox, oz + 20);
+    g.fillStyle = '#13294b'; g.font = 'bold 18px Arial'; g.fillText('Permit Office', ox, oz + 42);
     const [lx, lz] = tx(map.overlookSpot.x, map.overlookSpot.z);
-    g.fillText('Overlook', lx + 6, lz + 18);
+    g.fillText('Overlook', lx - 16, lz + 38);
+    if (dest) {
+      const [x,z] = tx(dest.x, dest.z);
+      g.fillStyle = dest === lessons.DESTS.office ? '#ffc233' : '#35deff';
+      g.lineWidth = 5; g.strokeStyle = '#0b2948';
+      g.beginPath(); g.arc(x,z,19,0,Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#0b2948'; g.font = '900 24px Arial';
+      g.fillText(extra ? '•' : String(p.hours + 1), x,z+1);
+    }
     const [px, pz] = tx(player.x, player.z);
-    drawPlayerArrow(g, px, pz, heading, 11);
+    drawPlayerArrow(g, px, pz, heading, 18);
   }
 
   // ---------- screens ----------
+  const layers = [...document.querySelectorAll('.screen.dim')];
+  function activePanel() {
+    if (!$('restartScreen').hidden) return $('restartScreen');
+    if (!$('cardLayer').hidden) return $('cardLayer');
+    return layers.filter(el => !el.hidden).at(-1);
+  }
   function show(id, on = true) {
     const el = $(id);
     el.hidden = !on;
-    // A reopened sheet starts at its top, not wherever it was last scrolled.
-    const sheet = on && el.querySelector('.sheet');
-    if (sheet) sheet.scrollTop = 0;
+    const top = activePanel();
+    for (const layer of layers) layer.inert = !!top && layer !== top;
+    $('hud').inert = $('titleScreen').inert = !!top;
+    if (on && el.querySelector('.sheet')) {
+      el.querySelector('.sheet').scrollTop = 0;
+      const h = el.querySelector('h2');
+      if (h) {
+        h.id ||= id + 'Heading';
+        h.tabIndex = -1;
+        el.setAttribute('role','dialog');
+        el.setAttribute('aria-modal','true');
+        el.setAttribute('aria-labelledby',h.id);
+        (id === 'restartScreen' ? $('cancelRestart') : id === 'pauseScreen' ? $('resumeDriveBtn') : h).focus({preventScroll:true});
+      }
+    } else if (!top && !$('hud').hidden) $('scene').focus({preventScroll:true});
+  }
+  document.addEventListener('keydown', e => {
+    const layer = activePanel();
+    if (!layer || e.key !== 'Tab') return;
+    const items = [...layer.querySelectorAll('button:not(:disabled),select,input,summary')].filter(el => el.getClientRects().length);
+    const i = items.indexOf(document.activeElement);
+    if (items.length && (i < 0 || (e.shiftKey ? i === 0 : i === items.length-1))) {
+      e.preventDefault();
+      items[e.shiftKey ? items.length-1 : 0].focus();
+    }
+  });
+  function renderReview(misses, questions) {
+    $('reviewList').innerHTML = misses.map(m => {
+      const q = questions.find(q => q.id === m.id);
+      if (!q) return '';
+      const cat = catById[q.category];
+      return `<article style="--c:${cat.color};--cl:${cat.light}">
+        <b>${icon(topic[q.category])}${esc(cat.label)}</b>
+        ${exhibitHtml(q.exhibit)}<p>${esc(q.question)}</p>
+        <details><summary>Check your thinking</summary><strong>${esc(q.options[q.answer])}</strong>
+        <p>${esc(q.reason)}</p></details></article>`;
+    }).join('');
   }
 
   // The logbook: progress up top, topic chips that filter, then the notes dressed like their cards.
@@ -491,23 +644,22 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
         <div class="notes-count"><b>${got.length}</b><span>of ${allNotes.length} collected</span></div>
         <span class="np-bar"><i style="width:${Math.round(100 * got.length / Math.max(1, allNotes.length))}%"></i></span>
         <div class="notes-filters" role="group" aria-label="Show notes by topic">
-          ${chip('', 'All', '')}${Object.keys(noteKinds).map((id) => chip(id, `<span aria-hidden="true">${noteKinds[id].icon}</span> ${esc(noteKinds[id].label)}`, ` style="--c:${noteKinds[id].color};--cl:${noteKinds[id].light}"`)).join('')}
+          ${chip('', 'All', '')}${Object.keys(noteKinds).map((id) => chip(id, `<span aria-hidden="true">${icon(topic[id])}</span> ${esc(noteKinds[id].label)}`, ` style="--c:${noteKinds[id].color};--cl:${noteKinds[id].light}"`)).join('')}
         </div>
       </div>`;
     const tiles = got.filter((n) => !kind || kindOf(n) === kind).map((note) => {
       const k = noteKinds[kindOf(note)], n = noteParts(note);
       return `<article class="note-tile${n.myth ? ' myth' : ''}" style="--c:${k.color};--cl:${k.light}">
-        <div class="nt-head"><span class="nt-glyph" aria-hidden="true">${k.icon}</span><div><div class="k">${esc(k.label)}${n.tag && !n.myth ? ` · ${esc(n.tag)}` : ''}</div><b>${esc(n.title)}</b></div></div>
-        <p>${n.myth ? '<span class="note-tag fact">Fact</span> ' : ''}${leadHtml(n.body)}</p></article>`;
+        <div class="nt-head"><span class="nt-glyph" aria-hidden="true">${icon(topic[note.kind])}</span><div><div class="k">${esc(k.label)}${n.tag && !n.myth ? ` · ${esc(n.tag)}` : ''}</div><b>${esc(n.title)}</b></div></div>
+        <p>${n.myth ? '<span class="note-tag fact">Fact</span> ' : ''}${leadHtml(n.body)}</p>
+        ${note.source ? `<div class="note-source">Source: ${esc(note.source)}</div>` : ''}</article>`;
     }).join('');
     // show which topics still have notes waiting, a few at a time
     const waiting = Object.keys(noteKinds).filter((id) => !kind || id === kind)
       .flatMap((id) => Array.from({ length: count(allNotes, id) - count(got, id) }, () => id));
-    const shown = kind ? waiting.slice(0, 6) : Object.keys(noteKinds).flatMap((id) => waiting.filter((w) => w === id).slice(0, 2)).slice(0, 6);
-    const locked = shown.map((id) => `<div class="note-tile locked" style="--c:${noteKinds[id].color};--cl:${noteKinds[id].light}"><span class="nt-glyph" aria-hidden="true">?</span><div><div class="k">${esc(noteKinds[id].label)}</div>Stop to unlock</div></div>`).join('');
-    const more = waiting.length > shown.length ? `<div class="notes-more">+ ${waiting.length - shown.length} more waiting at stop signs</div>` : '';
+    const more = waiting.length ? `<div class="notes-more">${waiting.length} ${waiting.length === 1 ? 'note' : 'notes'} left to collect${kind ? ' in this topic' : ''}</div>` : '';
     const list = $('notesList');
-    list.innerHTML = head + tiles + locked + more;
+    list.innerHTML = head + tiles + more;
     list.querySelectorAll('.nf').forEach((b) => {
       b.onclick = () => { renderNotes(allNotes, seen, b.dataset.kind); const again = list.querySelector('.nf.on'); if (again) again.focus({ preventScroll: true }); };
     });
@@ -518,22 +670,42 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
   function renderLog(d) {
     const st = d.stats;
     const pct = st.questions ? Math.round((d.firstTry / Math.max(1, d.firstTryAsked)) * 100) : 0;
-    const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-    const credits = cats.map((c) => `<div class="log-credit"><span>${c.icon}</span><span>${esc(c.label)}</span><b style="color:${c.color}">${Math.min(d.credits[c.id], d.goal)} / ${d.goal}</b></div>`).join('');
+    const date = d.final && !d.signedAt ? 'Saved drive' : new Date(d.signedAt || Date.now()).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    const credits = `<table class="log-topics"><thead><tr><th scope="col">AI topic</th>
+      ${d.byTopic ? '<th scope="col">First try</th>' : ''}<th scope="col">Credits</th></tr></thead>
+      <tbody>${cats.map(c => {
+        const t = d.byTopic?.[c.id];
+        return `<tr><th scope="row">${icon(topic[c.id])}${esc(c.label)}</th>
+          ${t ? '<td>'+(t.asked ? t.correct+' of '+t.asked : 'No tries')+'</td>' : ''}
+          <td>${Math.min(d.credits[c.id], d.goal)} / ${d.goal}</td></tr>`;
+      }).join('')}</tbody></table>`;
+    const practice = {
+      prompting: 'How would you improve “Help me study” for a quiz on Friday?',
+      privacy: 'You want feedback on a group email. What would you remove before sharing it with AI?',
+      verification: 'AI gives you a surprising number without a source. How would you check it?',
+      ethics: 'AI suggested your poster layout. How would you explain what you and the tool each did?'
+    };
+    const revisit = cats.filter(c => {
+      const t = d.byTopic?.[c.id];
+      return t && t.correct < t.asked;
+    }).sort((a,b) => {
+      const x = d.byTopic[a.id], y = d.byTopic[b.id];
+      return x.correct/x.asked - y.correct/y.asked;
+    })[0];
+    const discussion = practice[revisit?.id] || 'Which AI decision would you explain to a classmate, and why?';
     const row = (k, v) => `<div class="log-row"><span>${k}</span><b>${v}</b></div>`;
     $('logSheet').innerHTML = `
       <div class="log-head">
         <div><div class="kicker">Practice only · AI Road Test</div><h2>${d.final ? 'Practice drive complete' : 'Practice drive in progress'}</h2>
         <div style="opacity:.85;font-weight:700;margin-top:4px">${esc(d.name || 'Student Driver')} · ${date}</div></div>
-        
       </div>
       <div class="log-body">
         <p><strong>Practice only.</strong> Scores, credits and simulated hours never earn an AI Permit or License or give permission to use AI.</p>
         <div class="log-grid">
-          <div class="log-box"><h4>Game credits</h4>${credits}
+          <div class="log-box"><h4>AI practice</h4>${credits}
             ${row('Simulated hours', Math.min(d.hours, d.hoursGoal) + ' of ' + d.hoursGoal)}
             ${row('Questions answered', st.questions)}
-            ${row('Correct on the first try', pct + '%')}
+            ${row('Correct on the first try', d.firstTryAsked ? d.firstTry + ' of ' + d.firstTryAsked + ' (' + pct + '%)' : 'No answers yet')}
           </div>
           <div class="log-box"><h4>Driving record</h4>
             <div class="log-row"><span>Game rating</span><b class="rating" style="color:#e3a514">${rating(d.score)}</b></div>
@@ -553,20 +725,24 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
             ${row('Overlook reflections', st.reflections)}
           </div>
           <div class="log-box"><h4>Drive</h4>
-            ${row('Time behind the wheel', Math.max(1, Math.round(st.time / 60)) + ' min')}
+            ${row('Time behind the wheel', st.time < 60 ? Math.floor(st.time) + ' sec' : Math.round(st.time / 60) + ' min')}
             ${row('Distance', (st.distance / 1609.34).toFixed(1) + ' mi')}
           </div>
         </div>
-        ${d.final ? `<div class="log-next"><div class="big">💬</div><div><b>Review a Road Note</b><span>Which choice would you make on a real task? Explain why to your teacher.</span></div></div>` : ''}
+        ${d.final ? `<div class="log-next">${icon('Flag')}<div><b>${esc(discussion)}</b>
+          <span>Explain your reasoning. This log records practice. Your teacher decides readiness for the AI Permit or AI Production License.</span></div></div>` : ''}
+        ${!d.storageOK ? '<p class="error">Saving is unavailable. Print this log before leaving.</p>' : ''}
         <div class="log-actions">
-          ${d.final ? '<button class="btn" id="logPrint">Print log</button><button class="btn" id="logFree">Keep driving</button><button class="btn primary" id="logNew">Start a new drive</button>'
-            : '<button class="btn" id="logPrint">Print log</button><button class="btn primary" id="logBack">Back</button>'}
+          <button class="btn" id="logPrint">Print log</button>
+          ${d.missed ? `<button class="btn" id="logReview">Second look (${d.missed})</button>` : ''}
+          ${d.fromPause ? '<button class="btn primary" id="logBack">Back</button>'
+            : '<button class="btn" id="logNew">New drive</button><button class="btn primary" id="logFree">Free drive</button>'}
         </div>
       </div>`;
   }
 
   return {
-    buildPermit, setAlert, stopSpeaking, setPermit, setName, setNotes, setScore, setHours, setCreditsBadge, confetti, setSpeed, setBlinker, setStreet, setObjective, say, toast,
-    showQuestion, showNote, showReflection, closeCard, handleCardKey, drawMinimap, drawBigMap, show, renderNotes, renderLog, $
+    resetMessages, renderReview, buildPermit, setAlert, stopSpeaking, setPermit, setName, setNotes, setScore, setHours, setCreditsBadge, confetti, setSpeed, setBlinker, setStreet, setObjective, say, toast,
+    showQuestion, showNote, showReflection, showTrafficStop, closeCard, handleCardKey, drawMinimap, drawBigMap, show, renderNotes, renderLog, $
   };
 };

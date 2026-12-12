@@ -226,7 +226,7 @@ RT.Build = (function () {
       const [cc, gg] = canvas(256, 64);
       gg.fillStyle = '#ffd23f'; gg.fillRect(0, 0, 256, 64);
       gg.fillStyle = '#1b1b1b'; gg.textAlign = 'center'; gg.textBaseline = 'middle';
-      gg.font = 'bold 30px Arial, Helvetica, sans-serif'; gg.fillText('STUDENT DRIVER', 128, 34);
+      gg.font = 'bold 27px Arial, Helvetica, sans-serif'; gg.fillText('STUDENT DRIVER', 128, 34, 235);
       return toTexture(cc);
     } else if (kind === 'overlook') {
       g.fillStyle = '#5b3a1e'; g.fillRect(0, 0, 256, 256);

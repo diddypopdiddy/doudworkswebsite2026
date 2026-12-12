@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; media-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Steady Spell · Vince Doud</title>
+  <meta name="description" content="Preview Steady Spell, a self-paced spelling tool. Explore 17 units, match letter patterns and build words one letter at a time.">
+  <link rel="canonical" href="https://www.vincedoud.com/steady-spell/">
+  <meta property="og:title" content="Steady Spell · Vince Doud">
+  <meta property="og:description" content="Match sounds to letters, then spell from memory.">
+  <meta property="og:image" content="https://www.vincedoud.com/assets/covers/steady-spell.webp">
+  <meta property="og:url" content="https://www.vincedoud.com/steady-spell/">
+  <link rel="icon" type="image/svg+xml" href="/assets/media/steady-spell.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./preview.css">
+  <script defer src="./course.js"></script>
+  <script defer src="./path.js"></script>
+  <script defer src="./voice.js"></script>
+  <script defer src="./preview.js"></script>
+</head>
+<body data-app="steady-spell">
+  <a class="skip-link" href="#main">Skip to practice</a>
+  <div class="prototype-banner">Adult preview · Progress resets on reload.</div>
+  <div class="shell">
+    <header class="site-header">
+      <div class="identity"><img width="38" height="38" alt="" src="/assets/media/steady-spell.svg"><p class="app-name">Steady Spell</p></div>
+      <div class="header-actions"><button id="pause" class="quiet-button small" hidden>Pause</button><a class="back" href="/teaching/">Bookshelf</a></div>
+    </header>
+    <main id="main" tabindex="-1">
+      <section class="card path-card" id="practice"><noscript>Enable JavaScript for this interactive preview.</noscript></section>
+      <p id="live" class="sr-only" role="status"></p>
+    </main>
+    <footer>Visual practice · Where available, your device reads whole words aloud. No recordings or accounts.</footer>
+  </div>
+</body>
+</html>

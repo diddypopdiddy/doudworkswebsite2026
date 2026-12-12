@@ -2,11 +2,14 @@
 RT.createAudio = function () {
   let ctx = null, master = null, engine = null, engineGain = null, engineFilter = null, enabled = true, engineOn = true;
 
+  let unavailable = false;
   function start() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    if (unavailable) return;
+    if (ctx) { resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    ctx = new AC();
+    // A blocked audio device must not prevent driving.
+    try { ctx = new AC(); } catch { unavailable = true; return; }
     master = ctx.createGain(); master.gain.value = enabled ? 0.6 : 0; master.connect(ctx.destination);
     engine = ctx.createOscillator(); engine.type = 'sawtooth'; engine.frequency.value = 40;
     const sub = ctx.createOscillator(); sub.type = 'triangle'; sub.frequency.value = 20;
@@ -49,13 +52,14 @@ RT.createAudio = function () {
     stamp() { tone(140, 0.12, 'square', 0.16, 0, 70); tone(1046, 0.25, 'sine', 0.12, 0.08); },
     tick() { tone(1800, 0.025, 'square', 0.05); },
     warn() { tone(440, 0.12, 'square', 0.07); tone(440, 0.12, 'square', 0.07, 0.18); },
+    pullOver() { tone(520, 0.28, 'triangle', 0.22, 0, 850); tone(850, 0.46, 'triangle', 0.2, 0.23, 410); },
     bump() { tone(90, 0.18, 'sawtooth', 0.18, 0, 50); },
     finish() { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.35, 'triangle', 0.18, i * 0.12)); }
   };
 
   // Silence everything while the tab is hidden; pick back up when it returns.
-  function suspend() { if (ctx && ctx.state === 'running') ctx.suspend(); }
-  function resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); }
+  function suspend() { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); }
+  function resume() { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); }
   function setEngineOn(v) { engineOn = v; }
   return { start, setEngine, setEnabled, setEngineOn, sfx, suspend, resume };
 };

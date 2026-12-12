@@ -13,7 +13,7 @@ RT.createRules = function (map, signals, car, settings, hooks) {
   let bumpCool = 0, crashCool = 0;
   let overlookT = 0, overlookUsed = false;
   let finishT = 0;
-  let farHintFor = null;
+  let farHintFor = null, resumeStop = null, resumePending = null;
 
   function lightFor(a) { return signals.light(a.node.id, a.axis); }
 
@@ -36,11 +36,18 @@ RT.createRules = function (map, signals, car, settings, hooks) {
     if (dl < 28) return L === 'green' ? 'green' : 'red';
     if (L === 'yellow') return 'red';
     let p = settings.redLightShare;
+    // Teach the stop-and-answer loop on the first long approach. Never
+    // change a close green, or skip the normal yellow and clearing phases.
+    if (p > 0 && hooks.needsFirstQuestion?.()) return 'red';
     const last2 = history.slice(-2);
     if (last2.length === 2 && last2.every((o) => o === 'green')) p = 0.9;
     if (last2.length === 2 && last2.every((o) => o === 'red')) p = 0.2;
     if (sinceQuestion > 55) p = 0.95;
     else if (sinceQuestion < 12) p *= 0.4;
+    // When only credits remain, favor stops after a gap without putting cards back to back.
+    if (hooks.needsPractice?.() && sinceQuestion >= 18 && settings.redLightShare > 0) {
+      p = Math.max(p, last2.at(-1) === 'green' ? 0.9 : 0.75);
+    }
     if (hooks.isReturning()) p = Math.min(p, 0.35);
     return Math.random() < p ? 'red' : 'green';
   }
@@ -95,6 +102,22 @@ RT.createRules = function (map, signals, car, settings, hooks) {
           // only count it as a turn if we left the intersection we just crossed
           if (prev && (seg.a === prev.node.id || seg.b === prev.node.id)) turnCheck(prev, travel);
           ap = newApproach(seg, travel, node);
+          if (ap.key === resumeStop) {
+            if (ap.kind === 'stop') ap.stoppedDone = true;
+            if (ap.kind === 'signal') {
+              ap.resumed = true;
+              ap.decided = ap.answered = true;
+              ap.outcome = 'green';
+              signals.lock(ap.node.id, ap.axis, true);
+            }
+          }
+          if (ap.kind === 'signal' && ap.key === resumePending?.key) {
+            ap.retryId = resumePending.id;
+            ap.decided = true;
+            ap.outcome = 'red';
+            signals.lock(ap.node.id, signals.other(ap.axis), false);
+          }
+          resumeStop = resumePending = null;
         }
       }
 
@@ -111,6 +134,9 @@ RT.createRules = function (map, signals, car, settings, hooks) {
       }
     }
 
+    // A turned-in car is no longer waiting at the light on the adjacent street.
+    if (loc.lot || loc.overlook) { endApproach(ap); ap = null; }
+
     // ----- intersection logic -----
     if (ap) {
       const d = U.DIRS[ap.travel];
@@ -123,10 +149,20 @@ RT.createRules = function (map, signals, car, settings, hooks) {
 
       // Use the same line tolerance for crossing and for a qualifying stop.
       const beforeLine = dl >= -STOP_LINE_TOLERANCE;
+      // Resuming just past a line must not count the same crossing twice.
+      if (ap.resumed && ap.dlPrev === Infinity && !beforeLine) ap.crossed = true;
       if (!ap.crossed && ap.dlPrev >= -STOP_LINE_TOLERANCE && !beforeLine && s.v > 0) {
         ap.crossed = true;
         if (ap.kind === 'signal') {
-          if (lightFor(ap) === 'red') hooks.violation('red-light');
+          if (lightFor(ap) === 'red') {
+            // Clear cross traffic after the warning instead of leaving the red
+            // locked. A pull-over may replace the entire approach in the hook.
+            ap.decided = true;
+            ap.dlPrev = dl;
+            signals.lock(ap.node.id, ap.axis, true);
+            hooks.violation('red-light');
+            return;
+          }
         } else if (ap.kind === 'stop' && !ap.stoppedDone) hooks.violation('rolled-stop');
       }
       ap.dlPrev = dl;
@@ -146,9 +182,9 @@ RT.createRules = function (map, signals, car, settings, hooks) {
         }
       }
 
-      // stopped at a red (or yellow) light
+      // A yellow light gives way to red before a question can open.
       if (ap.kind === 'signal' && !ap.answered && !ap.crossed) {
-        if (atStop && lightFor(ap) !== 'green') {
+        if (atStop && lightFor(ap) === 'red') {
           ap.stopT += dt;
           if (ap.stopT > 0.5) {
             ap.answered = true; sinceQuestion = 0;
@@ -176,8 +212,11 @@ RT.createRules = function (map, signals, car, settings, hooks) {
     if (s.bump > 4 && bumpCool <= 0) { bumpCool = 3; hooks.violation('curb'); }
 
     // ----- scenic overlook -----
-    if (loc.overlook) {
-      if (speed < 0.4 && !overlookUsed) { overlookT += dt; if (overlookT > 0.8) { overlookUsed = true; hooks.overlook(); } }
+    if (loc.overlook && Math.hypot(s.x - map.overlookSpot.x, s.z - map.overlookSpot.z) < 11) {
+      if (speed < 0.4 && !overlookUsed) {
+        overlookT += dt;
+        if (overlookT > 0.8) { overlookUsed = true; hooks.overlook(); }
+      } else overlookT = 0;
     } else { overlookT = 0; if (!map.inRect(map.overlook, s.x, s.z, 6)) overlookUsed = false; }
 
     // ----- finish -----
@@ -192,7 +231,18 @@ RT.createRules = function (map, signals, car, settings, hooks) {
     if (impact > 2.5 && crashCool <= 0) { crashCool = 3; hooks.violation('crash'); }
   }
 
-  function reset() { endApproach(ap); ap = null; segName = null; sinceQuestion = 20; history.length = 0; overlookUsed = false; }
+  function reset(cp) {
+    endApproach(ap);
+    ap = segName = farHintFor = wrongSeg = null;
+    segLimit = settings.speedLimits.street;
+    sinceQuestion = 20; history.length = 0;
+    announced.clear();
+    speedT = underT = wrongT = bumpCool = crashCool = overlookT = finishT = 0;
+    speedWarned = speedCounted = wrongCounted = false;
+    overlookUsed = cp?.reflected === true;
+    resumeStop = cp?.cleared || null;
+    resumePending = cp?.pending || null;
+  }
 
-  return { update, crash, reset, get limit() { return segLimit; }, get street() { return segName; }, get approach() { return ap; } };
+  return { update, crash, reset, get resumePending() { return resumePending; }, get resumeStop() { return resumeStop; }, get reflected() { return overlookUsed; }, get limit() { return segLimit; }, get street() { return segName; }, get approach() { return ap; } };
 };

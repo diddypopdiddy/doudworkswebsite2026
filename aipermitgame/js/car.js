@@ -9,6 +9,19 @@ RT.createPlayerCar = function (scene, map) {
   const root = model.root, body = model.body;
   const tailMat = model.mats.tail, blinkL = model.mats.blinkL, blinkR = model.mats.blinkR;
   const wheels = model.wheels;
+  if (RT.useModels) {
+    // A fixed school plate on the modeled bumper. Never put a player's name on it.
+    const [plate, g] = B.canvas(384, 96);
+    g.fillStyle = '#102642'; g.fillRect(0,0,384,96);
+    g.fillStyle = '#ffc233'; g.fillRect(5,5,374,86);
+    g.fillStyle = '#102642'; g.font = '900 76px Arial'; g.textAlign = 'center';
+    g.fillText('AI 101',192,76);
+    for (const x of [23,361]) { g.beginPath(); g.arc(x,48,6,0,Math.PI*2); g.fill(); }
+    const face = new T.Mesh(new T.PlaneGeometry(.51,.126), B.M({map:B.toTexture(plate)}));
+    face.position.set(0,.5,-2.113);
+    face.rotation.y = Math.PI;
+    body.add(face);
+  }
   // "STUDENT DRIVER" roof topper, readable from the chase camera
   {
     const white = B.M({ color: 0xf5f5f0 });
@@ -22,9 +35,9 @@ RT.createPlayerCar = function (scene, map) {
   {
     const [c, g] = B.canvas(64, 64);
     const grad = g.createRadialGradient(32, 32, 4, 32, 32, 32);
-    grad.addColorStop(0, 'rgba(0,0,0,0.45)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    grad.addColorStop(0, 'rgba(0,0,0,0.78)'); grad.addColorStop(0.58, 'rgba(0,0,0,0.5)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
-    const blob = new T.Mesh(new T.PlaneGeometry(2.6, 5), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
+    const blob = new T.Mesh(new T.PlaneGeometry(3.1, 5.7), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false }));
     blob.rotation.x = -Math.PI / 2; blob.position.y = 0.05; root.add(blob);
   }
   scene.add(root);
@@ -78,6 +91,7 @@ RT.createPlayerCar = function (scene, map) {
       const b = (input.firmBrake ? FIRM_BRAKE : 11) * input.brake;
       if (s.v > 0) s.v = Math.max(0, s.v - b * dt); else if (s.v < 0) s.v = Math.min(0, s.v + b * dt);
     }
+    if (input.brake > 0) accel = 0; // Space takes priority over held gas or reverse.
     s.v += accel * dt;
     // rolling resistance and air drag
     const drag = 0.45 + 0.0042 * s.v * s.v;
@@ -137,7 +151,14 @@ RT.createPlayerCar = function (scene, map) {
     s.blinker = s.blinker === dir ? 0 : dir; s.blinkT = 0;
   }
 
-  function place(x, z, heading) { s.x = x; s.z = z; s.heading = heading; s.v = 0; s.steer = 0; root.position.set(x, 0, z); root.rotation.y = heading; }
+  function place(x, z, heading) {
+    s.x = x; s.z = z; s.heading = heading; s.v = 0; s.steer = 0;
+    s.yaw = s.blinker = s.blinkT = s.bump = 0;
+    s.reversing = s.braking = false;
+    body.rotation.x = body.rotation.z = 0;
+    for (const w of wheels) if (w.front) w.pivot.rotation.y = 0;
+    root.position.set(x, 0, z); root.rotation.y = heading;
+  }
 
   function frontPoint() { const f = forward(); return { x: s.x + f.x * LENGTH / 2, z: s.z + f.z * LENGTH / 2 }; }
   function firmBrakeDistance() { return s.v * s.v / (2 * FIRM_BRAKE); }

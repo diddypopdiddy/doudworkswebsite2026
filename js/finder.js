@@ -10,6 +10,7 @@ const extra = [
   ["ai-educator-playbook", "Teaching resources", "/resources/", "Slide decks and sample activities for your classroom."],
 ];
 const blurbs = {
+  "steady-spell": "Match sounds to letters and spell words from memory.",
   "moving-image": "Camera work, sound and editing in 12 parts.",
   "ai-road-test": "Drive through town and practice using AI responsibly.",
   "wavetv-studio": "Pitch a segment and plan a student broadcast.",
@@ -25,6 +26,7 @@ const blurbs = {
   "bigcut-studio": "Trim and arrange video clips with large buttons.",
 };
 const aliases = {
+  "steady-spell": "phonics spelling literacy reading sounds letters words vocabulary early learning",
   "moving-image": "film filmmaking framing audio lighting editing composition close up",
   "ai-road-test": "driving permit game verification",
   "wavetv-studio": "wave tv broadcasting episode tracker",

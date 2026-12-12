@@ -6,28 +6,25 @@
   <title>AI Road Test: Permit Drive</title>
   <meta name="description" content="Drive a student-driver car around town, stop at red lights to answer AI literacy questions, and make full stops at stop signs to collect Road Notes about AI.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='20' y='4' width='24' height='56' rx='8' fill='%2313294b'/%3E%3Ccircle cx='32' cy='17' r='7' fill='%23ff3b30'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23ffc233'/%3E%3Ccircle cx='32' cy='47' r='7' fill='%2322e07a'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css?v=34">
+  <link rel="stylesheet" href="css/style.css?v=43p">
   <link rel="stylesheet" href="/css/analytics-standalone.css">
 </head>
 <body>
 <div id="app">
-  <canvas id="scene" aria-hidden="true"></canvas>
+  <canvas id="scene" tabindex="-1" aria-label="Permit Drive road view"></canvas>
 
   <!-- ================= HUD ================= -->
   <div id="hud" hidden>
     <section id="permit" class="panel" aria-label="Practice progress">
       <header>
-        <span class="permit-badge">AI</span>
-        <div>
-          <div class="permit-kicker">Practice <b id="creditBadge">0/12</b></div>
-          <div class="permit-name" id="permitName">Student Driver</div>
-        </div>
+        <div class="permit-kicker">Game credits <b id="creditBadge">0/12</b></div>
+        <div class="permit-name" id="permitName">Student Driver</div>
       </header>
       <ul id="creditRows"></ul>
       <footer>
-        <span id="hoursCount" title="Simulated hours">⏱ 0/6 hrs</span>
-        <span id="notesCount" title="Road Notes collected">📒 0 notes</span>
-        <span id="safeScore" title="Safe-driving score">🛡️ 100</span>
+        <span title="Simulated hours"><i data-icon="Clock3"></i><span id="hoursCount"></span></span>
+        <span title="Road Notes collected"><i data-icon="NotebookText"></i><span id="notesCount"></span></span>
+        <span title="Safe-driving score"><i data-icon="ShieldCheck"></i><span id="safeScore"></span></span>
       </footer>
     </section>
 
@@ -36,20 +33,19 @@
       <div id="street">Permit Office lot</div>
     </section>
 
-    <div id="objective" role="status"></div>
-    <div id="alert" aria-live="assertive"></div>
+    <div id="objective"></div>
+    <div id="alert"></div>
+    <div id="routeCue" class="audible-cue" role="status"></div>
+    <div id="stopCue" class="audible-cue" role="alert"></div>
 
     <div id="instructor" aria-live="polite">
-      <div class="avatar" aria-hidden="true">
-        <svg viewBox="0 0 40 40"><circle cx="20" cy="15" r="8" fill="#ffd8b5"/><path d="M8 38c0-8 5-12 12-12s12 4 12 12z" fill="#2f6fa3"/><path d="M12 13c1-6 15-7 16 0-3-2-12-2-16 0z" fill="#4b3621"/><rect x="11" y="31" width="7" height="4" rx="1" fill="#ffc233"/></svg>
-      </div>
       <div class="bubble"><b>Instructor</b><span id="instructorText"></span></div>
     </div>
 
     <div id="dash" aria-label="Speedometer">
       <div class="blink left" id="blinkL" aria-hidden="true">◀</div>
       <div class="speed"><span id="speedNum">0</span><small>mph</small><em id="gear">D</em></div>
-      <div class="limit" id="limitSign"><small>SPEED<br>LIMIT</small><b id="limitNum">25</b></div>
+      <div class="limit" id="limitSign"><small><span>SPEED<br></span>LIMIT</small><b id="limitNum">25</b></div>
       <div class="blink right" id="blinkR" aria-hidden="true">▶</div>
     </div>
 
@@ -57,11 +53,12 @@
     <div id="confetti" aria-hidden="true"></div>
 
     <div id="hudButtons">
-      <button class="icon-btn" id="mapBtn" title="Town map (M)" aria-label="Open town map">🗺️</button>
-      <button class="icon-btn" id="resetBtn" title="Stuck? Put the car back on the road (R)" aria-label="Reset car onto the road">↺</button>
-      <button class="icon-btn" id="pauseBtn" title="Pause (Esc)" aria-label="Pause">⏸</button>
+      <button class="icon-btn" id="mapBtn" title="Town map (M)" aria-label="Open town map" data-icon="Map"></button>
+      <button class="icon-btn" id="resetBtn" title="Stuck? Put the car back on the road (R)" aria-label="Reset car onto the road" data-icon="RotateCcw"></button>
+      <button class="icon-btn" id="pauseBtn" title="Pause (Esc)" aria-label="Pause" data-icon="Pause"></button>
     </div>
 
+    <div id="mobileCredits"></div>
     <div id="touchGuide" aria-hidden="true">
       <span id="steerHint">Tilt</span>
       <span class="touch-track"></span>
@@ -75,55 +72,32 @@
 
   <!-- ================= TITLE ================= -->
   <div id="titleScreen" class="layer screen">
-    <div class="title-wrap">
-      <div class="title-left">
-        <div class="brand"><span class="brand-dot"></span>Practice only</div>
-        <h1>AI Road Test<span>Permit Drive</span></h1>
-        <p class="mobile-intro">Practice only. Scores and game hours never earn credentials or authorize AI use. Turn sideways. Tilt to steer, hold the road for gas, and lift to brake.</p>
-        <p class="lede">Practice only. Scores, credits and simulated hours never earn an AI Permit or License or give permission to use AI.</p>
-
-        <div class="how">
-          <div class="how-item">
-            <div class="how-icon light"><i></i><i></i><i></i></div>
-            <div><b>Red light = AI question</b><span>Stop behind the line. Answer a "what would you do?" question. Right answers earn game credits.</span></div>
-          </div>
-          <div class="how-item">
-            <div class="how-icon stop">STOP</div>
-            <div><b>Stop sign = Road Note</b><span>Come to a full stop and read a quick fact about AI history or how AI works.</span></div>
-          </div>
-          <div class="how-item">
-            <div class="how-icon shield">⏱</div>
-            <div><b>Log 6 practice hours</b><span>Follow the blue arrows to a new destination each hour. The day turns to sunset as your hours add up.</span></div>
-          </div>
-          <div class="how-item">
-            <div class="how-icon shield">🛡️</div>
-            <div><b>Drive like it counts</b><span>Your instructor is watching your speed, your lane, your stops and your turn signals.</span></div>
-          </div>
-        </div>
+    <main class="title-wrap">
+      <div class="brand"><span data-icon="Route"></span>AI Road Test · Practice only</div>
+      <h1>Permit <span>Drive</span></h1>
+      <p class="lede">Practice only. Scores, credits and simulated hours never earn an AI Permit or License or give permission to use AI.</p>
+      <div class="how">
+        <div><span class="signal" aria-hidden="true"><i></i><i></i><i></i></span><span><b>Red light</b> Stop to answer an AI question.</span></div>
+        <div><span class="how-icon stop" aria-hidden="true">STOP</span><span><b>Stop sign</b> Make a full stop for a Road Note.</span></div>
+        <div><span data-icon="Navigation"></span><span><b>Blue arrows</b> Follow them to each destination.</span></div>
       </div>
-
-      <div class="title-right">
-        <div class="id-card" aria-label="Your Practice">
-          <div class="id-top"><span>PRACTICE DRIVE</span><span class="id-state">GAME</span></div>
-          <div class="id-body">
-            <div class="id-photo" aria-hidden="true">
-              <svg viewBox="0 0 64 64"><circle cx="32" cy="24" r="12" fill="#9fb7cf"/><path d="M10 62c0-14 10-20 22-20s22 6 22 20z" fill="#9fb7cf"/></svg>
-            </div>
-            <div class="id-fields">
-              <label for="nameInput">Nickname only <span class="mobile-only">(optional)</span></label>
-              <input id="nameInput" maxlength="28" placeholder="No real names" autocomplete="off">
-              <div class="id-row"><span>MODE</span><b>Practice</b></div>
-              <div class="id-row"><span>GUIDE</span><b>Instructor on board</b></div>
-            </div>
-          </div>
-          <div class="id-goal"><span id="goalText">Goal: 12 game credits</span></div>
+      <div class="driver">
+        <label for="nameInput">Nickname only <span>(optional)</span></label>
+        <input id="nameInput" maxlength="28" placeholder="No real names" autocomplete="off" autocapitalize="words" spellcheck="false" aria-describedby="storageMessage">
+        <p class="mobile-intro"><span class="compact-practice">Practice only. No AI permission or credentials. </span>Hold the road for gas. Lift to brake.</p>
+        <div class="start-steering touch-help" role="group" aria-label="Choose steering">
+          <button id="chooseTilt" type="button" aria-pressed="true">Tilt</button>
+          <button id="chooseTouch" type="button" aria-pressed="false">Touch</button>
         </div>
         <div class="title-actions">
-          <button class="btn primary big" id="startBtn" disabled>Loading game…</button>
-          <button class="btn ghost" id="resumeBtn" hidden>Resume saved drive</button>
+          <button class="btn primary big" id="resumeBtn" hidden>Resume drive</button>
+          <button class="btn primary big" id="startBtn" disabled>Loading town…</button>
         </div>
-        <details class="controls">
-          <summary>Controls</summary>
+        <div id="storageMessage" role="status">Progress saves in this browser.</div>
+      </div>
+      <div class="goal" id="goalText">12 game credits · 6 practice hours</div>
+      <details class="controls">
+        <summary><i data-icon="Keyboard"></i>Controls<i data-icon="ChevronDown"></i></summary>
           <table class="keyboard-help">
             <tr><td><kbd>W</kbd>/<kbd>↑</kbd></td><td>Gas</td></tr>
             <tr><td><kbd>S</kbd>/<kbd>↓</kbd></td><td>Brake, then reverse</td></tr>
@@ -136,23 +110,23 @@
             <tr><td><kbd>Esc</kbd></td><td>Pause</td></tr>
             <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Choose an answer</td></tr>
           </table>
-        </details>
-      </div>
-    </div>
+      </details>
+    </main>
   </div>
 
   <!-- ================= PAUSE ================= -->
   <div id="pauseScreen" class="layer screen dim" hidden>
     <div class="sheet">
       <div class="pause-head">
-        <h2>Practice paused</h2>
-        <!-- Phones have no permit tracker on the road, so Pause shows progress at a glance. -->
-        <div id="pauseProgress" class="mobile-only" aria-label="Progress so far"></div>
+        <h2>Paused</h2>
+        <p id="pauseRoute"></p>
+        <div id="pauseProgress" aria-label="Progress so far"></div>
       </div>
       <div class="pause-cols">
         <div class="pause-col pause-nav">
           <div class="sheet-grid">
             <button class="btn primary" id="resumeDriveBtn">Keep driving</button>
+            <button class="btn" id="reviewBtn" hidden>Review missed questions</button>
             <button class="btn" id="notesBtn">Road Notes logbook</button>
             <button class="btn" id="logBtn">Driving log so far</button>
             <button class="btn" id="helpBtn">How to play</button>
@@ -183,13 +157,15 @@
             <label><input type="checkbox" id="optSound" checked> Sound</label>
             <label><input type="checkbox" id="optEngine" checked> Engine hum</label>
             <label><input type="checkbox" id="optSignals" checked> Turn-signal reminders</label>
+            <label><input type="checkbox" id="optMotion"> Reduce motion</label>
             <label>Graphics
               <select id="optQuality"><option value="high">High</option><option value="normal">Normal</option><option value="low">Low (older laptops)</option></select>
             </label>
             <label>Camera
-              <select id="optCamera"><option value="chase">Behind the car</option><option value="far">Far behind</option><option value="hood">Driver's view</option></select>
+              <select id="optCamera"><option value="chase">Chase</option><option value="far">Wide</option><option value="hood">Driver</option></select>
             </label>
           </div>
+          <div id="saveState" role="status"></div>
           <div class="sheet-foot">
             <button class="btn danger ghost" id="restartBtn">Start a new drive</button>
           </div>
@@ -203,28 +179,40 @@
     <div class="sheet wide">
       <div class="sheet-head"><h2>How to play</h2><button class="btn ghost" id="closeHelpBtn">Back</button></div>
       <div class="help-grid">
-        <div><b>🚦 Red light</b><span>Stop behind the white line. You get an AI question. A right answer earns a game credit.</span></div>
-        <div><b>🟢 Green light</b><span>Drive through. Yellow means stop if you safely can.</span></div>
-        <div><b>🛑 Stop sign</b><span>Come to a full stop at the line to collect a Road Note about AI. Rolling through misses it.</span></div>
-        <div><b>➤ Blue arrows</b><span>Follow them to your practice-hour destination. Directions show at the top.</span></div>
-        <div><b>⏱ Practice hours</b><span>Each destination logs one hour. The day turns to sunset as you log all six.</span></div>
-        <div><b>🎓 Finish</b><span>Earn 3 credits in each category (12 total), then park in the gold circle at the Permit Office.</span></div>
-        <div><b>🛡️ Safe driving</b><span>Speeding, running lights, rolling stops, the wrong lane and bumps cost points. Clean driving earns them back.</span></div>
-        <div><b>🎯 Perfect stops</b><span>Stop within a car length of the white line for a perfect stop.</span></div>
-        <div><b>↺ Stuck?</b><span>Press R (or the ↺ button) to put the car back on the road. No points lost.</span></div>
-        <div><b>🔊 Read aloud</b><span>Every card has a Read aloud button that reads the question or note to you.</span></div>
+        <div><b><i data-icon="CirclePause"></i>Red light</b><span>Stop behind the white line. You get an AI question. A right answer earns a game credit.</span></div>
+        <div><b><i data-icon="Play"></i>Green light</b><span>Drive through. Yellow means stop if you safely can.</span></div>
+        <div><b><i data-icon="CircleAlert"></i>Stop sign</b><span>Come to a full stop at the line to collect a Road Note about AI. Rolling through misses it.</span></div>
+        <div><b><i data-icon="Navigation"></i>Blue arrows</b><span>Follow them to your practice-hour destination. Directions show at the top.</span></div>
+        <div><b><i data-icon="Clock3"></i>Practice hours</b><span>Each of the first five destinations logs one practice hour. Extra routes let you earn missing credits.</span></div>
+        <div><b><i data-icon="MapPin"></i>Lakeview Overlook</b><span>Park in the blue circle. Think through the question or discuss it with a partner.</span></div>
+        <div><b><i data-icon="RotateCcw"></i>Second look</b><span>If you miss a question, open Second look in Pause. Check the reason and try again at a red light.</span></div>
+        <div><b><i data-icon="Flag"></i>Finish</b><span>Finish five routes and earn <span class="help-goal"></span>. Park in the gold circle at the Permit Office for hour six.</span></div>
+        <div><b><i data-icon="ShieldCheck"></i>Safe driving</b><span>Run one red light and you get a warning. Run a second and you go back to the Permit Office. You keep your progress.</span></div>
+        <div><b><i data-icon="Target"></i>Perfect stops</b><span>Stop within a car length of the white line for a perfect stop.</span></div>
+        <div><b><i data-icon="RotateCcw"></i>Stuck?</b><span>Press R (or the reset button) to put the car back on the road. No points lost.</span></div>
+        <div><b><i data-icon="Volume2"></i>Read aloud</b><span>Select Read aloud to hear the card. Select Stop to end the reading.</span></div>
       </div>
       <div class="help-grid touch-grid">
-        <div><b>📱 Steer</b><span>Tilt your phone like a steering wheel. Or choose Touch in Pause and slide your thumb left or right.</span></div>
-        <div><b>👆 Gas and brake</b><span>Hold anywhere on the road to go. Lift your finger to brake.</span></div>
-        <div><b>🚦 Red light</b><span>Lift at the white line. You get an AI question. A right answer earns a game credit.</span></div>
-        <div><b>🛑 Stop sign</b><span>Come to a full stop at the line to collect a Road Note about AI. Tap Drive on when you finish reading.</span></div>
-        <div><b>➤ Blue arrows</b><span>Follow them to each practice-hour destination. The day turns to sunset as you log all six hours.</span></div>
-        <div><b>🎓 Finish</b><span>Earn 3 credits in each category (12 total), then park in the gold circle at the Permit Office.</span></div>
-        <div><b>🛡️ Safe driving</b><span>Speeding, running lights, rolling stops, the wrong lane and bumps cost points. Clean driving earns them back.</span></div>
-        <div><b>⏸ Pause</b><span>Your progress, the town map, turn signals, reverse, Reset car and Recenter tilt are all in Pause.</span></div>
+        <div><b><i data-icon="CarFront"></i>Steer</b><span>Tilt your phone like a steering wheel. Or choose Touch in Pause and slide your thumb left or right.</span></div>
+        <div><b><i data-icon="MoveRight"></i>Gas and brake</b><span>Hold anywhere on the road to go. Lift your finger to brake.</span></div>
+        <div><b><i data-icon="CirclePause"></i>Red light</b><span>Lift at the white line. You get an AI question. A right answer earns a game credit.</span></div>
+        <div><b><i data-icon="CircleAlert"></i>Stop sign</b><span>Come to a full stop at the line to collect a Road Note about AI. Tap Drive on when you finish reading.</span></div>
+        <div><b><i data-icon="Navigation"></i>Blue arrows</b><span>Follow them to each practice-hour destination. The day turns to sunset as you log all six hours.</span></div>
+        <div><b><i data-icon="MapPin"></i>Lakeview Overlook</b><span>Park in the blue circle. Think through the question or discuss it with a partner.</span></div>
+        <div><b><i data-icon="RotateCcw"></i>Second look</b><span>If you miss a question, open Second look in Pause. Check the reason and try again at a red light.</span></div>
+        <div><b><i data-icon="Flag"></i>Finish</b><span>Finish five routes and earn <span class="help-goal"></span>. Park in the gold circle at the Permit Office for hour six.</span></div>
+        <div><b><i data-icon="ShieldCheck"></i>Safe driving</b><span>Run one red light and you get a warning. Run a second and you go back to the Permit Office. You keep your progress.</span></div>
+        <div><b><i data-icon="Pause"></i>Pause</b><span>Your progress, the town map, turn signals, reverse, Reset car and Recenter tilt are all in Pause.</span></div>
       </div>
-      <p class="muted keyboard-help" style="font-weight:700">Keys: W/↑ gas · S/↓ brake then reverse · A D/← → steer · Space brake · Q/E turn signals · C camera · M map · R reset car · Esc pause</p>
+      <p class="muted keyboard-help" style="font-weight:700">W/↑ gas · S/↓ brake then reverse · A D/← → steer · Space brake · Q/E turn signals · C camera · M map · R reset car · Esc pause</p>
+    </div>
+  </div>
+
+  <div id="reviewScreen" class="layer screen dim" hidden>
+    <div class="sheet wide">
+      <div class="sheet-head"><h2>Second look</h2><button class="btn ghost" id="closeReviewBtn">Back</button></div>
+      <p class="muted">Think through each decision, then check the explanation. Earn credits at red lights.</p>
+      <div id="reviewList"></div>
     </div>
   </div>
 
@@ -232,13 +220,18 @@
   <div id="mapScreen" class="layer screen dim" hidden>
     <div class="sheet wide">
       <div class="sheet-head"><h2>Town map</h2><button class="btn ghost" id="closeMapBtn">Close (M)</button></div>
-      <canvas id="bigmap" width="760" height="760"></canvas>
+      <canvas id="bigmap" width="1000" height="1000" role="img" aria-label="Town streets and your current route"></canvas>
+      <div class="map-info">
+        <p id="mapGoal"></p>
+        <div id="mapItinerary" aria-label="Practice destinations"></div>
       <div class="legend">
+        <span><i class="lg route"></i>Route</span>
         <span><i class="lg you"></i>You</span>
         <span><i class="lg sig"></i>Traffic light</span>
         <span><i class="lg stop"></i>Stop sign</span>
         <span><i class="lg office"></i>Permit Office</span>
         <span><i class="lg look"></i>Scenic overlook</span>
+      </div>
       </div>
     </div>
   </div>
@@ -249,6 +242,17 @@
       <div class="sheet-head"><h2>Road Notes logbook</h2><button class="btn ghost" id="closeNotesBtn">Back</button></div>
       <p class="muted" id="notesSummary"></p>
       <div id="notesList" class="notes-list"></div>
+    </div>
+  </div>
+
+  <div id="restartScreen" class="layer screen dim" hidden>
+    <div class="sheet">
+      <h2>Start a new drive?</h2>
+      <p id="restartMessage">Starting over replaces the drive saved in this browser, including credits and Road Notes.</p>
+      <div class="setup-actions">
+        <button class="btn primary" id="cancelRestart">Go back</button>
+        <button class="btn danger" id="confirmRestart">Replace saved drive</button>
+      </div>
     </div>
   </div>
 
@@ -273,31 +277,34 @@
 <!-- three.js r185 (MIT), bundled locally so the game works offline -->
 <script src="vendor/three.min.js?v=20"></script>
 <!-- Editable content -->
-<script src="content/settings.js?v=20"></script>
-<script src="content/questions.js?v=20"></script>
+<script src="content/settings.js?v=36"></script>
+<script src="content/questions.js?v=40"></script>
 <script src="content/road-notes.js?v=20"></script>
 <!-- Game -->
 <script src="js/util.js?v=20"></script>
-<script src="js/map.js?v=21"></script>
-<script src="js/builder.js?v=20"></script>
+<script src="js/icons.js?v=36"></script>
+<script src="js/progress.js?v=42"></script>
+<script src="js/map.js?v=43"></script>
+<script src="js/builder.js?v=36"></script>
 <script src="js/foliage.js?v=23"></script>
 <script src="js/world.js?v=24"></script>
-<script src="js/sky.js?v=21"></script>
+<script src="js/sky.js?v=36"></script>
 <script src="js/pedestrians.js?v=24"></script>
 <script src="js/props.js?v=22"></script>
-<script src="js/lessons.js?v=27"></script>
+<script src="js/lessons.js?v=43"></script>
 <script src="js/assets-data.js?v=24"></script>
 <script src="js/maple.js?v=23"></script>
 <script src="js/assets.js?v=23"></script>
-<script src="js/vehicles.js?v=21"></script>
-<script src="js/car.js?v=26"></script>
+<script src="js/vehicles.js?v=36"></script>
+<script src="js/car.js?v=36"></script>
 <script src="js/traffic.js?v=21"></script>
-<script src="js/rules.js?v=21"></script>
-<script src="js/audio.js?v=20"></script>
-<script src="js/ui.js?v=32"></script>
+<script src="js/rules.js?v=43"></script>
+<script src="js/audio.js?v=42"></script>
+<script src="js/narration.js?v=42"></script>
+<script src="js/ui.js?v=43p"></script>
 <script src="js/tilt-steering.js?v=3"></script>
 <script src="js/touch-drive.js?v=3"></script>
-<script src="js/game.js?v=30"></script>
+<script src="js/game.js?v=43p"></script>
   <script type="module" src="/js/analytics.js" data-vd-page="/aipermitgame/" data-vd-title="AI Road Test: Permit Drive"></script>
 </body>
 </html>

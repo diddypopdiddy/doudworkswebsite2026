@@ -58,7 +58,7 @@ RT.createLessons = function (scene, map, world) {
   };
 
   const LESSONS = [
-    { title: 'Hour 1 · Neighborhood streets', dest: 'school', intro: 'Hour 1: quiet streets. Drive to Pathway School. Make full stops at every stop sign.' },
+    { title: 'Hour 1 · Neighborhood streets', dest: 'school', intro: 'Drive to Pathway School. Stop at red lights to answer AI questions.' },
     { title: 'Hour 2 · Downtown traffic', dest: 'downtown', intro: 'Hour 2: downtown. Avenues have traffic lights. Stop on red and wait for green.' },
     { title: 'Hour 3 · The plaza', dest: 'plaza', intro: 'Hour 3: head to Pathway Plaza. Watch your speed. Side streets are 25 mph.' },
     { title: 'Hour 4 · Lakeside drive', dest: 'overlook', intro: 'Hour 4: drive out to the lake and pull into the overlook. Enjoy the view!' },
@@ -288,7 +288,7 @@ RT.createLessons = function (scene, map, world) {
     if (!plan) return { icon: '📍', text: 'Head to ' + dest.name, dist: here };
     if (plan.inside) return { icon: '◎', text: 'Park in the ' + (dest === DESTS.office ? 'gold circle' : 'blue ring'), dist: here };
     if (plan.exit) {
-      return { icon: plan.exit.turn === 'left' ? '↰' : '↱', text: 'Pull out and turn ' + plan.exit.turn + ' onto ' + plan.exit.name,
+      return { icon: plan.exit.turn === 'left' ? '↰' : '↱', text: 'Turn ' + plan.exit.turn + ' onto ' + plan.exit.name,
         dist: Math.hypot(plan.exit.pt.x - s.x, plan.exit.pt.z - s.z) };
     }
     const turnStep = (t, name, dist) => ({ icon: t === 'left' ? '↰' : '↱', text: 'Turn ' + t + ' onto ' + name, dist });
@@ -309,11 +309,12 @@ RT.createLessons = function (scene, map, world) {
       return { icon: side === 'right' ? '↱' : '↰', text: 'Pull into ' + dest.label + ' on your ' + side,
         dist: Math.hypot(dest.gate.x - s.x, dest.gate.z - s.z) };
     }
-    return { icon: '↑', text: here < 90 ? 'Drive into the blue ring' : 'Continue to ' + dest.name, dist: here };
+    return { icon: '↑', text: here < 90 ? 'Enter the blue ring' : 'Continue to ' + dest.name, dist: here };
   }
 
   // ---------- chevrons on the road ----------
   // A bright arrow over a dark one, so the trail reads on pale concrete and on dark asphalt.
+  let animate = true;
   const MAXC = 30;
   const shape = new T.Shape();
   shape.moveTo(-1, -0.6); shape.lineTo(0, 0.35); shape.lineTo(1, -0.6); shape.lineTo(1, 0.15); shape.lineTo(0, 1.1); shape.lineTo(-1, 0.15); shape.closePath();
@@ -322,8 +323,8 @@ RT.createLessons = function (scene, map, world) {
   chevG.rotateX(-Math.PI / 2); chevG.rotateY(Math.PI); // lie flat, pointing the way the car drives
   chevG.scale(1.25, 1, 1.6);
   const backG = chevG.clone(); backG.scale(1.3, 1, 1.3);
-  const chevMat = new T.MeshBasicMaterial({ color: 0x2fd6ff, transparent: true, opacity: 0.95, depthWrite: false, fog: false });
-  const backMat = new T.MeshBasicMaterial({ color: 0x0a2a4d, transparent: true, opacity: 0.6, depthWrite: false, fog: false });
+  const chevMat = new T.MeshBasicMaterial({ color: 0x37deff, transparent: true, toneMapped: false, opacity: 0.95, depthWrite: false, fog: false });
+  const backMat = new T.MeshBasicMaterial({ color: 0x061a35, toneMapped: false, transparent: true, opacity: 0.86, depthWrite: false, fog: false });
   const back = new T.InstancedMesh(backG, backMat, MAXC), chev = new T.InstancedMesh(chevG, chevMat, MAXC);
   // These instances follow the car. The empty title-screen bounds never describe the route.
   for (const [mesh, order] of [[back, 2], [chev, 3]]) { mesh.frustumCulled = false; mesh.renderOrder = order; mesh.count = 0; scene.add(mesh); }
@@ -336,7 +337,7 @@ RT.createLessons = function (scene, map, world) {
   function drawChevrons(dt, car) {
     hideChevrons();
     if (polyline.length < 2) return;
-    flow = (flow + dt * 7) % SPACING;
+    flow = animate ? (flow + dt * 4) % SPACING : 0;
     // start from the point of the line closest to the car (it was drawn from the car, so look near its start)
     const s = car.state;
     let bestD = Infinity, startAlong = 0;
@@ -365,7 +366,7 @@ RT.createLessons = function (scene, map, world) {
     }
     chev.count = back.count = n;
     chev.instanceMatrix.needsUpdate = back.instanceMatrix.needsUpdate = true;
-    chevMat.opacity = 0.86 + Math.sin(performance.now() / 300) * 0.09;
+    chevMat.opacity = animate ? 0.94 + Math.sin(performance.now() / 400) * 0.06 : 1;
   }
 
   function setDestination(id) {
@@ -385,15 +386,15 @@ RT.createLessons = function (scene, map, world) {
     recalc -= dt;
     if (recalc <= 0) { recalc = 0.2; refresh(car); }
     drawChevrons(dt, car);
-    destBeacon.userData.ring.rotation.z += dt;
+    if (animate) destBeacon.userData.ring.rotation.z += dt;
     const s = car.state;
     // Street stops count as soon as the car is in the ring; parking stops need a full stop.
-    const arrived = Math.hypot(s.x - dest.x, s.z - dest.z) < dest.r && (!dest.park || Math.abs(s.v) < 1.2);
+    const arrived = Math.hypot(s.x - dest.x, s.z - dest.z) < dest.r && (!dest.park || Math.abs(s.v) < 0.4);
     return { ...last, arrived, destName: dest.name, icon2: dest.icon };
   }
 
   function hide() { hideChevrons(); destBeacon.visible = false; }
 
-  return { DESTS, LESSONS, EXTRA, setDestination, update, hide,
+  return { DESTS, LESSONS, EXTRA, setDestination, update, hide, setMotion(on) { animate = on; },
     get polyline() { return polyline; }, get dest() { return dest; }, get plan() { return plan; } };
 };

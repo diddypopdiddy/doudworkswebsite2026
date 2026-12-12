@@ -35,6 +35,7 @@ export const SHORTCUTS = {
   ],
 };
 const ACTIVITIES = {
+  "steady-spell": "Choose Practice words. Build “am” and “at,” then add one letter to turn “at” into “sat.”",
   "ai-road-test": "Collect a Road Note at a stop sign. Can you use that advice to answer a question at a red light?",
   "rethink": "Play with 3 to 8 people. When it’s your turn to judge, ask each inventor who would use their idea.",
   "seat-wizard": "Load the sample class. Compare the random groups with the crews you’d build around students’ role choices.",
@@ -67,7 +68,7 @@ export const SHELVES = [
   { floorY: 135, row: [B("orange", 1.2, 1.0), B("brown", 1.3, 0.96), B("ivory", 1.15, 1.04), P(1, 1.3, 1.075), B("slate", 1.15, 0.82), P(6, 1.275, 0.955), P(0, 1.3, 0.925),
     B("ivory", 1.3, 0.98), B("sand", 1.15, 1.06), P(2, 1.3, 0.96), B("brown", 1.15, 1.0), B("orange", 1.3, 0.95), B("sand", 1.2, 1.0)] },
   { floorY: 568, row: [P(5, 1.3, 1.09), B("ivory", 1.2, 1.05), P(3, 1.3, 1.05), B("ink-blue", 1.2, 0.86), B("brick", 1.25, 0.97), P(7, 1.3, 0.95), P(4, 1.3, 1.0),
-    P(8, 1.2, 0.99), B("brown", 1.3, 1.04), { ...B("rust", 1.2, 1), gap: 34 }, { plant: true }] },
+    P(8, 1.2, 0.99), P(9, 1.275, 1.04), { ...B("rust", 1.2, 1), gap: 34 }, { plant: true }] },
 ];
 
 export default {

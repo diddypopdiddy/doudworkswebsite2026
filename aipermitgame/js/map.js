@@ -63,24 +63,24 @@ RT.buildMap = function () {
     if (!removed.has(id)) addSeg(id, nodeAt(i, j), nodeAt(i, j + 1), 'z', colW(i), colNames[i], isAveCol(i) ? 'avenue' : 'street');
   }
 
-  // Intersection control: avenues get traffic lights, quiet streets get stop signs.
+  // The guided route repeatedly uses Hopper through downtown. Signal its two
+  // central crossings without changing street widths, speeds or turn routes.
   for (const n of nodes) {
     const exits = Object.keys(n.exits).filter((k) => n.exits[k] !== null);
     n.degree = exits.length;
     // (compare with null: street number 0 is a real street)
     if (n.exits.N === null && n.exits.S === null) n.halfX = 0;
     if (n.exits.E === null && n.exits.W === null) n.halfZ = 0;
-    if (n.degree >= 3) n.kind = (isAveCol(n.i) || isAveRow(n.j)) ? 'signal' : 'stop';
+    const downtownHopper = n.i === 2 && (n.j === 2 || n.j === 3); // Elm and Maple
+    if (n.degree >= 3) n.kind = (isAveCol(n.i) || isAveRow(n.j) || downtownHopper) ? 'signal' : 'stop';
   }
   // Which travel axes must stop at a stop-sign intersection. Side streets meeting the
-  // ring road get a two-way stop (the ring keeps moving); two quiet interior corners
-  // are two-way as well, the rest are all-way stops.
-  const twoWayInterior = { [2 + 2 * N]: ['ns'], [3 + 2 * N]: ['ew'] };
+  // ring road yield to the ring. At Babbage and Elm, only Elm stops.
   for (const n of nodes) {
     if (n.kind !== 'stop') continue;
     if (n.i === 0 || n.i === N - 1) n.stopAxes = ['ew'];
     else if (n.j === 0 || n.j === N - 1) n.stopAxes = ['ns'];
-    else n.stopAxes = twoWayInterior[n.id] || ['ns', 'ew'];
+    else n.stopAxes = n === nodeAt(3, 2) ? ['ew'] : ['ns', 'ew'];
     n.allWay = n.stopAxes.length === 2;
   }
   const stopsFor = (n, axis) => n.kind === 'stop' && n.stopAxes.includes(axis);
@@ -140,7 +140,7 @@ RT.buildMap = function () {
   const lot = { x0: office.x0 + 16, x1: office.x0 + 58, z0: office.z0 - 0.5, z1: office.z0 + 22 };
   drive.push(lot);
   const finishSpot = { x: (lot.x0 + lot.x1) / 2, z: lot.z0 + 13, r: 6 };
-  const spawn = { x: lot.x0 + 9, z: lot.z0 + 14, heading: Math.PI }; // nose pointing north toward Maple St
+  const spawn = { x: lot.x0 + 11.5, z: lot.z0 + 16, heading: Math.PI }; // nose pointing north toward Maple St
 
   // Scenic overlook pad on the east side of Ridge Rd, looking out over the lake.
   const ridge = nodeAt(N - 1, 2);

@@ -14,7 +14,13 @@ RT.startGame = function (savedPrefs = {}) {
   // ---------- preferences ----------
   const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   const prefs = { quality: isTouch ? 'normal' : 'high', camera: 'chase', sound: true, engine: true, signals: settings.turnSignalReminders, ...savedPrefs };
-  const savePrefs = () => { try { store && store.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* ignore */ } };
+  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (typeof prefs.motion !== 'boolean') prefs.motion = motionQuery.matches;
+  if (!['chase','far','hood'].includes(prefs.camera)) prefs.camera = 'chase';
+  const savePrefs = () => {
+    if (!store) return false;
+    try { store.setItem(PREF_KEY, JSON.stringify(prefs)); return true; } catch { return false; }
+  };
   const PRESETS = {
     high: { pixelRatio: Math.min(window.devicePixelRatio || 1, 2), shadows: true, shadowSize: 2048, traffic: 16, aa: true, pbr: true, bloom: true, paint: 'clearcoat' },
     normal: { pixelRatio: Math.min(window.devicePixelRatio || 1, 1.25), shadows: true, shadowSize: 1024, traffic: 12, aa: true, pbr: true, bloom: false, paint: 'standard' },
@@ -67,7 +73,7 @@ RT.startGame = function (savedPrefs = {}) {
   }
   const props = RT.createProps(scene, map, quality);
   const lessons = RT.createLessons(scene, map, world);
-  let skyT = 0.55;
+  let skyT = 0.68;
   const camera = new T.PerspectiveCamera(60, 1, 0.5, 2200);
   const car = RT.createPlayerCar(scene, map);
   const signals = RT.createSignals(map);
@@ -91,77 +97,97 @@ RT.startGame = function (savedPrefs = {}) {
   resize();
 
   // ---------- progress ----------
-  function freshProgress(name) {
-    return {
-      v: 1, name: name || '', credits: Object.fromEntries(cats.map((c) => [c.id, 0])),
-      usedQ: [], missed: [], answered: 0, firstTry: 0, firstTryAsked: 0, lastCat: null,
-      seenNotes: [], noteCursor: 0, seenRefl: [], score: 100,
-      hours: 0, tips: {},
-      stats: { perfectStops: 0, cleanBonus: 0, redStops: 0, fullStops: 0, redRun: 0, rolled: 0, speeding: 0, wrongSide: 0, crashes: 0, curbs: 0, turns: 0, signaled: 0, distance: 0, time: 0, questions: 0, correct: 0, reflections: 0 },
-      complete: false, finished: false, freeDrive: false
-    };
-  }
-  let P = freshProgress('');
+  const progress = RT.createProgress(cats, GOAL, QUESTIONS, NOTES, REFLECTIONS);
+  const HOURS = progress.hours;
+  let P = progress.fresh(), signedLog = null, storageOK = !!store, unreadableSave = false;
+  const totalCredits = () => progress.total(P);
+  const isReturning = () => progress.returning(P);
   function loadSave() {
     try {
-      const raw = store && store.getItem(SAVE_KEY);
+      const raw = store?.getItem(SAVE_KEY);
       if (!raw) return null;
-      const p = JSON.parse(raw);
-      if (!p || p.v !== 1 || !p.credits || !p.stats) return null;
-      const base = freshProgress(p.name);
-      return Object.assign(base, p, { stats: Object.assign(base.stats, p.stats), credits: Object.assign(base.credits, p.credits) });
-    } catch (e) { return null; }
+      const p = progress.restore(JSON.parse(raw));
+      unreadableSave = !p;
+      return p;
+    } catch { unreadableSave = true; return null; }
   }
-  function save() { try { store && store.setItem(SAVE_KEY, JSON.stringify(P)); } catch (e) { /* storage unavailable: keep playing */ } }
-  const totalCredits = () => cats.reduce((n, c) => n + Math.min(GOAL, P.credits[c.id]), 0);
-  const HOURS = 6;
-  // Finishing needs every credit AND hours 1-5; hour 6 is the drive back to finish the log.
-  const isReturning = () => P.complete && P.hours >= HOURS - 1 && !P.finished;
+  function saveStatus(ok) {
+    if (storageOK && !ok) ui.toast('Saving unavailable. Keep this tab open.', null, true);
+    storageOK = ok;
+    const label = ui.$('saveState');
+    label.textContent = !ok ? 'Progress cannot be saved. Keep this tab open.' :
+      P.freeDrive ? 'Your game log stays unchanged.' : 'Saved in this browser';
+    label.classList.toggle('error', !ok);
+  }
+  function checkpoint() {
+    const { x, z, heading } = car.state;
+    const ap = rules.approach;
+    // An unanswered card must be offered again on resume. An earned stop must not pay twice.
+    const cleared = ap && (ap.stoppedDone || (ap.answered && !questionOpen) || (ap.kind === 'signal' && ap.crossed)) ? ap.key : rules.resumeStop;
+    const id = questionOpen || (!ap?.answered && ap?.retryId);
+    const pending = id && ap ? {id, key: ap.key} : rules.resumePending;
+    return { x, z, heading, cleared, pending, reflected: rules.reflected };
+  }
+  function save() {
+    if (!store) { saveStatus(false); return false; }
+    P.checkpoint = checkpoint();
+    try {
+      store.setItem(SAVE_KEY, JSON.stringify(signedLog || P));
+      saveStatus(true);
+      return true;
+    } catch { saveStatus(false); return false; }
+  }
 
   // ---------- practice hours ----------
   function currentDest() {
     if (isReturning()) return 'office';
     if (P.hours < HOURS - 1 && !P.finished) return lessons.LESSONS[P.hours].dest;
-    return lessons.EXTRA[Math.max(0, P.hours - (HOURS - 1)) % lessons.EXTRA.length];
+    return lessons.EXTRA[P.extraStops % lessons.EXTRA.length];
   }
   function lessonTitle() {
-    if (isReturning()) return 'Hour 6 · Back to base: finish your game log';
-    if (P.freeDrive) return 'Free drive · ' + lessons.DESTS[currentDest()].name;
-    if (P.hours < HOURS - 1) return lessons.LESSONS[P.hours].title;
-    return 'Extra practice · keep earning credits';
+    const target = lessons.DESTS[currentDest()].name;
+    if (isReturning()) return 'Hour 6 · Permit Office';
+    if (P.freeDrive) return 'Free drive · ' + target;
+    if (P.hours < HOURS - 1) return 'Hour ' + (P.hours + 1) + ' · ' + target;
+    const left = GOAL * cats.length - totalCredits();
+    return 'Extra practice · ' + left + (left === 1 ? ' credit left' : ' credits left');
   }
   function startLesson(announce) {
     lessons.setDestination(currentDest());
     world.finishBeacon.visible = isReturning();
     if (!announce) return;
     // Phones name the lesson in one short line instead of the instructor bubble.
-    if (isTouch) { ui.toast('➤ ' + lessonTitle(), '#34e2ff'); return; }
-    if (isReturning()) ui.say('Hour 6: every credit is earned and your hours are in. Follow the blue arrows back to the Permit Office and park in the gold circle to finish your game log.', 'good', 8);
+    if (isTouch) { ui.toast(lessonTitle(), '#34e2ff'); return; }
+    if (isReturning()) ui.say('Follow the blue arrows back to the Permit Office. Park in the gold circle to log hour six.', 'good', 8);
     else if (P.hours < HOURS - 1 && !P.freeDrive) ui.say(lessons.LESSONS[P.hours].intro + ' Follow the blue arrows on the road.', 'info', 7);
     else ui.say('Next stop: ' + lessons.DESTS[currentDest()].name + '. Red lights still bring questions.', 'info', 5);
   }
   function onArrive() {
-    const destId = currentDest();
-    if (destId === 'office' && isReturning()) return; // the finish handles this one
-    if (!P.freeDrive) {
-      P.hours++;
+    if (isReturning()) return;
+    const earned = progress.arrive(P);
+    if (earned) {
       audio.sfx.stamp();
-      ui.toast('⏱ Practice hour ' + P.hours + ' logged!', '#2f6fa3');
+      ui.toast('Hour ' + P.hours + ' of ' + HOURS + ' logged', '#2f6fa3');
       ui.setHours(P.hours, HOURS);
-      if (P.hours >= HOURS - 1 && !P.complete) ui.say('Practice hours done! You still need a few game credits, so keep driving. Red lights bring questions.', 'good', 6);
     }
+    // Start routing immediately so the driver never coasts past a turn without arrows.
+    const extra = P.hours === HOURS - 1 && !P.complete;
+    startLesson(!extra && (isTouch || isReturning()));
+    if (extra) {
+      const remaining = GOAL * cats.length - totalCredits();
+      ui.say('Stop at red lights for the last ' + remaining + (remaining === 1 ? ' credit.' : ' credits.') +
+        ' Hour six is the drive back to the Permit Office.', 'good', 6);
+      if (!earned || isTouch) ui.toast(lessonTitle(), '#34e2ff');
+    } else if (!isTouch && !isReturning() && !P.freeDrive) ui.say(lessons.LESSONS[P.hours].intro, 'good', 5);
     save();
-    const waitMsg = P.hours >= HOURS - 1 && !P.complete;
-    nextLesson = { t: waitMsg ? 6.5 : 1.2, announce: !waitMsg || isTouch };
-    lessons.setDestination(null);
   }
 
   // ---------- rewards ----------
-  let cleanT = 0, streak = 0, nextLesson = null;
+  let cleanT = 0, streak = 0;
   function praiseStop(ap) {
     if (ap && ap.dlPrev <= 2.5 && ap.dlPrev >= -0.8) {
       P.stats.perfectStops++;
-      ui.toast('🎯 Perfect stop!', '#1fae64');
+      ui.toast('Perfect stop!', '#1fae64');
     }
   }
   function cleanDriving(dt) {
@@ -169,19 +195,21 @@ RT.startGame = function (savedPrefs = {}) {
     cleanT += dt;
     if (cleanT > 45) {
       cleanT = 0;
-      if (P.score < 100) { P.score = Math.min(100, P.score + 2); P.stats.cleanBonus += 2; ui.setScore(P.score); ui.toast('🛡️ Clean driving  +2', '#1fae64'); }
+      if (P.score < 100) { const bonus = Math.min(2, 100 - P.score); P.score += bonus; P.stats.cleanBonus += bonus; ui.setScore(P.score); ui.toast('Clean driving  +' + bonus, '#1fae64'); }
     }
   }
 
   // ---------- game mode ----------
   let mode = 'title'; // title | drive | card | pause | map | notes | log | finish
   let camMode = prefs.camera;
-  let route = null, routeT = 0;
+  let route = null, questionOpen = null;
   let pendingGreen = null;
   let saveT = 0;
 
   const rules = RT.createRules(map, signals, car, settings, {
     isReturning,
+    needsFirstQuestion: () => !P.freeDrive && P.answered === 0,
+    needsPractice: () => P.hours === HOURS - 1 && !P.complete,
     say: (t, tone, secs) => ui.say(t, tone, secs),
     street: (seg) => ui.setStreet(seg.name + ' · ' + seg.limit + ' mph'),
     stopSign: onStopSign,
@@ -195,6 +223,8 @@ RT.startGame = function (savedPrefs = {}) {
   // ---------- question selection ----------
   function nextCategory() {
     const needed = cats.filter((c) => P.credits[c.id] < GOAL);
+    const retry = P.missed.find(m => P.answered - m.at >= 4 && (!needed.length || P.credits[m.cat] < GOAL));
+    if (retry) return { cat: cats.find(c => c.id === retry.cat), practice: !needed.length };
     if (!needed.length) return { cat: cats[Math.floor(Math.random() * cats.length)], practice: true };
     const min = Math.min(...needed.map((c) => P.credits[c.id]));
     let pool = needed.filter((c) => P.credits[c.id] === min);
@@ -210,7 +240,11 @@ RT.startGame = function (savedPrefs = {}) {
     }
     let deck = QUESTIONS.filter((q) => q.category === catId);
     let fresh = deck.filter((q) => !P.usedQ.includes(q.id));
-    if (!fresh.length) { P.usedQ = P.usedQ.filter((id) => !deck.some((q) => q.id === id)); fresh = deck; }
+    if (!fresh.length) {
+      // Keep the first-try history even after exhausting a category.
+      fresh = deck.filter(q => !P.missed.some(m => m.id === q.id));
+      if (!fresh.length) fresh = deck;
+    }
     let pool = fresh;
     if (P.credits[catId] === 0) { const l1 = fresh.filter((q) => q.level === 1); if (l1.length) pool = l1; }
     else if (Math.random() < 0.5) { const l2 = fresh.filter((q) => q.level === 2); if (l2.length) pool = l2; }
@@ -220,44 +254,44 @@ RT.startGame = function (savedPrefs = {}) {
   function openCardMode() { mode = 'card'; clearDriveInput(); audio.setEngine(0, 0, false); }
 
   function onRedLight(ap, release) {
-    P.stats.redStops++;
-    praiseStop(ap);
+    const previous = ap.retryId && QUESTIONS.find(q => q.id === ap.retryId);
+    if (!previous) { P.stats.redStops++; praiseStop(ap); }
     openCardMode();
     audio.sfx.card();
-    const { cat, practice } = nextCategory();
-    const { q, secondLook } = pickQuestion(cat.id);
+    const { cat, practice } = previous ? {cat: cats.find(c => c.id === previous.category), practice: P.complete} : nextCategory();
+    const { q, secondLook } = previous ? {q: previous, secondLook: P.missed.some(m => m.id === previous.id)} : pickQuestion(cat.id);
+    questionOpen = q.id;
+    save();
     const order = U.shuffle([0, 1, 2, 3].slice(0, q.options.length));
     const credited = practice ? false : P.credits[cat.id] < GOAL;
+    let justCompleted = false;
     ui.showQuestion({
-      q, order, secondLook, credited, have: P.credits[cat.id], goal: GOAL,
-      chipCredit: credited ? 'Credit ' + (P.credits[cat.id] + 1) + ' of ' + GOAL : 'Practice',
+      q, order, secondLook, credited,
       onAnswer(correct) {
-        P.answered++; P.stats.questions++;
-        if (!P.usedQ.includes(q.id)) P.usedQ.push(q.id);
-        if (!secondLook) { P.firstTryAsked++; if (correct) P.firstTry++; }
-        P.lastCat = cat.id;
-        P.missed = P.missed.filter((m) => m.id !== q.id);
+        questionOpen = null;
+        progress.recordAnswer(P, q, correct, secondLook);
         streak = correct ? streak + 1 : 0;
-        if (streak >= 3) setTimeout(() => ui.toast('🔥 ' + streak + ' right in a row!', '#e3a514'), 400);
+
         if (correct) {
-          P.stats.correct++;
           audio.sfx.correct();
           if (credited) {
             P.credits[cat.id]++;
             setTimeout(() => audio.sfx.stamp(), 250);
+            justCompleted = !P.complete && progress.complete(P);
+            P.complete = progress.complete(P);
             ui.setPermit(P.credits, GOAL, cat.id);
-            return { title: '+1 ' + cat.label + ' credit (' + P.credits[cat.id] + ' of ' + GOAL + ')', stamp: '✅' };
+            save();
+            return { title: '+1 ' + cat.label + ' credit (' + P.credits[cat.id] + ' of ' + GOAL + ')' };
           }
-          return { title: practice ? 'Correct! Nice practice.' : 'Correct!', stamp: '👍' };
+          save();
+          return { title: practice ? 'Correct! Nice practice.' : 'Correct!' };
         }
         audio.sfx.wrong();
-        if (q.category === cat.id) P.missed.push({ id: q.id, cat: cat.id, at: P.answered });
-        return { title: credited ? 'Not this time. No credit, but now you know.' : 'Not quite.', stamp: '🔁' };
+        save();
+        return { title: 'Take another look', review: true };
       },
       onClose() {
-        const justCompleted = !P.complete && totalCredits() >= GOAL * cats.length;
-        if (justCompleted) P.complete = true;
-        save();
+        if (streak >= 3 && !justCompleted) ui.toast(streak + ' right in a row!', '#e3a514');
         release();
         pendingGreen = { node: ap.node.id, axis: ap.axis, since: 0 };
         mode = 'drive';
@@ -306,33 +340,61 @@ RT.startGame = function (savedPrefs = {}) {
   }
 
   function onOverlook() {
-    if (isTouch) return;
     openCardMode();
     audio.sfx.note();
     const unseen = REFLECTIONS.filter((r) => !P.seenRefl.includes(r.id));
     const r = (unseen.length ? unseen : REFLECTIONS)[Math.floor(Math.random() * (unseen.length || REFLECTIONS.length))];
     if (!P.seenRefl.includes(r.id)) P.seenRefl.push(r.id);
     P.stats.reflections++;
-    ui.showReflection({ r, onClose() { save(); mode = 'drive'; } });
+    // The learning stop and the route checkpoint can occur in the same simulation step.
+    const dest = lessons.dest;
+    if (dest === lessons.DESTS.overlook && Math.hypot(car.state.x - dest.x, car.state.z - dest.z) < dest.r) onArrive();
+    save();
+    ui.showReflection({ r, onClose() { mode = 'drive'; syncSteering(); } });
   }
 
   const VIOLATIONS = {
-    'red-light': { pts: 10, stat: 'redRun', toast: 'Ran a red light', say: 'That light was red. Red means stop behind the white line, every time.' },
     'rolled-stop': { pts: 6, stat: 'rolled', toast: 'Rolling stop', say: 'You rolled through that stop sign. Come to a full stop. You also missed a Road Note!' },
     speeding: { pts: 4, stat: 'speeding', toast: 'Speeding', say: (lim) => 'That counts as speeding. Keep it at or under ' + lim + ' mph.' },
     'wrong-side': { pts: 4, stat: 'wrongSide', toast: 'Wrong side of the road', say: 'Stay on the right side of the road, inside your lane.' },
     crash: { pts: 8, stat: 'crashes', toast: 'Collision', say: 'Whoa! Leave more space between you and other cars.' },
     curb: { pts: 2, stat: 'curbs', toast: 'Bumped the curb', say: 'Easy. You bumped the curb. Slow down before you turn.' }
   };
+  function onRedRun() {
+    const { pulledOver, cost } = progress.runRed(P);
+    openCardMode();
+    cleanT = 0;
+    car.state.v = 0;
+    ui.setScore(P.score);
+    if (pulledOver) {
+      // Reset the car, traffic and navigation, keeping the student's work.
+      // Save the new position immediately, even if the card is still open.
+      placeAtStart();
+      startLesson(false);
+      audio.sfx.pullOver();
+    } else {
+      const ap = rules.approach;
+      pendingGreen = { node: ap.node.id, axis: ap.axis, since: 0 };
+      audio.sfx.warn();
+    }
+    save();
+    ui.showTrafficStop({ pulledOver, cost, onClose() {
+      mode = 'drive';
+      syncSteering();
+      if (pulledOver) startLesson(true);
+    } });
+  }
   function onViolation(type, extra) {
+    if (type === 'red-light') return onRedRun();
     const v = VIOLATIONS[type];
     if (!v || P.freeDrive) { if (v) ui.say(typeof v.say === 'function' ? v.say(extra) : v.say, 'warn', 4); return; }
     P.stats[v.stat]++;
     cleanT = 0;
-    if (type === 'crash' || type === 'curb') shake = 0.35;
-    P.score = Math.max(0, P.score - v.pts);
+    if (!prefs.motion && (type === 'crash' || type === 'curb')) shake = 0.35;
+    const cost = Math.min(P.score, v.pts);
+    P.score -= cost;
     ui.setScore(P.score);
-    ui.toast(v.toast + '  −' + v.pts, null, true);
+    ui.toast(v.toast + (cost ? '  −' + cost : ''), null, true);
     ui.say(typeof v.say === 'function' ? v.say(extra) : v.say, 'warn', 5);
     if (type === 'crash' || type === 'curb') audio.sfx.bump(); else audio.sfx.warn();
   }
@@ -350,10 +412,10 @@ RT.startGame = function (savedPrefs = {}) {
   }
 
   function onFinish() {
-    if (!isReturning()) return;
-    P.hours++;
+    if (!progress.sign(P)) return;
     ui.setHours(P.hours, HOURS);
-    P.finished = true;
+    P.checkpoint = checkpoint();
+    signedLog = JSON.parse(JSON.stringify(P));
     save();
     mode = 'finish';
     clearDriveInput();
@@ -365,16 +427,43 @@ RT.startGame = function (savedPrefs = {}) {
   }
 
   function showLog(final) {
-    ui.renderLog({ final, hours: P.hours, hoursGoal: HOURS, name: P.name, credits: P.credits, goal: GOAL, stats: P.stats, score: P.score, firstTry: P.firstTry, firstTryAsked: P.firstTryAsked, notesSeen: P.seenNotes.length, notesTotal: NOTES.length });
+    const d = signedLog || P;
+    ui.renderLog({ final: d.finished, fromPause: !final, hours: d.hours, hoursGoal: HOURS, name: d.name,
+      credits: d.credits, goal: GOAL, stats: d.stats, score: d.score, firstTry: d.firstTry, firstTryAsked: d.firstTryAsked, byTopic: d.byTopic,
+      notesSeen: d.seenNotes.length, notesTotal: NOTES.length, missed: d.missed.length, signedAt: d.signedAt, storageOK });
     ui.show('finishScreen', true);
-    const $ = ui.$;
     $('logPrint').onclick = () => window.print();
+    if ($('logReview')) $('logReview').onclick = () => openReview(d);
     if (final) {
-      $('logFree').onclick = () => { ui.show('finishScreen', false); P.freeDrive = true; save(); mode = 'drive'; syncSteering(); startLesson(false); ui.say('Free drive! Keep practicing. Your completed game log will not change.', 'good', 5); };
-      $('logNew').onclick = () => newDrive(P.name);
-    } else {
-      $('logBack').onclick = () => { ui.show('finishScreen', false); mode = 'pause'; ui.show('pauseScreen', true); };
-    }
+      $('logFree').onclick = () => {
+        ui.show('finishScreen', false);
+        audio.start();
+        P.freeDrive = true;
+        P.redWarning = false;
+        mode = 'drive';
+        ui.show('hud', true);
+        applyProgressToHud();
+        syncSteering();
+        if (isTouch && steerChoice === 'tilt' && tilt.state !== 'ready') beginTilt();
+        startLesson(false);
+        ui.say('Free drive! Keep practicing. Your game log stays unchanged.', 'good', 5);
+      };
+      $('logNew').onclick = requestRestart;
+    } else $('logBack').onclick = backToPause;
+  }
+
+  let reviewFrom;
+  function openReview(record) {
+    reviewFrom = mode;
+    ui.renderReview(record.missed, QUESTIONS);
+    ui.show(mode === 'pause' ? 'pauseScreen' : 'finishScreen', false);
+    mode = 'review';
+    ui.show('reviewScreen');
+  }
+  function closeReview() {
+    ui.show('reviewScreen', false);
+    mode = reviewFrom;
+    ui.show(mode === 'pause' ? 'pauseScreen' : 'finishScreen');
   }
 
   // ---------- input ----------
@@ -415,7 +504,7 @@ RT.startGame = function (savedPrefs = {}) {
     const gate = mode === 'drive' && blocked;
     const opening = gate && $('mobileSetup').hidden;
     $('mobileSetup').hidden = !gate;
-    $('hud').inert = gate;
+    $('hud').inert = gate || mode !== 'drive';
     $('steerHint').textContent = touch ? 'Touch' : 'Tilt';
     $('tiltSteerBtn').setAttribute('aria-pressed', String(ready));
     $('touchSteerBtn').setAttribute('aria-pressed', String(touch));
@@ -430,6 +519,7 @@ RT.startGame = function (savedPrefs = {}) {
     if (opening) $('setupTitle').focus({ preventScroll: true });
   }
   async function beginTilt() {
+    prefs.steer = steerChoice = 'tilt'; savePrefs();
     // Ask for motion on the original tap, before fullscreen can consume user activation.
     tilt.request();
     if (!screen.orientation?.lock || tilt.state === 'unavailable') return;
@@ -439,6 +529,7 @@ RT.startGame = function (savedPrefs = {}) {
     } catch { /* Manual rotation and the sideways layout also work in a regular browser tab. */ }
   }
   function useTouchSteering() {
+    prefs.steer = steerChoice = 'touch'; savePrefs();
     clearDriveInput();
     tilt.useTouch();
     try { screen.orientation?.unlock?.(); } catch { /* No native lock. */ }
@@ -458,14 +549,28 @@ RT.startGame = function (savedPrefs = {}) {
   window.addEventListener('orientationchange', onRotation);
   screen.orientation?.addEventListener?.('change', onRotation);
   window.addEventListener('keydown', (e) => {
-    if (e.target && e.target.tagName === 'INPUT') { if (mode === 'title' && e.code === 'Enter') startDrive(false); return; }
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+    if (mode === 'title') {
+      if (e.target === $('nameInput') && e.code === 'Enter' && !e.repeat) {
+        e.preventDefault();
+        (saved ? $('resumeBtn') : $('startBtn')).click();
+      }
+      if (e.code === 'Escape') document.querySelector('.controls').open = false;
+      return;
+    }
+    if (mode === 'restart') { if (e.code === 'Escape') cancelRestart(); return; }
+    if (e.code === 'Escape' && mode === 'review') { closeReview(); return; }
+    if (e.code === 'Escape' && mode === 'log') { backToPause(); return; }
+    if (e.target?.matches('select, input') && e.code !== 'Escape') return;
     if (steeringBlocked && mode === 'drive') return;
     audio.start();
     if (mode === 'card') { ui.handleCardKey(e); return; }
     if (mode === 'drive') {
+      if (e.code === 'Space' && e.target?.matches('button:focus-visible')) return;
       if (KEYMAP[e.code]) {
+        if (e.target?.matches('button')) canvas.focus({preventScroll:true});
         if (!e.repeat && touchDrive.active) touchDrive.reset();
-        keys.add(KEYMAP[e.code]);
+        if (!e.repeat) keys.add(KEYMAP[e.code]);
         e.preventDefault();
       }
       if (e.repeat) return;
@@ -482,11 +587,13 @@ RT.startGame = function (savedPrefs = {}) {
   });
   window.addEventListener('keyup', (e) => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); });
   window.addEventListener('blur', clearDriveInput);
+  window.addEventListener('pagehide', () => { ui.stopSpeaking(); if (mode !== 'title' && mode !== 'restart') save(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearDriveInput();
       audio.suspend();
       if (mode === 'drive' && !steeringBlocked && !window.__rtTest) openPause();
+      else if (mode === 'card') { ui.stopSpeaking(); save(); }
     } else audio.resume();
   });
 
@@ -502,22 +609,34 @@ RT.startGame = function (savedPrefs = {}) {
 
   // ---------- screens ----------
   function showPauseProgress() {
-    const chips = [
-      '🎓 ' + totalCredits() + '/' + GOAL * cats.length + ' credits',
-      '⏱ ' + Math.min(P.hours, HOURS) + '/' + HOURS + ' hrs',
-      '📒 ' + P.seenNotes.length + (P.seenNotes.length === 1 ? ' note' : ' notes'),
-      '🛡️ ' + Math.round(P.score)
-    ];
-    $('pauseProgress').replaceChildren(...chips.map((text) => Object.assign(document.createElement('span'), { textContent: text })));
+    $('pauseRoute').textContent = lessonTitle();
+    const chips = [totalCredits() + '/' + GOAL * cats.length + ' credits', P.hours + '/' + HOURS + ' hrs',
+      P.seenNotes.length + (P.seenNotes.length === 1 ? ' note' : ' notes'), 'Driving ' + Math.round(P.score) + '/100'];
+    if (P.redWarning) chips.push('Red light warning active');
+    $('pauseProgress').replaceChildren(...chips.map(text => Object.assign(document.createElement('span'), { textContent: text })));
+    $('reviewBtn').hidden = P.missed.length === 0;
+    $('reviewBtn').textContent = 'Second look (' + P.missed.length + ')';
+    $('logBtn').textContent = signedLog ? 'View game log' : 'Driving log so far';
   }
-  function openPause() { if (mode !== 'drive' || steeringBlocked) return; mode = 'pause'; clearDriveInput(); showPauseProgress(); ui.show('pauseScreen', true); audio.setEngine(0, 0, false); }
+  function openPause() {
+    if (mode !== 'drive' || steeringBlocked) return;
+    mode = 'pause'; clearDriveInput(); save(); showPauseProgress();
+    ui.show('pauseScreen'); audio.setEngine(0, 0, false);
+  }
+  function backToPause() {
+    ui.show('finishScreen', false);
+    mode = 'pause';
+    ui.show('pauseScreen');
+  }
   function closePause() { ui.show('pauseScreen', false); mode = 'drive'; syncSteering(); }
   let mapFromPause = false;
   function openMap() {
     if (mode !== 'drive' && mode !== 'pause') return;
     mapFromPause = mode === 'pause';
     ui.show('pauseScreen', false); mode = 'map'; clearDriveInput();
-    ui.drawBigMap(car.state, car.state.heading, route); ui.show('mapScreen', true);
+    audio.setEngine(0, 0, false);
+    ui.drawBigMap(car.state, car.state.heading, route, lessons, P, lessonTitle());
+    ui.show('mapScreen', true);
   }
   function closeMap() { ui.show('mapScreen', false); mode = mapFromPause ? 'pause' : 'drive'; ui.show('pauseScreen', mapFromPause); syncSteering(); }
   $('pauseBtn').onclick = openPause;
@@ -530,7 +649,37 @@ RT.startGame = function (savedPrefs = {}) {
   $('closeHelpBtn').onclick = () => { ui.show('helpScreen', false); ui.show('pauseScreen', true); mode = 'pause'; };
   $('closeNotesBtn').onclick = () => { ui.show('notesScreen', false); ui.show('pauseScreen', true); mode = 'pause'; };
   $('logBtn').onclick = () => { ui.show('pauseScreen', false); mode = 'log'; showLog(false); };
-  $('restartBtn').onclick = () => { if (window.confirm('Start a brand-new drive? Your current progress will be cleared.')) newDrive(P.name); };
+  $('reviewBtn').onclick = () => openReview(P);
+  $('closeReviewBtn').onclick = closeReview;
+  let restartFrom, restartFocus;
+  function requestRestart() {
+    restartFrom = mode;
+    restartFocus = document.activeElement;
+    mode = 'restart';
+    $('restartMessage').textContent = (signedLog || (restartFrom === 'title' && saved?.finished))
+      ? 'This replaces your game log. Print it first if you want a copy.'
+      : 'This replaces your saved drive, including credits, hours and Road Notes.';
+    ui.show('restartScreen');
+  }
+  function cancelRestart() {
+    mode = restartFrom;
+    ui.show('restartScreen', false);
+    restartFocus?.focus({preventScroll:true});
+  }
+  $('cancelRestart').onclick = cancelRestart;
+  $('confirmRestart').onclick = () => {
+    cancelRestart();
+    if (mode === 'title') startDrive(false);
+    else newDrive(P.name);
+  };
+  $('restartBtn').onclick = requestRestart;
+  function motionSettings() {
+    $('optMotion').checked = prefs.motion;
+    app.classList.toggle('reduce-motion', prefs.motion);
+    lessons.setMotion(!prefs.motion);
+    if (prefs.motion) shake = 0;
+  }
+  $('optMotion').onchange = e => { prefs.motion = e.target.checked; motionSettings(); savePrefs(); };
   $('optSound').checked = prefs.sound;
   $('optSound').onchange = (e) => { prefs.sound = e.target.checked; audio.setEnabled(prefs.sound); savePrefs(); };
   $('optEngine').checked = prefs.engine;
@@ -540,19 +689,47 @@ RT.startGame = function (savedPrefs = {}) {
   $('optCamera').value = camMode;
   $('optCamera').onchange = (e) => { camMode = e.target.value; prefs.camera = camMode; savePrefs(); };
   $('optQuality').value = prefs.quality;
-  $('optQuality').onchange = (e) => { prefs.quality = e.target.value; savePrefs(); save(); location.hash = 'resume'; location.reload(); };
+  $('optQuality').onchange = (e) => {
+    const previous = prefs.quality;
+    prefs.quality = e.target.value;
+    if (!save() || !savePrefs()) {
+      prefs.quality = previous;
+      e.target.value = previous;
+      $('saveState').textContent = 'Cannot save. Graphics unchanged to protect this drive.';
+      return;
+    }
+    location.hash = 'resume'; location.reload();
+  };
 
   // ---------- title ----------
   ui.buildPermit(GOAL);
   const saved = loadSave();
-  if (saved && !saved.finished) {
-    $('resumeBtn').hidden = false;
-    $('resumeBtn').textContent = isTouch ? 'Resume with tilt' : 'Resume saved drive (' + cats.reduce((n, c) => n + Math.min(GOAL, saved.credits[c.id]), 0) + '/' + GOAL * cats.length + ' credits)';
-    $('nameInput').value = saved.name || '';
+  let steerChoice = prefs.steer === 'touch' ? 'touch' : 'tilt';
+  function chooseSteer(choice) {
+    steerChoice = choice;
+    $('chooseTilt').setAttribute('aria-pressed', String(choice === 'tilt'));
+    $('chooseTouch').setAttribute('aria-pressed', String(choice === 'touch'));
+    document.querySelector('.mobile-intro').textContent = choice === 'tilt' ?
+      'Turn sideways and tilt to steer. Hold to go, lift to brake.' :
+      'Hold the center to go. Slide to steer and lift to brake.';
   }
-  $('startBtn').onclick = () => startDrive(false);
+  $('chooseTilt').onclick = () => chooseSteer('tilt');
+  $('chooseTouch').onclick = () => chooseSteer('touch');
+  if (isTouch) chooseSteer(steerChoice);
+  if (saved) {
+    $('resumeBtn').hidden = false;
+    $('resumeBtn').innerHTML = (saved.finished ? 'View game log' : 'Resume drive') + RT.icon('ArrowRight');
+    $('nameInput').value = saved.name;
+    $('startBtn').className = 'btn secondary';
+    $('goalText').textContent = progress.total(saved) + '/' + GOAL * cats.length + ' credits · ' + saved.hours + '/6 practice hours';
+  }
+  if (!store || unreadableSave) {
+    $('storageMessage').textContent = unreadableSave ? 'This save could not be read. Start over to replace it.' : 'Saving unavailable. Keep this tab open to play.';
+    $('storageMessage').classList.add('error');
+  }
+  $('startBtn').onclick = () => (saved || unreadableSave) ? requestRestart() : startDrive(false);
   $('resumeBtn').onclick = () => startDrive(true);
-  $('startBtn').textContent = isTouch ? (saved && !saved.finished ? 'Start a new drive' : 'Drive with tilt') : 'Start the drive';
+  $('startBtn').innerHTML = saved || unreadableSave ? 'New drive' : 'Start driving' + RT.icon('ArrowRight');
   $('startBtn').disabled = false;
   if (isTouch) {
     $('closeMapBtn').textContent = 'Back';
@@ -573,67 +750,96 @@ RT.startGame = function (savedPrefs = {}) {
     world.finishBeacon.visible = isReturning();
   }
 
-  function placeAtStart() {
+  function placeAtStart(checkpoint) {
+    mapDelay = 0;
     touchDrive.reset();
-    car.place(map.spawn.x, map.spawn.z, map.spawn.heading);
-    rules.reset();
+    cleanT = streak = saveT = shake = lookSide = acc = 0;
+    pendingGreen = route = null;
+    questionOpen = null;
+    lastSignalTip = -99;
+    ui.resetMessages();
+    const cp = checkpoint;
+    const valid = cp && car.corners(cp.x, cp.z, cp.heading).every(([x,z]) => map.isDrivable(x,z));
+    const spot = valid ? cp : map.spawn;
+    car.place(spot.x, spot.z, spot.heading);
+    rules.reset(valid ? cp : null);
     traffic.reset(car.state);
-    camPos.set(map.spawn.x, 6, map.spawn.z + 12);
-    route = null;
+    camPos.set(spot.x - Math.sin(spot.heading) * 8.6, 3.6, spot.z - Math.cos(spot.heading) * 8.6);
+    camera.clearViewOffset();
+    camera.fov = camera.aspect < 1 ? 72 : 60;
+    camera.updateProjectionMatrix();
+    ui.setStreet(map.locate(spot.x, spot.z).seg?.name || (map.locate(spot.x, spot.z).overlook ? 'Lakeview Overlook' : 'Permit Office lot'));
   }
 
   function startDrive(resume) {
-    audio.start();
     const name = $('nameInput').value.trim().slice(0, 28);
-    if (resume && saved) { P = saved; if (name) P.name = name; }
-    else P = freshProgress(name);
-    save();
+    signedLog = null;
+    P = resume && saved ? saved : progress.fresh(name);
+    if (resume && !P.finished) P.name = name;
     ui.show('titleScreen', false);
-    ui.show('hud', true);
+    placeAtStart(P.checkpoint);
     applyProgressToHud();
-    placeAtStart();
+    if (P.finished) {
+      signedLog = JSON.parse(JSON.stringify(P));
+      mode = 'finish';
+      showLog(true);
+      return;
+    }
+    audio.start();
+    ui.show('hud', true);
     mode = 'drive';
-    ui.setStreet('Permit Office lot');
-    startLesson(false);
-    if (isTouch) { lessonCue = true; beginTilt(); return; }
-    setTimeout(() => {
-      if (resume) { startLesson(true); return; }
-      const pullOut = usesTouch() ? 'Hold the middle of the screen to pull out of the lot.' : 'Pull out of the lot (W to go).';
-      ui.say('Hi' + (P.name ? ' ' + P.name : '') + ', I am your driving instructor. ' + pullOut + ' Follow the blue arrows and keep to the right side of the road.', 'info', 8);
-      setTimeout(() => startLesson(true), 8500);
-    }, 600);
+    startLesson(resume && !isTouch);
+    if (!resume) save();
+    if (isTouch) {
+      lessonCue = true;
+      if (steerChoice === 'touch') useTouchSteering();
+      else beginTilt();
+      return;
+    }
+    if (!resume) ui.say('Hold W to go. Steer with A and D. Press Space to brake at the white line.', 'info', 10);
   }
 
   function newDrive(name) {
-    P = freshProgress(name);
-    save();
-    ['finishScreen', 'pauseScreen', 'mapScreen', 'notesScreen'].forEach((id) => ui.show(id, false));
+    ['finishScreen', 'pauseScreen', 'mapScreen', 'notesScreen'].forEach(id => ui.show(id, false));
     ui.closeCard();
-    applyProgressToHud();
+    signedLog = null;
+    P = progress.fresh(name);
     placeAtStart();
+    save();
+    ui.show('hud');
+    applyProgressToHud();
     mode = 'drive';
     startLesson(false);
+    audio.start();
     lessonCue = isTouch;
     syncSteering();
-    ui.say('Fresh logbook! Follow the blue arrows to your first stop.', 'info', 5);
+    if (isTouch && steerChoice === 'tilt' && tilt.state !== 'ready') beginTilt();
+    ui.say('Follow the blue arrows to Pathway School.', 'info', 5);
   }
 
   // ---------- camera ----------
   const camPos = new T.Vector3(0, 120, 220);
   const camLook = new T.Vector3();
-  let titleAngle = 0.6, lookSide = 0, shake = 0;
+  let titleAngle = 0, lookSide = 0, shake = 0;
   function updateCamera(dt) {
     const s = car.state;
     const f = car.forward();
     if (mode === 'title') {
-      titleAngle += dt * 0.04;
-      const cx = -60, cz = 30;
-      camera.position.set(cx + Math.cos(titleAngle) * 210, 95, cz + Math.sin(titleAngle) * 210);
-      camera.lookAt(cx + 40, 0, cz);
+      // Frame the actual student's car and Maple Street beside the controls.
+      const w = app.clientWidth, h = app.clientHeight;
+      const portrait = w / h < 1.08;
+      if (!prefs.motion) titleAngle += dt * 0.21;
+      const theta = 0.81 + 0.048 * Math.sin(titleAngle);
+      const distance = portrait ? 6.0 : 7.15;
+      camera.fov = portrait ? Math.max(57, 2 * Math.atan(0.48 * h / w) * 180 / Math.PI) : Math.max(39, 2 * Math.atan(0.595 * h / w) * 180 / Math.PI);
+      camera.setViewOffset(w, h, portrait ? 0 : -w * (isTouch ? 0.239 : 0.197), portrait ? h * 0.095 : -h * (isTouch ? 0.005 : 0.04), w, h);
+      camera.position.set(s.x - Math.sin(theta) * distance, 2.22, s.z + Math.cos(theta) * distance);
+      camera.lookAt(s.x, 1.03, s.z);
       return;
     }
+    if (camera.view?.enabled) camera.clearViewOffset();
     const speed = Math.abs(s.v);
-    const wantFov = (camera.aspect < 1 ? 72 : 60) + Math.min(9, speed * 0.4);
+    const wantFov = (camera.aspect < 1 ? 72 : 60) + (prefs.motion ? 0 : Math.min(6, speed * 0.32));
     if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov = U.damp(camera.fov, wantFov, 2, dt); camera.updateProjectionMatrix(); }
     let dist = 8.6 + speed * 0.06, height = 3.6 + speed * 0.02, ahead = 5, lookH = 1.3;
     if (camMode === 'far') { dist = 15; height = 7.5; ahead = 8; lookH = 0.8; }
@@ -649,7 +855,7 @@ RT.startGame = function (savedPrefs = {}) {
     camPos.y = height;
     camera.position.copy(camPos);
     // look a little into the turn so corners feel natural
-    lookSide = U.damp(lookSide, U.clamp((s.yaw || 0) * 4, -3, 3), 3, dt);
+    lookSide = U.damp(lookSide, prefs.motion ? 0 : U.clamp((s.yaw || 0) * 3, -2.4, 2.4), 3, dt);
     camLook.set(s.x + f.x * ahead + f.z * lookSide, lookH, s.z + f.z * ahead - f.x * lookSide);
     if (shake > 0) { shake = Math.max(0, shake - dt); camera.position.x += (Math.random() - 0.5) * shake * 0.8; camera.position.y += (Math.random() - 0.5) * shake * 0.5; }
     camera.lookAt(camLook);
@@ -678,17 +884,19 @@ RT.startGame = function (savedPrefs = {}) {
     const s = car.state, ap = rules.approach;
     let kind = null, text = '';
     glow.visible = false;
-    if (ap && !ap.crossed && (ap.kind === 'stop' || ap.kind === 'signal')) {
+    if (ap?.crossed && pendingGreen?.node === ap.node.id && signals.light(ap.node.id, ap.axis) !== 'green') {
+      kind = 'red'; text = 'Wait for green';
+    } else if (ap && !ap.crossed && (ap.kind === 'stop' || ap.kind === 'signal')) {
       const d = U.DIRS[ap.travel], line = map.stopLine(ap.node, ap.travel), f = car.frontPoint();
       const dl = (line.x - f.x) * d.x + (line.z - f.z) * d.z;
       const dist = Math.max(0, Math.round(dl / 5) * 5) + ' m';
       if (dl > -1 && dl < 55) {
         if (ap.kind === 'stop' && !ap.stoppedDone) {
-          kind = 'stop'; text = dl < 9 && Math.abs(s.v) < 0.5 ? 'Full stop. Hold it...' : 'Stop sign ahead · stop at the white line · ' + dist;
+          kind = 'stop'; text = dl < 9 && Math.abs(s.v) < 0.5 ? 'Hold still for a Road Note' : 'Stop sign · ' + dist;
         } else if (ap.kind === 'signal') {
           const L = signals.light(ap.node.id, ap.axis);
           if (ap.answered && L !== 'green') { kind = 'red'; text = 'Wait for the green light'; }
-          else if (L === 'red') { kind = 'red'; text = 'Red light · stop at the white line · ' + dist; }
+          else if (L === 'red') { kind = 'red'; text = 'Red light · ' + dist; }
           else if (L === 'yellow') { kind = 'yellow'; text = 'Yellow · stop if you safely can'; }
           else if (dl < 40) { kind = 'green'; text = ap.answered ? 'Green light · check both ways, then go' : 'Green light · go ahead'; }
         }
@@ -698,7 +906,7 @@ RT.startGame = function (savedPrefs = {}) {
           glow.rotation.y = Math.atan2(d.x, d.z);
           glow.scale.set(w / 2 - 0.3, 1, 1.1);
           glowMat.color.setHex(kind === 'yellow' ? 0xffb020 : 0xff3b30);
-          glowMat.opacity = 0.45 + Math.sin(performance.now() / 180) * 0.25;
+          glowMat.opacity = prefs.motion ? 0.7 : 0.63 + Math.sin(performance.now() / 180) * 0.25;
           glow.visible = true;
         }
         if (isTouch && kind) {
@@ -710,7 +918,16 @@ RT.startGame = function (savedPrefs = {}) {
           else if (speed < 0.4) text = dl < ap.stopRange ? 'Hold still' : 'Pull up to the line';
           else if (dl <= liftDistance) text = 'Lift to brake';
           else text = (kind === 'stop' ? 'Stop sign' : 'Red light') + ' · ' + dist;
-        } else if (kind && !(kind === 'red' && ap.answered)) coach(kind);
+        } else if (kind && !(kind === 'red' && ap.answered)) {
+          if (kind === 'stop' || kind === 'red') {
+            const label = kind === 'stop' ? 'Stop sign' : 'Red light';
+            const brakeAt = s.v * s.v / 22 + U.clamp(Math.abs(s.v) * 0.55, 2.8, 10);
+            if (Math.abs(s.v) < 0.4) text = dl < ap.stopRange ? 'Hold still' : 'Pull closer to the line';
+            else if (dl <= brakeAt && s.v > 0) text = label + ' · Brake now (Space)';
+            else text = label + ' · Stop at the line · ' + dist;
+          }
+          coach(kind);
+        }
       }
     }
     ui.setAlert(mode === 'drive' ? kind : null, text);
@@ -722,6 +939,7 @@ RT.startGame = function (savedPrefs = {}) {
     keys.clear();
     touchDrive.reset();
     const s = car.state;
+    rules.reset(checkpoint()); pendingGreen = null;
     if (map.locate(s.x, s.z).lot) { car.place(map.spawn.x, map.spawn.z, map.spawn.heading); ui.say('Back in your parking spot. No points lost.', 'info', 3); return; }
     let best = null;
     for (const sg of map.segments) {
@@ -744,7 +962,7 @@ RT.startGame = function (savedPrefs = {}) {
   }
 
   // ---------- HUD per frame ----------
-  let blinkPrev = false;
+  let blinkPrev = false, mapDelay = 0;
   function updateHud(dt) {
     const s = car.state;
     const mph = U.mph(Math.abs(s.v));
@@ -758,19 +976,27 @@ RT.startGame = function (savedPrefs = {}) {
     updateAlert(dt);
     const guide = mode === 'drive' && !steeringBlocked ? lessons.update(dt, car) : null;
     if (guide) {
-      const d = Math.round(guide.dist / 10) * 10;
+      if (guide.arrived && lessons.dest === lessons.DESTS.overlook && !rules.reflected) {
+        ui.setAlert('green', 'Hold still for the reflection');
+      }
+      const d = guide.dist <= 4 ? 'Now' : (guide.dist <= 20 ? Math.round(guide.dist) : Math.round(guide.dist / 5) * 5) + ' m';
+      const arrow = { '↰': 'CornerUpLeft', '↱': 'CornerUpRight', '↑': 'ArrowUp', '◎': 'Flag' }[guide.icon] || 'MapPin';
       // Phones get the next turn on its own in a small pill; bigger screens add the lesson title.
-      const step = `<span class="obj-step"><span class="turn">${guide.icon}</span><span class="txt">${U.escapeHtml(guide.text)}</span><em>${d} m</em></span>`;
+      const step = `<span class="obj-step"><span class="turn">${RT.icon(arrow)}</span><span class="txt">${U.escapeHtml(guide.text)}</span><em>${d}</em></span>`;
       ui.setObjective(isTouch ? step : `<span class="obj-title">${U.escapeHtml(lessonTitle())}</span>` + step, isReturning());
-      if (guide.arrived) onArrive();
+      // Let the overlook's full-stop timer finish before routing away from the reflection.
+      if (guide.arrived && (lessons.dest !== lessons.DESTS.overlook || rules.reflected)) onArrive();
     }
-    if (isReturning()) world.finishBeacon.userData.ring.rotation.z += dt;
+    if (isReturning() && !prefs.motion) world.finishBeacon.userData.ring.rotation.z += dt;
     route = lessons.polyline;
     const t = totalCredits();
     ui.setCreditsBadge(t, GOAL * cats.length);
-    if (!isTouch) ui.drawMinimap(s, s.heading, route);
+    if (!isTouch && (mapDelay -= dt) <= 0) {
+      ui.drawMinimap(s, s.heading, route);
+      mapDelay = 1 / 24;
+    }
 
-    if (pendingGreen) {
+    if (mode === 'drive' && pendingGreen) {
       pendingGreen.since += dt;
       if (signals.light(pendingGreen.node, pendingGreen.axis) === 'green') { ui.say('Green light. Check both ways, then go.', 'good', 3); pendingGreen = null; }
       else if (pendingGreen.since > 10) pendingGreen = null;
@@ -783,23 +1009,32 @@ RT.startGame = function (savedPrefs = {}) {
     if (mode === 'drive' && input) {
       const px = car.state.x, pz = car.state.z;
       car.update(STEP, input);
+      const moving = Math.abs(car.state.v) >= 0.4;
       const hit = traffic.collide(car.state, car.state.v);
       if (hit > 0) {
         if (!car.corners(car.state.x, car.state.z, car.state.heading).every(([x, z]) => map.isDrivable(x, z))) { car.state.x = px; car.state.z = pz; }
         car.state.v *= 0.3;
-        rules.crash(hit);
+        if (moving) rules.crash(hit);
       }
       rules.update(STEP);
       P.stats.distance += Math.abs(car.state.v) * STEP;
       P.stats.time += STEP;
-      audio.setEngine(car.state.v, input.throttle, true);
+      audio.setEngine(car.state.v, input.throttle, mode === 'drive');
       cleanDriving(STEP);
-      if (nextLesson && (nextLesson.t -= STEP) <= 0) { const a = nextLesson.announce; nextLesson = null; startLesson(a); }
+
     }
     traffic.update(STEP, car.state);
     signals.update(STEP);
   }
-  let acc = 0, last = performance.now();
+  let acc = 0, last = performance.now(), lastDraw = -Infinity, lastMode = '', dirty = true;
+  window.addEventListener('resize', () => { dirty = true; });
+  document.addEventListener('visibilitychange', () => { last = performance.now(); dirty = true; });
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    if (mode === 'drive' && !steeringBlocked) openPause();
+    $('saveState').textContent = 'Graphics interrupted. Wait for the picture to return.';
+  });
+  canvas.addEventListener('webglcontextrestored', () => { dirty = true; saveStatus(storageOK); });
   let fpsT = 0, fpsFrames = 0, fps = null;
   renderer.info.autoReset = false;
   function render() {
@@ -810,29 +1045,38 @@ RT.startGame = function (savedPrefs = {}) {
   }
   function frame(now) {
     requestAnimationFrame(frame);
-    const elapsed = (now - last) / 1000;
+    const idle = mode !== 'drive' && mode !== 'title' || steeringBlocked;
+    // Keep the last 3D frame beneath a dialog. HTML still animates and accepts input.
+    if (document.hidden || (!dirty && mode === lastMode &&
+      (idle || (mode === 'title' && (prefs.motion || now - lastDraw < 1000 / 30 - 1))))) {
+      if (idle || document.hidden || prefs.motion) last = now;
+      return;
+    }
+    if (lastMode !== mode) { last = now; fpsT = fpsFrames = 0; }
+    lastMode = mode; lastDraw = now; dirty = false;
+    const elapsed = Math.max(0, (now - last) / 1000);
     const dt = Math.min(0.1, elapsed);
     last = now;
     if ((mode === 'drive' && !steeringBlocked) || mode === 'title') {
       acc += dt;
       let steps = 0;
       while (acc >= STEP && steps < 6) {
-        simStep(mode === 'drive' ? readInput() : null);
         acc -= STEP; steps++;
+        simStep(mode === 'drive' ? readInput() : null);
       }
       if (steps >= 6) acc = 0;
     }
     if (mode !== 'drive') { audio.setEngine(0, 0, false); ui.setAlert(null); glow.visible = false; }
     world.updateLamps(signals.light);
-    if (mode !== 'title') updateHud(dt);
+    if (mode === 'drive') updateHud(dt);
     updateCamera(dt);
     const sd = sky.sunDir;
-    const fx = mode === 'title' ? -60 : car.state.x, fz = mode === 'title' ? 30 : car.state.z;
+    const fx = car.state.x, fz = car.state.z;
     world.sun.position.set(fx + sd.x * 200, sd.y * 200, fz + sd.z * 200);
     world.sun.target.position.set(fx, 0, fz);
     sky.update(dt, camera.position);
     props.update(dt, camera.position);
-    const skyTarget = mode === 'title' ? 0.55 : Math.min(1, (P.hours + (P.complete ? 0.6 : 0)) / HOURS);
+    const skyTarget = mode === 'title' ? 0.68 : Math.min(1, (P.hours + (P.complete ? 0.6 : 0)) / HOURS);
     skyT = U.damp(skyT, skyTarget, 0.6, dt);
     sky.setTime(skyT);
     const dusk = U.clamp((skyT - 0.78) / 0.2, 0, 1);
@@ -862,11 +1106,12 @@ RT.startGame = function (savedPrefs = {}) {
     } else { fpsT = 0; fpsFrames = 0; }
   }
   placeAtStart();
+  motionSettings();
   requestAnimationFrame(frame);
 
   // a quality change reloads the page; jump straight back in
-  if (location.hash === '#resume' && saved && !saved.finished) {
-    history.replaceState(null, '', location.pathname);
+  if (location.hash === '#resume' && saved) {
+    history.replaceState(null, '', location.pathname + location.search);
     if (isTouch) $('resumeBtn').focus(); else startDrive(true);
   }
 

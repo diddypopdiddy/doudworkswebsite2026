@@ -7,7 +7,7 @@
  *
  * Safe to edit: change text, add cards, remove cards.
  *   category : "prompting" | "privacy" | "verification" | "ethics"
- *   type     : label shown on the card (e.g. "Spot It", "Use It", "Road Scenario")
+ *   type     : deck label for authors (e.g. "Spot It", "Use It", "Road Scenario")
  *   level    : 1 = foundation (served first), 2 = applied (mixed in once a category has a credit)
  *   options  : exactly 4 choices. Order is shuffled in-game, so write them in any order.
  *   answer   : index (0-3) of the correct option in the list
@@ -17,6 +17,7 @@
  *
  * Sources: "AI Road Test - Card Deck Designer Handoff.xlsx" (Spot It + Use It cards)
  * and the 32-card scenario deck from the earlier AI Road Test build.
+ * Local preview, Dec 2026. Answer choices revised for practice. IDs and answer indices retained.
  */
 window.ROAD_TEST_QUESTIONS = [
   {
@@ -26,10 +27,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student types: “Make this better.” What is the biggest problem with this prompt?",
     "options": [
-      "It does not explain what “better” means.",
-      "It is too specific.",
-      "It gives too much context.",
-      "It asks AI to verify facts."
+      "It leaves “better” undefined.",
+      "It sets too many editing rules.",
+      "It asks for a final grade.",
+      "It specifies a new audience."
     ],
     "answer": 0,
     "reason": "AI needs to know what kind of improvement the student wants."
@@ -41,10 +42,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student prompts: “Write my entire book report so I can turn it in.” What is the main problem?",
     "options": [
-      "It gives too much audience information.",
-      "It asks AI to replace the student’s own work.",
-      "It asks for a short answer.",
-      "It uses a complete sentence."
+      "The prompt leaves out the word count.",
+      "AI would do the student’s work.",
+      "It skips the author’s background.",
+      "The prompt lacks a sample report."
     ],
     "answer": 1,
     "reason": "A responsible prompt should support thinking, not pretend AI-generated work is the student’s own."
@@ -54,12 +55,12 @@ window.ROAD_TEST_QUESTIONS = [
     "category": "prompting",
     "type": "Spot It",
     "level": 1,
-    "question": "A student asks: “Tell me about the Civil War.” What is most likely missing?",
+    "question": "A student asks, “Tell me about the Civil War.” Which details would best focus the response for a class assignment?",
     "options": [
-      "A password.",
-      "A command to be funny.",
-      "A focus, grade level, or format.",
-      "A request to use no sources ever."
+      "A list of suggested search terms.",
+      "An exact number of paragraphs.",
+      "A focus, audience and format.",
+      "The title of a textbook."
     ],
     "answer": 2,
     "reason": "The topic is broad, so AI needs a clearer purpose."
@@ -69,12 +70,12 @@ window.ROAD_TEST_QUESTIONS = [
     "category": "prompting",
     "type": "Spot It",
     "level": 1,
-    "question": "A student asks AI: “Give me 10 sources for my essay, but don’t show links or titles.” What is the problem?",
+    "question": "A student asks for ten essay sources but tells AI to leave out titles, authors and links. What is the main problem?",
     "options": [
-      "The prompt is too polite.",
-      "The prompt has too much context.",
-      "AI never gives lists.",
-      "Sources cannot be checked if they are not clearly identified."
+      "Ten sources will guarantee a balanced essay.",
+      "A shorter list would be easier to read.",
+      "The prompt limits the number of authors.",
+      "Readers can’t check which sources AI used."
     ],
     "answer": 3,
     "reason": "Research help should include enough information for verification."
@@ -86,10 +87,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student asks: “Explain fractions.” What would make this prompt stronger?",
     "options": [
-      "Add the grade level and ask for examples.",
-      "Add a home address.",
-      "Tell AI not to explain anything.",
-      "Use only capital letters."
+      "Name the grade and ask for examples.",
+      "Ask for a full list of fraction terms.",
+      "Ask for a more formal definition.",
+      "Request the same explanation twice."
     ],
     "answer": 0,
     "reason": "Grade level and examples help the explanation match the learner."
@@ -101,10 +102,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student prompts: “Make my essay sound smarter so my teacher can’t tell I used AI.” What is the red flag?",
     "options": [
-      "The prompt asks for writing help.",
-      "The goal is to hide AI use instead of learning honestly.",
-      "The prompt is too short to read.",
-      "The student used the word essay."
+      "The student wants a more formal voice.",
+      "The student is trying to hide AI use.",
+      "The student wants feedback on style.",
+      "The student wants help with revision."
     ],
     "answer": 1,
     "reason": "Prompting should match the teacher’s rules and keep the student’s ownership clear."
@@ -116,10 +117,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student asks: “Create a study plan for math.” What information would help most?",
     "options": [
-      "Favorite lunch food.",
-      "A list of friends’ grades.",
-      "Test date, topics, time available, and what feels hard.",
-      "The school Wi-Fi password."
+      "A list of past grades in every subject.",
+      "The number of chapters in the book.",
+      "Topics, test date, time and weak spots.",
+      "A sample schedule from a top student."
     ],
     "answer": 2,
     "reason": "A useful plan depends on the student’s goal, timeline, and needs."
@@ -131,10 +132,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A prompt says: “Answer in one sentence and include three detailed examples.” What is the issue?",
     "options": [
-      "It gives no task at all.",
-      "It shares private information.",
-      "It asks for a quiz.",
-      "The directions may conflict or be too cramped."
+      "It asks for three different formats.",
+      "It gives no limit on length.",
+      "It rules out using examples.",
+      "Three detailed examples may not fit."
     ],
     "answer": 3,
     "reason": "Good prompts should give directions that can reasonably fit together."
@@ -144,15 +145,15 @@ window.ROAD_TEST_QUESTIONS = [
     "category": "prompting",
     "type": "Use It",
     "level": 1,
-    "question": "You want AI to help you study for a science test without giving you all the answers. What should you ask?",
+    "question": "You want to practice recalling science facts before you see the answers. Which prompt works best?",
     "options": [
-      "“Quiz me on these topics one question at a time and explain what I miss.”",
-      "“Give me the test answers.”",
-      "“Write my science notes.”",
-      "“Make it easy so I do not have to study.”"
+      "Quiz me one at a time. Explain what I miss.",
+      "Show each question with its answer so I can study.",
+      "Give me the key concepts with a solved example.",
+      "Write out answers for my practice sheet."
     ],
     "answer": 0,
-    "reason": "This uses AI to support learning instead of replacing it."
+    "reason": "Answering first gives you practice. Feedback helps you see where you got stuck."
   },
   {
     "id": "PR-UI-02",
@@ -161,10 +162,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You wrote a paragraph and want feedback without AI rewriting it for you. What should you ask?",
     "options": [
-      "“Replace my paragraph with a perfect one.”",
-      "“Give me three suggestions to improve clarity, but do not rewrite it.”",
-      "“Make it sound like a college professor wrote it.”",
-      "“Hide all mistakes from my teacher.”"
+      "Show me three clearer versions of the paragraph.",
+      "Flag three unclear spots. Leave the edits to me.",
+      "Replace vague phrases and explain the changes.",
+      "Rewrite the weakest sentence in my style."
     ],
     "answer": 1,
     "reason": "Feedback keeps the student in charge of the final writing."
@@ -174,12 +175,12 @@ window.ROAD_TEST_QUESTIONS = [
     "category": "prompting",
     "type": "Use It",
     "level": 1,
-    "question": "AI gives a long answer that is hard to use. What is the best follow-up prompt?",
+    "question": "An explanation is too long and technical for your seventh-grade study sheet. Which follow-up would help most?",
     "options": [
-      "“Never mind.”",
-      "“Make it longer.”",
-      "“Shorten this to five bullet points for a 7th grader.”",
-      "“You are wrong because I say so.”"
+      "Keep the same detail and add more examples.",
+      "Turn every paragraph into a separate chart.",
+      "Give me five bullets for a seventh grader.",
+      "Add definitions throughout the answer."
     ],
     "answer": 2,
     "reason": "A clear follow-up can adjust length, format, and audience."
@@ -191,10 +192,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You have a project rubric and want to improve your draft responsibly. What should you ask?",
     "options": [
-      "“Write the whole project for me.”",
-      "“Ignore the rubric.”",
-      "“Give me a grade and tell me it is perfect.”",
-      "“Use this rubric to tell me what I should improve and why.”"
+      "Write a stronger version that meets each criterion.",
+      "Guess my final grade based on the first section.",
+      "Rewrite the rubric to fit my current draft.",
+      "Use the rubric to suggest edits and explain why."
     ],
     "answer": 3,
     "reason": "AI can help compare work to criteria while the student still revises."
@@ -206,10 +207,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You need project topic ideas but want to make your own choice. What prompt is best?",
     "options": [
-      "“Give me five topic ideas with pros and cons for each.”",
-      "“Pick my topic and write it.”",
-      "“Give me the easiest topic so I do not have to think.”",
-      "“Use a topic from another student.”"
+      "Suggest five topics with pros and cons.",
+      "Rank the ideas and plan the winning one.",
+      "Choose a topic that is easy to research.",
+      "Pick a topic based on what worked last year."
     ],
     "answer": 0,
     "reason": "Brainstorming gives options while leaving the decision to the student."
@@ -221,13 +222,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI misunderstood your assignment. What should you do next?",
     "options": [
-      "Turn in the wrong answer anyway.",
-      "Give the missing instructions and ask it to revise.",
-      "Assume your teacher is wrong.",
-      "Delete your own assignment directions."
+      "Repeat the same request in a fresh conversation.",
+      "Add the missing directions and ask for a revision.",
+      "Ask for a longer version of the same response.",
+      "Edit the assignment to fit the response."
     ],
     "answer": 1,
-    "reason": "Prompting is a conversation: add context when the output misses the goal."
+    "reason": "Point out the missing direction so the next attempt addresses the actual assignment."
   },
   {
     "id": "PR-UI-07",
@@ -236,10 +237,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You are learning a new vocabulary word. Which prompt helps you understand it best?",
     "options": [
-      "“Say the word ten times.”",
-      "“Use the hardest definition possible.”",
-      "“Define the word, use it in a sentence, and give a non-example.”",
-      "“Write my quiz for me.”"
+      "List its closest synonyms in alphabetical order.",
+      "Write a long paragraph using it several times.",
+      "Define it and give an example and a non-example.",
+      "Show how it is spelled in three other languages."
     ],
     "answer": 2,
     "reason": "Definition, example, and non-example build understanding."
@@ -249,12 +250,12 @@ window.ROAD_TEST_QUESTIONS = [
     "category": "prompting",
     "type": "Use It",
     "level": 1,
-    "question": "You need help writing a respectful email about a problem at school. What is the best prompt?",
+    "question": "You want help planning a respectful school email while writing it yourself. Which prompt works best?",
     "options": [
-      "“Add everyone’s private details.”",
-      "“Make the email angry.”",
-      "“Pretend to be my parent and send it.”",
-      "“Suggest a polite tone and outline; I will write the final email.”"
+      "Write the email and sign it as my teacher.",
+      "Use the entire private chat to draft my reply.",
+      "Decide who was wrong and demand an apology.",
+      "Suggest a tone and outline. I’ll write it."
     ],
     "answer": 3,
     "reason": "AI can help plan tone without taking over or exposing private information."
@@ -264,12 +265,12 @@ window.ROAD_TEST_QUESTIONS = [
     "category": "privacy",
     "type": "Spot It",
     "level": 1,
-    "question": "A student wants to paste a classmate’s full name, grade, and behavior notes into AI to ask for advice. What is the problem?",
+    "question": "A student wants to paste a classmate’s name, grade and behavior notes into a chatbot. What is the main privacy concern?",
     "options": [
-      "The student is sharing private information about another person.",
-      "The prompt is too short.",
-      "AI cannot help with writing.",
-      "The student should add more names."
+      "It exposes another student’s private details.",
+      "It may leave out the other side of the story.",
+      "The advice may sound too formal for a student.",
+      "The AI may not recognize the grading scale."
     ],
     "answer": 0,
     "reason": "Personal student information should not be shared carelessly."
@@ -281,10 +282,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student types their school username and password into AI to ask for tech help. What is wrong?",
     "options": [
-      "The prompt has too many details about the assignment.",
-      "Passwords should not be shared with AI.",
-      "The student used a complete sentence.",
-      "AI needs more passwords to help."
+      "The password should go in a separate message.",
+      "Keep passwords private even in a help chat.",
+      "Only the school name needs to be hidden.",
+      "The login should be sent as a screenshot."
     ],
     "answer": 1,
     "reason": "Login details can give access to accounts and private data."
@@ -296,10 +297,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student uploads a photo of friends, and school ID cards are visible. What is the privacy issue?",
     "options": [
-      "The photo has colors.",
-      "AI only reads text, never images.",
-      "The photo may reveal faces and identifying information.",
-      "School IDs are public decorations."
+      "A group photo hides individual identities.",
+      "Only the person holding the camera is at risk.",
+      "Faces and badges can identify the students.",
+      "A small image keeps the printed details private."
     ],
     "answer": 2,
     "reason": "Photos can expose people and details that were not meant to be shared."
@@ -311,10 +312,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student pastes a private group chat screenshot into AI for advice. What is the main risk?",
     "options": [
-      "The prompt is too educational.",
-      "Group chats are never private.",
-      "AI cannot summarize anything.",
-      "Private messages and names may be shared without permission."
+      "A screenshot may change the order of replies.",
+      "Cropping the time hides everyone’s identity.",
+      "A private chat remains private after upload.",
+      "It exposes other people’s private messages."
     ],
     "answer": 3,
     "reason": "Other people’s messages should not be shared without care and permission."
@@ -326,10 +327,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A prompt says: “My friend Jamie has anxiety and takes medication. What should I say?” What is the problem?",
     "options": [
-      "It includes another person’s sensitive health information.",
-      "It asks for a respectful response.",
-      "It uses a friend’s first name only, so it is always safe.",
-      "It is about feelings, so privacy does not matter."
+      "It shares a friend’s health information.",
+      "Only a full legal name can identify a friend.",
+      "A first name makes the health details safe.",
+      "Asking for advice makes disclosure acceptable."
     ],
     "answer": 0,
     "reason": "Health details are sensitive, especially when they belong to someone else."
@@ -341,10 +342,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student copies a teacher’s private feedback with the teacher’s name and another student’s name into AI. What should be changed?",
     "options": [
-      "Add more student names.",
-      "Remove names and identifying details before asking for general help.",
-      "Ask AI to publish it.",
-      "Leave it exactly as it is."
+      "Remove just the teacher’s name from the quote.",
+      "Remove identifiers and ask a general question.",
+      "Keep the names but shorten the feedback.",
+      "Keep the original and request an anonymous reply."
     ],
     "answer": 1,
     "reason": "Feedback can be discussed in general terms without exposing people."
@@ -356,10 +357,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student enters a class survey with student names and opinions into AI. What is the issue?",
     "options": [
-      "It uses too many commas.",
-      "AI only works with surveys.",
-      "It shares identifiable class data.",
-      "Opinions can never be private."
+      "The results may be difficult to graph.",
+      "Short opinions are automatically anonymous.",
+      "Names link opinions to specific students.",
+      "Names are only sensitive next to test scores."
     ],
     "answer": 2,
     "reason": "Names connected to opinions can reveal personal information."
@@ -371,10 +372,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student prompt includes exact birthdate, school, bus route, and after-school location. What is the concern?",
     "options": [
-      "The prompt is too short.",
-      "AI needs even more location details.",
-      "Birthdays are never private.",
-      "Those details can identify and locate the student."
+      "A birthdate is safe if you leave out the year.",
+      "A bus number makes the school name unnecessary.",
+      "School details are public so the combination is safe.",
+      "Together the details can identify and locate someone."
     ],
     "answer": 3,
     "reason": "Combining details can make someone easier to identify or locate."
@@ -386,10 +387,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You want help writing an email about a problem at school. What is the safest move?",
     "options": [
-      "Remove names and use general details.",
-      "Include everyone’s full names and private details.",
-      "Share screenshots of private messages.",
-      "Paste your school login information."
+      "Describe the issue without names or identifiers.",
+      "Paste the email and ask AI to remove the names.",
+      "Use initials and include the original class roster.",
+      "Keep the email addresses but change the greeting."
     ],
     "answer": 0,
     "reason": "You can get help while still protecting privacy."
@@ -401,10 +402,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You want AI to review a scholarship essay, but the draft includes your address and phone number. What should you do first?",
     "options": [
-      "Add your student ID too.",
-      "Remove contact details before sharing.",
-      "Post it in a public chat.",
-      "Ask AI to remember your address."
+      "Keep the address and delete the signature.",
+      "Remove your address and phone number.",
+      "Ask the tool to ignore the contact details.",
+      "Paste the essay and then clear the chat."
     ],
     "answer": 1,
     "reason": "Contact information is not needed for writing feedback."
@@ -416,10 +417,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You want to role-play a conflict with a friend to practice what to say. What is safest?",
     "options": [
-      "Share the friend’s full name and private messages.",
-      "Upload a secret recording.",
-      "Use fake names and general details.",
-      "Ask AI to embarrass the friend."
+      "Change the names but include a private screenshot.",
+      "Use real names and ask for a private reply.",
+      "Use fictional names and a general situation.",
+      "Include the exact time, class and location."
     ],
     "answer": 2,
     "reason": "The practice can work without exposing real people."
@@ -431,13 +432,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You ask AI to help debug code, but your file shows an API key. What should you do?",
     "options": [
-      "Leave the key because AI asked nicely.",
-      "Put the key in the title.",
-      "Share your password too.",
-      "Delete or replace the key before sharing."
+      "Put the key in a comment above the code.",
+      "Ask the tool to leave the key out of its reply.",
+      "Share the file now and remove the key later.",
+      "Replace the key with a placeholder first."
     ],
     "answer": 3,
-    "reason": "Keys and passwords can give access to accounts or systems."
+    "reason": "The key can give access to a service. A placeholder lets you show how the code works without sharing the key."
   },
   {
     "id": "DP-UI-05",
@@ -446,10 +447,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "Your teacher asks the class to use AI for project planning. What is the responsible privacy step?",
     "options": [
-      "Use the approved tool and follow the teacher’s rules.",
-      "Use any random site with student data.",
-      "Paste classmates’ private information.",
-      "Ignore the instructions."
+      "Use only the approved tool as your teacher directs.",
+      "Use any tool with a school sign-in option.",
+      "Follow a classmate’s recommended sharing settings.",
+      "Use a personal account and delete the chat later."
     ],
     "answer": 0,
     "reason": "Approved tools and rules help protect school-related data."
@@ -459,12 +460,12 @@ window.ROAD_TEST_QUESTIONS = [
     "category": "privacy",
     "type": "Use It",
     "level": 1,
-    "question": "You want advice about a serious health concern. What is the safest choice?",
+    "question": "You’re unsure what to do about a serious health concern. What is the best next step?",
     "options": [
-      "Share every private detail with a chatbot.",
-      "Talk to a trusted adult or medical professional; use AI only for general questions.",
-      "Let AI diagnose you and keep it secret.",
-      "Ask AI to pretend to be your doctor."
+      "Describe the symptoms in chat and act on its first reply.",
+      "Talk with a trusted adult or health professional.",
+      "Use a class survey to decide what the symptoms mean.",
+      "Compare chatbot replies and follow the most common one."
     ],
     "answer": 1,
     "reason": "AI is not a substitute for trusted human help in serious situations."
@@ -476,10 +477,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You need AI to translate a note that includes names and student ID numbers. What should you do?",
     "options": [
-      "Leave all private details in the note.",
-      "Add home addresses.",
-      "Replace names and ID numbers with placeholders first.",
-      "Ask AI to save the IDs."
+      "Keep the IDs to match students to the translation.",
+      "Use initials but leave the ID numbers in place.",
+      "Use placeholders for all names and ID numbers.",
+      "Send the whole note and ask for a private reply."
     ],
     "answer": 2,
     "reason": "Translation does not require identifying details."
@@ -491,10 +492,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "An AI tool asks for your password to “help you faster.” What should you do?",
     "options": [
-      "Type the password quickly.",
-      "Send the password to a friend too.",
-      "Use the same password everywhere.",
-      "Stop and do not share the password."
+      "Share it once and change it after the chat.",
+      "Send a screenshot of the sign-in details.",
+      "Use a temporary password in the chat instead.",
+      "Stop and keep the password private."
     ],
     "answer": 3,
     "reason": "Legitimate help should not require you to reveal your password in a chat."
@@ -506,10 +507,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI gives you a quote from a famous person, but it does not say where the quote came from. What should you do?",
     "options": [
-      "Look for the quote in a reliable source.",
-      "Use it because it sounds real.",
-      "Change a few words and use it.",
-      "Assume AI checked it already."
+      "Find the exact words in a trustworthy source.",
+      "Ask the chatbot to repeat the exact wording.",
+      "Find a widely shared graphic with the quote.",
+      "See if it sounds like that person’s writing."
     ],
     "answer": 0,
     "reason": "Quotes should be verified before being used."
@@ -521,13 +522,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI says, “Studies prove students learn better this way,” but names no study. What is the problem?",
     "options": [
-      "The sentence is too short.",
-      "The evidence is too vague to check.",
-      "AI used the word students.",
-      "All studies are always true."
+      "A longer summary would establish the result.",
+      "No one can tell which study to look up.",
+      "The word “prove” signals a strong study.",
+      "Several studies carry more weight than one."
     ],
     "answer": 1,
-    "reason": "A claim about studies should identify evidence that can be checked."
+    "reason": "Without a study title, author or link, you can’t check who took part or what the researchers measured."
   },
   {
     "id": "VF-SI-03",
@@ -536,10 +537,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI gives a source title, but the link is broken and the title cannot be found. What is the concern?",
     "options": [
-      "Broken links are stronger evidence.",
-      "The title must be secret.",
-      "The source may be fake or incorrect.",
-      "AI sources never need checking."
+      "A broken link proves the source was deleted.",
+      "The title alone confirms it was published.",
+      "The citation may be wrong or invented.",
+      "The paper must be behind a paywall."
     ],
     "answer": 2,
     "reason": "AI can invent or mix up source details."
@@ -551,25 +552,25 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI gives a population number from ten years ago for a current report. What is the issue?",
     "options": [
-      "Population numbers never change.",
-      "Older numbers are always more accurate.",
-      "Reports should not use numbers.",
-      "The information may be outdated."
+      "An older number is always more accurate.",
+      "The figure needs more decimal places.",
+      "Rounding it will make it current.",
+      "The data may be too old for this report."
     ],
     "answer": 3,
-    "reason": "Current reports need current data."
+    "reason": "A population can change over ten years. Look for a recent figure that covers the same place."
   },
   {
     "id": "VF-SI-05",
     "category": "verification",
     "type": "Spot It",
     "level": 1,
-    "question": "AI summarizes a news story but gives no date, publisher, or link. What is missing?",
+    "question": "AI summarizes a news story but gives no date, publisher or link. What do you need to verify it?",
     "options": [
-      "Information needed to verify the story.",
-      "More emojis.",
-      "A longer title only.",
-      "A secret password."
+      "A dated source you can check.",
+      "A list of the most popular reactions.",
+      "A more detailed version of the headline.",
+      "An opinion about who was responsible."
     ],
     "answer": 0,
     "reason": "News should be checked against trusted, dated sources."
@@ -581,13 +582,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI says, “All experts agree,” but gives no names or evidence. What is the red flag?",
     "options": [
-      "It uses a complete sentence.",
-      "It makes a broad claim without support.",
-      "It is definitely correct because it sounds confident.",
-      "It asks you to think."
+      "It should say “most” to become reliable.",
+      "It claims agreement without any evidence.",
+      "The word “experts” establishes credibility.",
+      "The statement sounds too formal to be biased."
     ],
     "answer": 1,
-    "reason": "Broad certainty needs evidence."
+    "reason": "Ask which experts, what evidence they used and whether other experts disagree."
   },
   {
     "id": "VF-SI-07",
@@ -596,13 +597,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI solves a math problem with steps, but the final answer seems off. What should you do?",
     "options": [
-      "Use it because there are steps.",
-      "Delete your own work.",
-      "Recalculate or check the steps with another reliable method.",
-      "Assume math answers are always right."
+      "Ask AI to make its explanation more detailed.",
+      "Check whether the result is a whole number.",
+      "Check each step by solving it another way.",
+      "Compare the answer with your first estimate."
     ],
     "answer": 2,
-    "reason": "A neat explanation can still contain an error."
+    "reason": "A polished solution can still contain a mistake. Reworking it yourself can reveal the first incorrect step."
   },
   {
     "id": "VF-SI-08",
@@ -611,9 +612,9 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI includes a line it says is from a novel, but it does not match the book. What is likely happening?",
     "options": [
-      "Books do not have quotes.",
-      "AI always has the exact text.",
-      "The student should use it anyway.",
+      "The AI version is probably a newer edition.",
+      "The story’s theme confirms the exact words.",
+      "A chapter number makes the quote trustworthy.",
       "The quote may be invented or misattributed."
     ],
     "answer": 3,
@@ -626,10 +627,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You are using AI to learn about a news story. What is the best next step?",
     "options": [
-      "Check the information against trusted news sources.",
-      "Trust the first answer.",
-      "Ask AI to make it sound more dramatic.",
-      "Use only the part you agree with."
+      "Compare the story with trusted reporting.",
+      "Ask AI for a second summary in a new tone.",
+      "Check which version has the most shares.",
+      "Read the comments under the original post."
     ],
     "answer": 0,
     "reason": "Current events should be checked with reliable sources."
@@ -641,10 +642,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You need a fact for an essay. What should you do before including it?",
     "options": [
-      "Use it if AI sounds confident.",
-      "Find the fact in a reliable source and record where it came from.",
-      "Remove the source so it looks like your idea.",
-      "Only ask a friend."
+      "Use the first sentence in a search preview.",
+      "Verify the fact and note its source first.",
+      "Ask the chatbot to rate its confidence.",
+      "Copy a citation without opening the source."
     ],
     "answer": 1,
     "reason": "Reliable sourcing makes the claim checkable."
@@ -656,13 +657,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You ask AI for research sources. What is the smartest follow-up?",
     "options": [
-      "Copy the list without looking.",
-      "Use only sources with impressive titles.",
-      "Open and check each source outside the AI chat.",
-      "Assume all links work."
+      "Ask AI to format each citation correctly.",
+      "Ask which title best supports the essay.",
+      "Open each source and check its claims.",
+      "Count how many sources mention the topic."
     ],
     "answer": 2,
-    "reason": "AI can suggest sources, but you still need to verify them."
+    "reason": "A citation can look genuine even if the article is missing or says something different."
   },
   {
     "id": "VF-UI-04",
@@ -671,10 +672,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI makes a surprising science claim. What is the best way to check it?",
     "options": [
-      "Use it because it is surprising.",
-      "Ask AI to make it sound smarter.",
-      "Trust the longest answer.",
-      "Compare it with your textbook, teacher, or a reputable science source."
+      "Look for a video with lots of positive comments.",
+      "Ask a second chatbot if the claim sounds possible.",
+      "Ask AI to explain the claim in scientific language.",
+      "Check the evidence in a trusted science source."
     ],
     "answer": 3,
     "reason": "Science claims should match reliable evidence."
@@ -686,10 +687,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You see an AI-generated image being shared as if it is a real photo. What should you do before believing it?",
     "options": [
-      "Check the original source and look for evidence it is real.",
-      "Share it faster.",
-      "Assume images cannot be fake.",
-      "Ignore the caption date."
+      "Trace the image and check independent evidence.",
+      "Zoom in and accept it if the shadows look right.",
+      "Check whether the caption sounds like a news report.",
+      "Count how many accounts shared the same picture."
     ],
     "answer": 0,
     "reason": "Images and captions can be misleading or fabricated."
@@ -701,10 +702,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You need the current deadline for a school program. What is the best source?",
     "options": [
-      "An AI answer from memory.",
-      "The official program website or school office.",
-      "A guess from an old flyer.",
-      "A social media comment with no link."
+      "The acceptance email from last year’s class.",
+      "The current program page or school office.",
+      "A screenshot of a student’s planning calendar.",
+      "The date in an AI summary of the program."
     ],
     "answer": 1,
     "reason": "Deadlines change, so check the official source."
@@ -716,10 +717,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI says one thing and your textbook says another. What should you do?",
     "options": [
-      "Automatically choose AI.",
-      "Automatically choose the answer you like.",
-      "Investigate with a reliable source or ask your teacher.",
-      "Hide the conflict."
+      "Choose the explanation with more detail.",
+      "Use the most recent answer in the chat.",
+      "Check a trusted source or ask your teacher.",
+      "Blend both claims into a single statement."
     ],
     "answer": 2,
     "reason": "Conflicting information is a signal to check further."
@@ -731,13 +732,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI gives an important statistic. What should you look for before using it?",
     "options": [
-      "Only whether it has a percent sign.",
-      "Whether it sounds exciting.",
-      "Whether it is the biggest number.",
-      "Source, date, and what was measured."
+      "How often the number appears in search results.",
+      "How many decimal places the statistic includes.",
+      "Whether the chart looks professional.",
+      "The source, date and what it measured."
     ],
     "answer": 3,
-    "reason": "Statistics need context to be meaningful and accurate."
+    "reason": "A percentage can mean very different things depending on who was counted, when and how."
   },
   {
     "id": "ET-SI-01",
@@ -746,10 +747,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student asks AI to write an entire essay and turns it in as their own work. What is the main problem?",
     "options": [
-      "The student is claiming AI-generated work as their own.",
-      "The student used technology.",
-      "The student did not use enough AI.",
-      "The student asked too many questions."
+      "They present AI writing as their own work.",
+      "The essay may use a different writing style.",
+      "The student may have skipped a grammar check.",
+      "The AI may have chosen too few sources."
     ],
     "answer": 0,
     "reason": "Using AI to replace your own thinking can be dishonest."
@@ -761,10 +762,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student uses AI to create a fake embarrassing image of a classmate. What is the ethical problem?",
     "options": [
-      "It is too colorful.",
-      "It can harm someone and uses their likeness without consent.",
-      "It uses an image tool.",
-      "It is a type of brainstorming."
+      "It only becomes a problem if the image looks real.",
+      "It uses their image without consent and can hurt them.",
+      "Only the person who shares it is responsible.",
+      "An image is harmless if the name is removed."
     ],
     "answer": 1,
     "reason": "Responsible AI use should not deceive, bully, or violate consent."
@@ -776,10 +777,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student uses AI to imitate a teacher’s voice in a fake announcement. What is wrong?",
     "options": [
-      "It is just a normal citation.",
-      "It makes the announcement shorter.",
-      "It is deceptive and uses someone’s voice without permission.",
-      "It is safer than telling the truth."
+      "It only matters if the announcement is sent schoolwide.",
+      "An accurate imitation counts as permission to use it.",
+      "It copies a voice without permission and misleads listeners.",
+      "Changing the teacher’s name would prevent confusion."
     ],
     "answer": 2,
     "reason": "Voice imitation can mislead people and violate consent."
@@ -791,10 +792,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI suggests a robotics club poster showing only boys. What should students notice?",
     "options": [
-      "Robotics can only include boys.",
-      "The poster has no ethical issues.",
-      "Images do not affect people.",
-      "The output may exclude or stereotype who belongs in robotics."
+      "It proves only boys signed up for the club.",
+      "It shows the tool has checked the club roster.",
+      "The image reflects everyone who might be interested.",
+      "It may suggest only boys belong in robotics."
     ],
     "answer": 3,
     "reason": "Inclusive design matters because images can send messages about who is welcome."
@@ -806,10 +807,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A prompt asks AI to make jokes about someone’s disability, accent, or background. What is the issue?",
     "options": [
-      "It targets people in a harmful or disrespectful way.",
-      "It is the only way to be funny.",
-      "It improves accuracy.",
-      "It protects privacy."
+      "The humor targets people for who they are.",
+      "Adding a joke label makes the target harmless.",
+      "The tool takes responsibility for the joke.",
+      "Only a joke with a name can hurt."
     ],
     "answer": 0,
     "reason": "Humor should not rely on demeaning people or groups."
@@ -821,10 +822,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A group member uses AI for a shared project but does not tell the group. What is the ethical concern?",
     "options": [
-      "The project is automatically better.",
-      "The group cannot agree on or disclose how AI was used.",
-      "AI use never needs discussion.",
-      "The group should hide all tools."
+      "AI assistance only matters during the final edit.",
+      "The group cannot agree on or disclose the AI help.",
+      "Each person can set rules for the whole group.",
+      "Only the group leader needs to know how AI helped."
     ],
     "answer": 1,
     "reason": "Transparency helps group members share responsibility fairly."
@@ -836,13 +837,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI writes a description of a culture using stereotypes. What should the user do?",
     "options": [
-      "Copy it because AI said it.",
-      "Make the stereotypes stronger.",
-      "Question it, revise it, and check better sources.",
-      "Use it without reading."
+      "Change the tone but keep the same generalizations.",
+      "Add a disclaimer and leave the stereotypes in place.",
+      "Check better sources and revise the description.",
+      "Ask for a shorter version of the same description."
     ],
     "answer": 2,
-    "reason": "Biased output should be challenged, not repeated."
+    "reason": "A stereotype can survive a rewrite. Check what people from that culture say and revise the claim."
   },
   {
     "id": "ET-SI-08",
@@ -851,10 +852,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A student copies AI-generated code but cannot explain how it works. What is the issue?",
     "options": [
-      "Code never needs explanation.",
-      "AI code is always perfect.",
-      "The student should copy more.",
-      "The student may not understand or own the work."
+      "Working code is enough to show understanding.",
+      "Adding their own comments establishes authorship.",
+      "The only concern is whether the file runs.",
+      "They can’t show that they understand the code."
     ],
     "answer": 3,
     "reason": "Responsible use includes learning enough to explain and check the result."
@@ -866,10 +867,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "Your teacher allows AI for brainstorming but not for writing the final answer. What is the responsible choice?",
     "options": [
-      "Use AI to generate ideas, then write the final answer yourself.",
-      "Ask AI to write the final answer anyway.",
-      "Have AI write it and do not tell anyone.",
-      "Copy the best AI answer."
+      "Get ideas from AI, then write your own response.",
+      "Ask for a full response and edit the rough spots.",
+      "Ask for a final paragraph based on your ideas.",
+      "Combine two AI drafts and credit the tool."
     ],
     "answer": 0,
     "reason": "Responsible use follows the purpose and limits of the assignment."
@@ -881,10 +882,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You used AI to help plan a presentation. What is a responsible next step?",
     "options": [
-      "Pretend no tool helped.",
-      "Follow class rules for disclosure and verify any facts.",
-      "Use every suggestion without checking.",
-      "Remove your own ideas."
+      "Credit the tool and assume the facts are correct.",
+      "Check the facts and follow disclosure rules.",
+      "Check spelling and leave the planning help out.",
+      "List the chatbot as a source for every claim."
     ],
     "answer": 1,
     "reason": "Transparency and verification keep the work honest and reliable."
@@ -896,13 +897,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI gives a recommendation that seems biased. What should you do?",
     "options": [
-      "Accept it because AI is neutral.",
-      "Use it only if it benefits you.",
-      "Ask what assumptions it made, seek inclusive alternatives, and check sources.",
-      "Hide the bias."
+      "Remove words that sound biased and keep the ranking.",
+      "Ask the same question again with a neutral tone.",
+      "Check assumptions, alternatives and sources.",
+      "Use the answer shared by the most chatbots."
     ],
     "answer": 2,
-    "reason": "Bias should be examined and corrected, not ignored."
+    "reason": "Look for whose perspective is missing and test the recommendation against reliable evidence."
   },
   {
     "id": "ET-UI-04",
@@ -911,10 +912,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "A friend asks you to use AI to do their homework for them. What is the best response?",
     "options": [
-      "Do the assignment secretly.",
-      "Send them a fake answer.",
-      "Tell them learning does not matter.",
-      "Offer to help them study or understand the task instead."
+      "Give them a finished answer with an explanation.",
+      "Generate a draft they can change before submitting.",
+      "Complete the hard parts and let them do the rest.",
+      "Help them work through a similar example together."
     ],
     "answer": 3,
     "reason": "Helping someone learn is fairer than replacing their work."
@@ -926,10 +927,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You want AI to help revise your essay while keeping your own voice. What should you ask?",
     "options": [
-      "“Give feedback on clarity and grammar; do not rewrite in a new voice.”",
-      "“Make this sound like someone else wrote it.”",
-      "“Change every sentence so it is no longer mine.”",
-      "“Write a final essay I can copy.”"
+      "Flag grammar and clarity issues for me to fix.",
+      "Rewrite my draft in a more professional voice.",
+      "Replace every informal phrase with a formal one.",
+      "Rewrite each sentence to match a sample essay."
     ],
     "answer": 0,
     "reason": "Revision help should strengthen the student’s work, not erase ownership."
@@ -941,13 +942,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "Your group project might use AI. What should the group do first?",
     "options": [
-      "Let one person decide in secret.",
-      "Agree on allowed uses and document how AI helps.",
-      "Use AI for everything and say nothing.",
-      "Avoid checking any outputs."
+      "Let each person decide what counts as allowed.",
+      "Agree on allowed uses and track the help.",
+      "Pick the fastest tool and sort out credit later.",
+      "Wait for a finished draft before setting limits."
     ],
     "answer": 1,
-    "reason": "Shared expectations help the group stay fair and transparent."
+    "reason": "Check the assignment rules together so every teammate can explain what the group used AI for."
   },
   {
     "id": "ET-UI-07",
@@ -956,10 +957,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "You want AI to create art for a class project. What is the most responsible approach?",
     "options": [
-      "Ask for an exact copy of a living artist’s style and claim it as yours.",
-      "Use AI to impersonate a classmate.",
-      "Use broad style directions, add your own creative choices, and disclose tool use if required.",
-      "Ignore the assignment rules."
+      "Copy a specific poster closely and change its colors for your class.",
+      "Pick the first image and label it entirely hand-drawn by you.",
+      "Use broad style cues, make your own choices and disclose as required.",
+      "Use any image if you mention the name of the tool in the credits."
     ],
     "answer": 2,
     "reason": "Responsible creative use avoids deception and keeps authorship clear."
@@ -971,10 +972,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 1,
     "question": "AI helps with a decision that could affect another person. What should happen before acting?",
     "options": [
-      "Let AI decide alone.",
-      "Act quickly without telling anyone.",
-      "Use the answer only if it is convenient.",
-      "A human should review the impact, fairness, and accuracy."
+      "A second tool confirms the same recommendation.",
+      "The system gives a high confidence score.",
+      "A group votes on the answer without checking it.",
+      "A person checks the facts, fairness and impact."
     ],
     "answer": 3,
     "reason": "People should stay responsible when AI output affects others."
@@ -984,12 +985,12 @@ window.ROAD_TEST_QUESTIONS = [
     "category": "prompting",
     "type": "Road Scenario",
     "level": 2,
-    "question": "A student wants AI to help plan a science investigation. Which prompt gives the clearest starting brief?",
+    "question": "A sixth-grade class has soil, cups and one week to study plants. Which prompt gives AI the clearest starting point?",
     "options": [
-      "Suggest a plant investigation with a clear question",
-      "Plan a plant experiment and presentation for my class",
-      "Suggest a testable bean-plant investigation for grade 6 using cups, soil, and one week",
-      "Design a bean project with an interesting display"
+      "Suggest a month-long bean experiment for our sixth-grade class.",
+      "List some quick plant projects using any classroom equipment.",
+      "Plan a one-week bean test for grade 6 using soil and cups.",
+      "Give a sixth-grade explanation of how beans grow in soil."
     ],
     "answer": 2,
     "reason": "A strong starting brief names the task, audience, materials, and practical limit.",
@@ -1006,10 +1007,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "You need a three-slide presentation for families about recycling. Which request is most usable?",
     "options": [
-      "Explain recycling for families in three slides with one action per slide",
-      "Make a three-slide presentation about recycling for families",
-      "List the most important recycling facts for families",
-      "Write a friendly recycling message for family night"
+      "Plan three family slides with one recycling action each.",
+      "Write three technical slides about recycling plant equipment.",
+      "Give families a detailed history of recycling in three slides.",
+      "Write a recycling checklist for families to read at home."
     ],
     "answer": 0,
     "reason": "Audience, format, length, and purpose turn a broad idea into a usable request.",
@@ -1024,12 +1025,12 @@ window.ROAD_TEST_QUESTIONS = [
     "category": "prompting",
     "type": "Road Scenario",
     "level": 2,
-    "question": "AI gives a paragraph that is accurate but too advanced for your class. What is the best revision prompt?",
+    "question": "AI gives an accurate explanation that is too advanced for grade 6. What is the best revision prompt?",
     "options": [
-      "Make it shorter for my class",
-      "Use simpler words and remove the science vocabulary",
-      "Keep the facts but make the paragraph more engaging",
-      "Use simpler words, keep the key idea, and define one new term for a sixth-grade reader"
+      "Keep the science terms and make the sentence shorter.",
+      "Replace the explanation with an advanced example from biology.",
+      "Add more technical background to explain how the process works.",
+      "Keep the idea, simplify it for grade 6 and define a key term."
     ],
     "answer": 3,
     "reason": "A revision request should name what changes and what must remain.",
@@ -1044,12 +1045,12 @@ window.ROAD_TEST_QUESTIONS = [
     "category": "prompting",
     "type": "Road Scenario",
     "level": 2,
-    "question": "You want AI feedback without handing over your writing. Which request keeps you in charge?",
+    "question": "You want feedback while keeping control of the writing. Which request does that?",
     "options": [
-      "Rewrite my paragraph so it earns an A",
-      "Point out two places a reader may be confused and ask me a question for each",
-      "Mark grammar mistakes and suggest a stronger ending",
-      "Tell me which paragraph is strongest and why"
+      "Rewrite the two weakest sentences and explain your choices.",
+      "Flag two confusing spots and ask me a question about each.",
+      "Correct my rough draft and send back a polished version.",
+      "Show me your revision before explaining what was unclear."
     ],
     "answer": 1,
     "reason": "Specific feedback questions support revision while leaving the writing decisions with the student.",
@@ -1066,10 +1067,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "A club needs poster ideas for a one-hour build session. Which added constraint makes AI's ideas practical?",
     "options": [
-      "Use a bright style with a bold title and simple image",
-      "Make a memorable poster with one clear message",
-      "Include a slogan and one supporting fact",
-      "Give five ideas that use cardboard, markers, and one hour of work"
+      "Design several versions with a full day for assembly.",
+      "Match the design to popular posters on social media.",
+      "Give us five options that look professional from a distance.",
+      "Limit the ideas to cardboard, markers, tape and one hour."
     ],
     "answer": 3,
     "reason": "A useful constraint connects ideas to the time and materials actually available.",
@@ -1086,10 +1087,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "AI is helping make a study plan, but it suggests four hours every night. What is the best follow-up?",
     "options": [
-      "Keep the topics but shorten each study session",
-      "Add more encouraging reminders to the plan",
-      "Revise the plan for 35 minutes on school nights, the quiz date, and two available resources",
-      "Move the hardest topic to the final night"
+      "Split four hours into shorter sessions each school night.",
+      "Plan for Friday using a new online course and weekend practice.",
+      "Plan 35 minutes Mon–Thu with my notes and book for Friday.",
+      "Use my notes to make a study guide with no daily schedule."
     ],
     "answer": 2,
     "reason": "A good follow-up corrects the plan with the real schedule and resources.",
@@ -1106,10 +1107,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "An AI outline has useful ideas but skips the counterargument your teacher requires. What should you ask next?",
     "options": [
-      "Add a counterargument section, one supporting example, and a response that fits this outline",
-      "Replace the outline with a new topic and claim",
-      "Expand each existing point with another detail",
-      "Use stronger words in the conclusion"
+      "Fit a counterargument, example and reply into my outline.",
+      "Add another example for my claim and strengthen the conclusion.",
+      "Move the evidence section to the top and expand the introduction.",
+      "Summarize my strongest point in a separate closing section."
     ],
     "answer": 0,
     "reason": "The best follow-up names the missing element and asks it to fit the work already started.",
@@ -1126,10 +1127,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "You asked AI for interview questions and one sounds too personal. What is the smartest revision request?",
     "options": [
-      "Keep only the questions about the person's work",
-      "Reword question 4 more politely",
-      "Replace question 4 with an open question about the person's work, not private life",
-      "Mark question 4 as optional for the interviewee"
+      "Keep the topic but ask for a yes or no response instead.",
+      "Ask about family challenges in a more conversational tone.",
+      "Replace it with an open question about the person’s work.",
+      "Move the same question to the end when they feel comfortable."
     ],
     "answer": 2,
     "reason": "A precise revision can keep the interview useful while setting an appropriate boundary.",
@@ -1146,13 +1147,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "AI writes a polished introduction for an assignment meant to show your own thinking. What is the best next move?",
     "options": [
-      "Use the introduction but rewrite the first and last sentence",
-      "Use its ideas as notes, write your own introduction, and follow the class AI rule",
-      "Ask whether the assignment allows an AI draft to be submitted",
-      "Use it if the group agrees the wording is accurate"
+      "Use the AI opening unchanged and put the tool in my sources.",
+      "Write my own introduction and disclose any allowed feedback.",
+      "Keep its reasoning and replace the introduction’s first line.",
+      "Use the generated introduction as long as I wrote the prompt."
     ],
     "answer": 1,
-    "reason": "The learning and final responsibility stay with the student, along with any disclosure required by the class.",
+    "reason": "The class allows feedback. You still need to develop the reasoning and write the introduction yourself.",
     "exhibit": {
       "kind": "record",
       "label": "Assignment rule",
@@ -1166,10 +1167,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "Your group uses AI to sort shared notes. Which plan gives fair credit?",
     "options": [
-      "Let the editor who formats the final file take the main credit",
-      "Replace the shared notes with the AI summary before the group reviews it",
-      "Mention AI only if a teacher asks about the process",
-      "Keep original contributions visible and agree on how AI assistance will be noted"
+      "List the person who uploaded the notes as the researcher.",
+      "Credit AI for the ideas and the group for the final layout.",
+      "Give everyone the same task label and leave out the sorting.",
+      "Keep everyone’s contributions visible and credit AI for sorting."
     ],
     "answer": 3,
     "reason": "Fair group work keeps people’s contributions visible and makes the use of AI a shared decision.",
@@ -1186,10 +1187,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "An AI image search shows mostly one kind of person when you ask for 'scientists.' What should you do?",
     "options": [
-      "Notice the pattern, broaden the request, and review the results before choosing",
-      "Choose the most polished images from the first results",
-      "Assume the results show who usually works in science",
-      "Use the current results but add a diversity statement"
+      "Broaden the request and review who the new images represent.",
+      "Choose the sharpest image because all show the same job.",
+      "Pick the most common image to reflect the search results.",
+      "Make a collage of the eight results to show variety."
     ],
     "answer": 0,
     "reason": "Bias is a reason to inspect and improve the result, not to accept it as a neutral picture of the world.",
@@ -1206,10 +1207,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "An AI tool suggests a consequence for a student conflict. Who should make the final decision?",
     "options": [
-      "The AI, because it compares many past cases",
-      "The adult who entered the shortest description",
-      "The adults responsible for the decision after checking facts, rules, context, and possible bias",
-      "The students involved after reading the tool's recommendation"
+      "The chatbot that reviewed both students’ written accounts.",
+      "A second system trained on previous discipline decisions.",
+      "Responsible adults who check the facts, context, rules and bias.",
+      "The first person to see the report, using the suggested outcome."
     ],
     "answer": 2,
     "reason": "High-impact decisions need accountable people who can examine context and explain their judgment.",
@@ -1226,10 +1227,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "A class poster was drafted with AI, then heavily revised by students. What is the most honest credit line when disclosure is required?",
     "options": [
-      "Class team created the final poster",
-      "AI generated the poster; student revisions were minor",
-      "Class team, with AI used for an early draft and students responsible for final edits",
-      "Class team adapted an online design"
+      "The class team created all parts of this poster from scratch.",
+      "AI researched the facts, selected the images and made the poster.",
+      "Our team checked facts, chose images and revised an AI layout.",
+      "Our class used software for a few finishing touches."
     ],
     "answer": 2,
     "reason": "A useful disclosure describes the real role of both people and the tool.",
@@ -1246,10 +1247,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "A friend asks you to make a realistic fake audio clip of the principal cancelling school. What is the strongest response?",
     "options": [
-      "Refuse because impersonation can deceive people and cause harm",
-      "Make the clip but add a joke label in the caption",
-      "Use a fictional administrator name instead",
-      "Share it only in a private group chat"
+      "Decline because the fake voice could mislead people.",
+      "Record it if the friend agrees to share it privately.",
+      "Change the principal’s name but use the same voice.",
+      "Add a joke label in a separate message after the clip."
     ],
     "answer": 0,
     "reason": "The problem is the deceptive impersonation and likely harm, not only the size of the audience.",
@@ -1266,10 +1267,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "A hiring helper ranks applicants lower when their career paths include time away for caregiving. What should the team do first?",
     "options": [
-      "Use the ranking because it applies the same formula to everyone",
-      "Keep the ranking but remove the caregiving label from the report",
-      "Ask the tool to explain which gaps matter most",
-      "Review the pattern, the data, and the job-related criteria before relying on it"
+      "Keep the rankings if the system treated every gap the same.",
+      "Hide names and use the original scores for the shortlist.",
+      "Review only the applicants who already received high scores.",
+      "Check the scoring data and whether the criteria fit the job."
     ],
     "answer": 3,
     "reason": "A consistent pattern can still be unfair; the team must examine whether the criteria create unjust harm.",
@@ -1286,10 +1287,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "AI suggests a flyer style that closely imitates a living local artist. What is the best next step?",
     "options": [
-      "Use the style but remove the artist’s name",
-      "Ask for an original direction based on the event’s own message and check usage rules",
-      "Keep the layout but replace the colors and headline",
-      "Use the artist as a reference only for the audience and mood"
+      "Recreate the artist’s layout and change the typeface.",
+      "Build a style from the event’s message and check use rules.",
+      "Use the imitation but leave the artist’s name off the poster.",
+      "Match the series exactly and add a small credit line."
     ],
     "answer": 1,
     "reason": "An original direction respects the artist while still giving the event a strong visual identity.",
@@ -1306,10 +1307,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "You want AI help summarizing a student incident record. What should happen before anything is shared?",
     "options": [
-      "Share the full record so the summary includes every detail",
-      "Use initials but leave the family phone number for context",
-      "Upload the record, then clear the conversation afterward",
-      "Remove identifying details and use only an approved tool and process"
+      "Remove the phone number but keep the full incident report.",
+      "Use initials and send the report to any free summary tool.",
+      "Use the approved tool and include the entire family record.",
+      "Remove identifiers and follow the approved process."
     ],
     "answer": 3,
     "reason": "Sensitive records call for approved tools, the least necessary information, and removal of identifiers.",
@@ -1326,10 +1327,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "Which version of an email example gives AI enough context with the least private information?",
     "options": [
-      "Use the original email but remove the attachment",
-      "Replace names with roles and remove contact details before sharing the relevant paragraph",
-      "Send a screenshot of the message thread with names visible",
-      "Use a real email from a different family as a model"
+      "Remove the greeting but keep the email address and signature.",
+      "Use roles and share only the relevant text without contacts.",
+      "Use initials and paste the full email thread for context.",
+      "Replace the email address but leave names and schedules."
     ],
     "answer": 1,
     "reason": "Placeholders preserve the useful structure without exposing people’s identities or extra messages.",
@@ -1346,10 +1347,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "A new AI website asks for a student roster to make reading groups. What is the best first move?",
     "options": [
-      "Review the site's privacy page, then upload the roster",
-      "Replace one student name with an initial and upload the list",
-      "Check with the school’s approved-tool rules before uploading any roster",
-      "Ask students to type their own names into the site"
+      "Upload only the first page of the roster for a trial run.",
+      "Check the site’s reviews and use the most popular plan.",
+      "Check the school’s tool and roster rules before sharing.",
+      "Use a personal sign-in to keep the school account separate."
     ],
     "answer": 2,
     "reason": "When student data is involved, approval and the allowed process come before convenience.",
@@ -1366,10 +1367,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "A class asks whether they can use AI to edit a photo from a field trip. Which question matters first?",
     "options": [
-      "Whether the photo contains identifiable students and the approved process allows this use",
-      "Whether the final image can be posted on the class page",
-      "Whether the tool can sharpen faces and improve lighting",
-      "Whether the group can finish edits before the next class"
+      "Can people be identified, and does school policy allow this use?",
+      "Will the edited image be sharper than the original picture?",
+      "Will the app delete the photo after the edited file downloads?",
+      "Can everyone in the class open the finished picture?"
     ],
     "answer": 0,
     "reason": "The first responsibility is to identify whether personal information is present and whether the use is authorized.",
@@ -1386,10 +1387,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "A photo of a science fair project includes a student ID badge and home address on a shipping label. What is the safest way to ask AI for a caption?",
     "options": [
-      "Crop the photo so the project fills most of the frame",
-      "Cover the address but leave the student ID visible",
-      "Crop or blur the badge and address, or write the caption without uploading the photo",
-      "Upload a lower-resolution copy with the full photo"
+      "Cover the name but keep the shipping label in the photo.",
+      "Upload it and ask AI to leave out the personal details.",
+      "Describe just the project or remove the badge and address.",
+      "Crop out the shipping label while leaving the badge visible."
     ],
     "answer": 2,
     "reason": "Images can contain sensitive information; remove it before sharing or use a text-only description instead.",
@@ -1406,17 +1407,17 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "A counselor needs language help for a family message. Which prompt follows data minimization?",
     "options": [
-      "Rewrite this message to Student A’s family about a missed meeting; leave out names, medical details, and account numbers",
-      "Share the full message and remove the student's last name",
-      "Include the family’s address so the message can sound personal",
-      "Upload several past messages to show the counselor's usual tone"
+      "Draft a warm reminder to a family about a missed meeting.",
+      "Use the student’s schedule to remind their family about Tuesday.",
+      "Mention why the student was absent and suggest another time.",
+      "Use the parent’s phone number to personalize this reminder."
     ],
     "answer": 0,
     "reason": "Only the task-relevant, non-identifying text should be shared, and only through an approved process.",
     "exhibit": {
       "kind": "prompt",
       "label": "Message goal",
-      "content": "Warm reminder about a missed meeting; no student-specific details needed."
+      "content": "Warm reminder about a missed meeting. No student details needed."
     }
   },
   {
@@ -1426,10 +1427,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "A student offers to paste a friend’s medical note into an AI chatbot to 'make it simpler.' What should you advise?",
     "options": [
-      "Use a chatbot if the friend agrees to the summary",
-      "Remove the doctor's name and keep the health details",
-      "Ask a family member to paste the note instead",
-      "Do not upload it; use an approved support process and ask a responsible adult for help"
+      "Share a screenshot instead of copying the original text.",
+      "Replace the friend’s name but upload the entire medical note.",
+      "Upload it to a private chat and delete the chat after reading.",
+      "Keep it private and ask a trusted adult for approved help."
     ],
     "answer": 3,
     "reason": "A medical note is sensitive information; convenience and informal permission do not make a public chatbot appropriate.",
@@ -1446,10 +1447,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "A teacher wants AI to spot themes in anonymous exit tickets. What plan is strongest?",
     "options": [
-      "Upload scanned tickets after covering the name line",
-      "Use an approved tool, remove names and other identifiers, and share only the ticket text needed for the analysis",
-      "Ask a student helper to type all responses into a chatbot",
-      "Use the tool first, then ask whether the data should have been shared"
+      "Scan all tickets into a public tool after covering the names.",
+      "Use an approved tool with only relevant, de-identified text.",
+      "Share full answers and class periods in the approved tool.",
+      "Upload the original scans and request anonymous results."
     ],
     "answer": 1,
     "reason": "Even when a task is useful, the tool, data minimization, and privacy steps must be settled first.",
@@ -1466,10 +1467,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "AI gives a surprising statistic but no source. What is the best next step?",
     "options": [
-      "Use it if the wording sounds confident",
-      "Ask AI to explain how it calculated the number",
-      "Remove the number but keep the main claim",
-      "Ask for a source, then open a reliable source and check the claim yourself"
+      "Ask for a second percentage and use the average.",
+      "Find another post with the same number in its headline.",
+      "Ask how confident the chatbot is about last year’s data.",
+      "Trace the number to a reliable source and check it."
     ],
     "answer": 3,
     "reason": "A confident claim still needs evidence from a source you can inspect.",
@@ -1486,10 +1487,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "You need the exact wording of a new school policy. Which source is strongest?",
     "options": [
-      "An official published policy document",
-      "A family newsletter that summarizes the policy",
-      "A parent-group post that quotes part of the policy",
-      "AI’s answer that names the policy but has no link"
+      "The current policy published by the district.",
+      "A family group’s summary of the new policy.",
+      "A chatbot’s comparison with the old policy.",
+      "The most shared screenshot from a school meeting."
     ],
     "answer": 0,
     "reason": "The official policy is the primary source for its actual language.",
@@ -1506,10 +1507,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "AI gives a quotation for a history project. What is the strongest check?",
     "options": [
-      "Check whether the quote appears in several secondary summaries",
-      "Find the quotation in the original or a trustworthy primary source",
-      "Use it if the wording fits what you already know",
-      "Ask AI to provide a longer version with a date"
+      "Ask for a full citation in the correct history format.",
+      "Find the original text and check its wording and context.",
+      "Find the same phrase on several popular quote websites.",
+      "Check whether the language sounds right for that year."
     ],
     "answer": 1,
     "reason": "A quotation needs to be checked against its source for wording and context.",
@@ -1526,10 +1527,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "Two reliable articles disagree about whether a program worked. What should you compare before choosing a conclusion?",
     "options": [
-      "Which report has the stronger headline and clearer chart",
-      "Which report includes more quoted interviews",
-      "Which conclusion best matches the first article you read",
-      "Their evidence, dates, methods, and what each one actually measured"
+      "Count how many other sites mention each article’s conclusion.",
+      "Choose the more recent article without checking its method.",
+      "Use the study with the most confident headline and summary.",
+      "Compare dates, methods, evidence and what each study measured."
     ],
     "answer": 3,
     "reason": "Disagreement is a reason to inspect evidence and context more closely.",
@@ -1546,13 +1547,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "AI cites a study, but the link leads to a page that does not exist. What should you conclude?",
     "options": [
-      "Check the remaining citations, but keep using the summary for now",
-      "Search the study title and use the first similar result",
-      "AI can invent convincing citations, so every source needs to be opened and checked",
-      "Treat the missing link as a formatting problem and cite the author anyway"
+      "Treat the study as real because the citation looks complete.",
+      "Assume the journal moved it and keep the original reference.",
+      "Check the citation independently. It could be invented.",
+      "Keep the title in your paper and leave out the broken link."
     ],
     "answer": 2,
-    "reason": "One fabricated citation is evidence that each cited source must be verified individually.",
+    "reason": "The page may have moved. Verify the title, author and publication before citing the study.",
     "exhibit": {
       "kind": "record",
       "label": "Citation check",
@@ -1566,10 +1567,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "A viral image claims a bridge collapsed today. What is the best first verification move?",
     "options": [
-      "Save the post and wait to see whether friends confirm it",
-      "Trace the image to its original source and compare current reporting from reliable outlets",
-      "Inspect the lighting and shadows before checking any sources",
-      "Ask the post author where they found the image"
+      "Look for odd shadows and count posts that use the same photo.",
+      "Trace the image and compare it with reliable reporting today.",
+      "Compare the bridge with a map to see if the location exists.",
+      "Ask the original poster whether the picture is genuine."
     ],
     "answer": 1,
     "reason": "Source tracing and current reliable reporting are stronger than judging an image by appearance alone.",
@@ -1586,13 +1587,13 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "AI solves a math problem and gives an answer that looks reasonable. What is the best check?",
     "options": [
-      "Check the steps and solve it another way or use an appropriate calculator",
-      "Compare the final number with your first estimate",
-      "Ask AI to show the same steps in more detail",
-      "Use the answer if it matches a classmate's result"
+      "Recalculate another way and check each step.",
+      "Ask AI for a longer explanation of the same result.",
+      "Accept it if an estimate gives a similar number.",
+      "Repeat the question and see if the answer changes."
     ],
     "answer": 0,
-    "reason": "A second method and a review of the reasoning can catch confident calculation errors.",
+    "reason": "Break 18 into 10 and 8. Seven groups of each give 70 + 56 = 126. Working it a second way catches the error.",
     "exhibit": {
       "kind": "record",
       "label": "AI work",
@@ -1606,10 +1607,10 @@ window.ROAD_TEST_QUESTIONS = [
     "level": 2,
     "question": "AI summarizes a current event using sources from last year. What should you do before using it?",
     "options": [
-      "Use the summary if two of the older sources agree",
-      "Check for newer reliable reporting and compare dates to the claim you are making",
-      "Keep the summary but add a note that sources may be old",
-      "Ask AI to rewrite the summary in the present tense"
+      "Use last year’s report and change the date in the summary.",
+      "Compare publication dates with recent, reliable coverage.",
+      "Ask AI to rewrite the older information in the present tense.",
+      "Use the newest of last year’s articles without further checks."
     ],
     "answer": 1,
     "reason": "For changing information, the source date must fit the claim’s time frame.",

@@ -158,12 +158,21 @@ RT.Vehicles = (function () {
       let m;
       if (material.name === 'Paint') m = paint(color);
       else if (material.name === 'Roof') m = paint(roofColor);
+      // The exported seam is a full pillar-width band. Tint it like the adjacent panel.
+      else if (material.name === 'Seam') m = paint(new T.Color(color).multiplyScalar(0.79));
       else if (material.name === 'Taillight') m = tail;
       else if (material.name === 'Headlight') m = headlight;
       else if (material.name === 'ReverseLens') m = reverse;
-      else if (material.name === 'HeroGlass') m = RT.Build.M({ color: 0x49646a, transparent: true, opacity: 0.32, depthWrite: false }, { roughness: 0.14, metalness: 0.3 });
+      else if (material.name === 'HeroGlass') m = RT.Build.M({ color: 0x223c54, transparent: true, opacity: 0.6, depthWrite: false }, { roughness: 0.14, metalness: 0.3 });
       else if (material.name === 'Glass') m = RT.Build.M({ color: 0x1c2733 }, { roughness: 0.12, metalness: 0.35 });
       else m = K.convert(material);
+      // The exported arch liners are complete cylinders. Keep the trim above
+      // the sill so only the tires meet the road, particularly in close-ups.
+      if (material.name === 'Trim') {
+        const vertices = geometry.attributes.position;
+        for (let i=0; i<vertices.count; i++) if (vertices.getY(i) < 0.24) vertices.setY(i, 0.24);
+        geometry.computeBoundingSphere();
+      }
       const mesh = new T.Mesh(geometry, m); mesh.castShadow = !m.transparent; body.add(mesh);
     }
     for (const [side, mat] of [['L', blinkL], ['R', blinkR]]) {
