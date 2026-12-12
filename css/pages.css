@@ -417,16 +417,32 @@
   --sw: min(calc((96.5dvh - 78px) * 1.5), max(112vw, 900px)); }
 .teach-pan { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .teach-pan::-webkit-scrollbar { display: none; }
-.teach-grouper {
-  position: absolute; right: max(18px, env(safe-area-inset-right)); top: calc(64px + env(safe-area-inset-top));
-  z-index: 8; display: grid; justify-items: end; gap: 4px; max-width: calc(100% - 36px);
+.teach-tools {
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left));
+  right: max(18px, env(safe-area-inset-right));
+  top: calc(64px + env(safe-area-inset-top));
+  z-index: 8;
+  display: flex; align-items: start; justify-content: space-between; gap: 8px;
+  pointer-events: none;
 }
-.teach-grouper .chip { background: #312720; color: #fff8ec; }
-.teach-grouper .chip:hover { background: #211a16; }
-.teach-grouper .chip:focus-visible { outline: 2px solid #fff8ec; outline-offset: 3px; }
+.teach-tools .chip { background: #312720; color: #fff8ec; pointer-events: auto; white-space: nowrap; }
+.teach-tools .chip:hover { background: #211a16; }
+.teach-tools .chip:focus-visible { outline: 2px solid #fff8ec; outline-offset: 3px; }
+.teach-grouper {
+  display: grid; justify-items: end; gap: 4px; min-width: 0;
+}
 .teach-grouper small {
   color: #fff8ec; background: #312720; padding: 3px 7px; border-radius: 5px;
   font-size: 11px; line-height: 1.35; text-align: right;
+}
+@media (max-width: 390px) {
+  .teach-tools { left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); }
+  .teach-tools .chip { padding-inline: 10px; }
+}
+@media (max-width: 285px) {
+  .teach-tools { flex-wrap: wrap; }
+  .teach-grouper { margin-left: auto; }
 }
 .teach-inner { position: relative; height: 100%; width: max(100%, calc(var(--sw) * .88)); overflow: hidden; }
 .teach-wall { position: absolute; inset: 0 0 var(--floor) 0; }
@@ -919,48 +935,9 @@ button.fw-item:hover { background: rgba(0,0,0,.06); }
 }
 
 /* =========================================================
-   ABOUT — wallet (opens on hover) + Jersey-style ID
+   ABOUT — Jersey-style studio ID
    ========================================================= */
 .desk-surface.is-leather { background: radial-gradient(ellipse 60% 50% at 50% 45%, rgba(255, 220, 170, .13), transparent 70%), linear-gradient(170deg, #1f1b18, #0c0b0a); }
-.about-scene { position: relative; z-index: 1; height: 100%; perspective: 1500px; --cardw: min(620px, 88vw, calc((100vh - 200px) * 1.586)); }
-
-.wallet { position: absolute; left: 50%; top: 50%; width: min(540px, 76vw); aspect-ratio: 1677 / 752; transform: translate(-50%, -50%); cursor: pointer; outline: none;
-  transition: transform 1s var(--ease-in-out), filter .6s; filter: drop-shadow(0 26px 24px rgba(0,0,0,.6)); }
-.wallet:focus-visible .wallet-3d { outline: 3px solid var(--focus); outline-offset: 10px; border-radius: 12px; }
-.wallet-3d { position: absolute; inset: 0; perspective: 900px; }
-.wallet-3d img { position: absolute; left: 50%; top: 50%; user-select: none; backface-visibility: hidden; transition: transform .33s cubic-bezier(.55, 0, .9, .5), opacity .01s; }
-.wallet-closed { width: 74%; transform: translate(-50%, -50%) rotateY(0deg); transform-origin: 0% 50%; }
-.wallet-open { width: 100%; opacity: 0; transform: translate(-50%, -50%) scaleX(.08); }
-.about-scene[data-state="closed"] .wallet { animation: wallet-in .7s var(--ease-out) backwards; }
-.about-scene[data-state="closed"] .wallet:hover .wallet-closed { transform: translate(-50%, -50%) rotateY(-14deg); }
-@keyframes wallet-in { from { transform: translate(-50%, -40%) rotate(-6deg); opacity: 0; } }
-.about-scene[data-state="flap"] .wallet-closed { transform: translate(-50%, -50%) rotateY(-88deg); }
-.about-scene:is([data-state="open"], [data-state="out"]) .wallet-closed { opacity: 0; transform: translate(-50%, -50%) rotateY(-90deg); }
-.about-scene:is([data-state="open"], [data-state="out"]) .wallet-open { opacity: 1; transform: translate(-50%, -50%) scaleX(1); transition: transform .55s cubic-bezier(.2, 1.4, .4, 1); }
-.about-scene[data-state="out"] .wallet { transform: translate(-50%, 33vh) scale(.8); filter: drop-shadow(0 20px 20px rgba(0,0,0,.6)) brightness(.68); cursor: default; }
-.wallet-hint { position: absolute; left: 50%; top: 100%; margin: 26px 0 0; transform: translateX(-50%); white-space: nowrap; font-family: var(--hand); font-size: 22px; color: rgba(245,239,230,.7); transition: opacity .3s; animation: hint-bob 2s ease-in-out infinite; }
-@keyframes hint-bob { 50% { transform: translate(-50%, -4px); } }
-.about-scene:not([data-state="closed"]) .wallet-hint { opacity: 0; }
-
-.id-wrap { position: absolute; left: 50%; top: 50%; width: var(--cardw); aspect-ratio: 1.586; opacity: 0; pointer-events: none;
-  transform: translate(-50%, -30%) scale(.34); --rx: 0deg; --ry: 0deg; }
-.about-scene[data-state="out"] .id-wrap { pointer-events: auto; animation: id-out 1.15s cubic-bezier(.2, .9, .3, 1) forwards; }
-/* Arriving from the basement: the wallet is already open at the bottom and the card rises straight up out of it. */
-.about-scene.is-arrived .wallet { transition: none; animation: wallet-arrive .6s var(--ease-out) backwards; }
-.about-scene.is-arrived .wallet-3d img { transition: none; }
-@keyframes wallet-arrive { from { opacity: 0; translate: 0 40px; } }
-.about-scene.is-arrived[data-state="out"] .id-wrap { animation: id-rise .8s .1s cubic-bezier(.2, .9, .3, 1) both; }
-@keyframes id-rise {
-  0% { opacity: 0; transform: translate(-50%, 10%) scale(.45); }
-  25% { opacity: 1; }
-  100% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
-}
-@keyframes id-out {
-  0% { opacity: 0; transform: translate(-50%, -18%) scale(.34) rotateX(60deg); }
-  12% { opacity: 1; }
-  40% { transform: translate(-50%, -70%) scale(.5) rotateX(30deg) rotateZ(-4deg); }
-  100% { opacity: 1; transform: translate(-50%, -60%) scale(1) rotateX(0) rotateZ(0); }
-}
 /* Flipping: the card turns edge-on, the faces swap while it's a sliver, and it turns the rest of the way (about.js sets --turn).
    Only one face is ever drawn, so nothing depends on the browser hiding the far side (phones used to show both at once). */
 .id-card { position: absolute; inset: 0; cursor: pointer; border-radius: 3.8% / 6%;
@@ -991,13 +968,11 @@ button.fw-item:hover { background: rgba(0,0,0,.06); }
   box-shadow: 0 0 0 .35cqh rgba(255,255,255,.8), 0 .5cqh 1.2cqh rgba(0,0,0,.18); }
 .id-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; filter: saturate(.78) contrast(1.06) brightness(1.03); }
 .id-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(220, 232, 245, .15), rgba(220, 232, 245, 0) 30%), repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 3px); }
-.id-sig { left: 4.5cqw; top: 78cqh; width: 26cqw; font: 400 9.5cqh/1 var(--hand); color: #1b2c58; transform: rotate(-4deg); transform-origin: 0 50%; white-space: nowrap; }
+.id-sig { left: 4.5cqw; top: 78cqh; width: 26cqw; font: 400 8.4cqh/1 var(--hand); color: #1b2c58; transform: rotate(-4deg); transform-origin: 0 50%; white-space: nowrap; }
 .id-fields { left: 33cqw; top: 22cqh; right: 19cqw; margin: 0; display: flex; flex-direction: column; gap: 1.3cqh; }
 .id-fields p { margin: 0; position: static; }
 .id-fields small { display: block; margin-bottom: .5cqh; font: 700 2.5cqh/1 var(--sans); letter-spacing: .08em; color: #b3261e; }
 .id-name b { display: block; font: 800 6.4cqh/1 var(--sans); letter-spacing: .03em; color: #111a2e; }
-.id-about { font: 700 3.5cqh/1.28 var(--sans); color: #18233b; text-wrap: pretty; }
-.id-about.is-more { margin-top: -.6cqh !important; font-size: 2.85cqh; font-weight: 600; line-height: 1.32; color: #33405a; }
 .id-makes { font: 800 3.1cqh/1.2 var(--sans); letter-spacing: .04em; text-transform: uppercase; }
 .id-makes a { color: #173a7a; text-decoration: none; border-bottom: .3cqh solid rgba(23, 58, 122, .3); }
 .id-makes a:hover { color: #b3261e; border-color: currentColor; }
@@ -1008,9 +983,8 @@ button.fw-item:hover { background: rgba(0,0,0,.06); }
 .id-grid { margin: 0; display: grid; grid-template-columns: repeat(3, max-content); gap: .9cqh 3cqw; }
 .id-grid div { display: flex; flex-direction: column; gap: .35cqh; }
 .id-grid dt { font: 700 2.2cqh/1 var(--sans); letter-spacing: .08em; color: #b3261e; }
-.id-grid dd { margin: 0; font: 800 3.3cqh/1.05 var(--sans); letter-spacing: .03em; color: #111a2e; white-space: nowrap; }
+.id-grid dd { margin: 0; font: 800 3.3cqh/1.05 var(--sans); letter-spacing: .03em; color: #111a2e; white-space: nowrap; text-transform: uppercase; }
 .id-grid dd.is-red { color: #b3261e; }
-.id-dd { right: 4.5cqw; top: 69cqh; width: 13cqw; text-align: center; font: 700 1.7cqh/1.25 ui-monospace, Menlo, monospace; letter-spacing: .04em; color: rgba(19, 33, 59, .5); }
 .id-fine { left: 4.5cqw; bottom: 1.6cqh; font: 700 1.7cqh/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: rgba(19, 33, 59, .5); }
 .id-class-band { left: 33cqw; right: 20cqw; bottom: 4.5cqh; display: flex; align-items: center; gap: 1.6cqw; font: 800 3.5cqh/1 var(--sans); letter-spacing: .2em; color: #173a7a; }
 .id-class-band i { font-style: normal; color: #c99b4a; }
@@ -1032,45 +1006,45 @@ button.fw-item:hover { background: rgba(0,0,0,.06); }
   background: var(--guilloche, none) center / cover no-repeat, linear-gradient(118deg, #eef2f5, #f6f1e6);
 }
 .id-back > * { position: absolute; }
-.id-back-code { left: 5cqw; right: 5cqw; top: 7cqh; height: 30cqh; padding: 1.6cqh 2cqw; background: rgba(255,255,255,.75); border-radius: .8cqh; }
+.id-back-code { left: 5cqw; right: 5cqw; top: 6cqh; height: 26cqh; padding: 1.6cqh 2cqw; background: rgba(255,255,255,.75); }
 .id-back-code svg { width: 100%; height: 100%; display: block; }
-.id-back-codes { left: 5cqw; right: 26cqw; top: 42cqh; margin: 0; display: flex; flex-direction: column; gap: 1.3cqh; }
-.id-back-codes div { display: flex; gap: 1.6cqw; align-items: baseline; }
-.id-back-codes dt { flex: none; width: 11cqw; font: 800 2.6cqh/1 var(--sans); letter-spacing: .04em; color: #b3261e; }
-.id-back-codes dd { margin: 0; font: 700 3cqh/1.2 var(--sans); color: #18233b; }
-.id-back-codes dd b { color: #b3261e; font-size: 2.6cqh; }
-.id-back-fine { left: 5cqw; right: 26cqw; bottom: 16cqh; margin: 0; font: 600 2.3cqh/1.3 var(--sans); color: #5b667a; }
-.id-back-line { left: 5cqw; bottom: 5cqh; width: 40cqw; height: 8cqh; display: flex; flex-direction: column; gap: .6cqh; }
-.id-back-line svg { width: 100%; flex: 1; }
+.id-back-codes {
+  left: 5cqw; right: 25cqw; top: 36cqh; height: 40cqh; margin: 0;
+  display: grid; grid-template-rows: repeat(4, 1fr); text-transform: uppercase;
+  border-block: .32cqh solid #344c7266;
+}
+.id-back-codes div { display: grid; grid-template-columns: 32% 1fr; align-items: center; }
+.id-back-codes div + div { border-top: .2cqh solid #344c7238; }
+.id-back-codes .id-back-dates { grid-template-columns: 32% 1fr max-content auto; }
+.id-back-codes dt { font: 750 3cqh/1 var(--sans); letter-spacing: .045em; color: #982a23; }
+.id-back-codes dd { margin: 0; font: 700 3.8cqh/1.1 var(--sans); letter-spacing: .025em; color: #18233b; }
+.id-back-dates dd { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.id-back-dates dd:last-child { margin-left: 1.6cqw; }
+.id-back-fine { right: 5cqw; bottom: 7cqh; margin: 0; text-align: right; font: 750 3.1cqh/1.45 var(--sans); color: #344c72; text-transform: uppercase; letter-spacing: .12em; }
+.id-back-fine span { display: block; font-size: 2.65cqh; letter-spacing: .045em; }
+.id-back-line { left: 5cqw; bottom: 6cqh; width: 40cqw; height: 11cqh; display: flex; flex-direction: column; gap: 1cqh; }
+.id-back-line svg { width: 100%; flex: 1; min-height: 0; }
 .id-back-line span { font: 700 2cqh/1 ui-monospace, Menlo, monospace; letter-spacing: .3em; color: #33405a; }
-.id-back-ghost { right: 5cqw; top: 42cqh; width: 17cqw; height: 40cqh; object-fit: cover; object-position: 50% 20%; border-radius: .8cqh; opacity: .3; filter: grayscale(1) contrast(1.4); mix-blend-mode: multiply; }
+.id-back-ghost { right: 5cqw; top: 36cqh; width: 17cqw; height: 40cqh; object-fit: cover; object-position: 50% 20%; border-radius: .8cqh; opacity: .3; filter: grayscale(1) contrast(1.4); mix-blend-mode: multiply; }
 .id-back-micro { left: 0; right: 0; bottom: 1.4cqh; white-space: nowrap; overflow: hidden; font: 700 1.5cqh/1 var(--sans); letter-spacing: .08em; color: rgba(23, 58, 122, .45); }
 
-.id-controls { position: absolute; left: 50%; bottom: max(22px, 4vh); transform: translateX(-50%); display: flex; gap: 10px; opacity: 0; pointer-events: none; transition: opacity .5s .9s; z-index: 3; }
-.about-scene.is-arrived .id-controls { transition-delay: .5s; }
-.about-scene[data-state="out"] .id-controls { opacity: 1; pointer-events: auto; }
 @media (max-width: 767px) {
-  .id-controls { gap: 6px; }
-  .id-controls .chip { white-space: nowrap; height: 38px; padding: 0 13px; font-size: 13px; }
-  .about-scene[data-state="out"] .wallet { transform: translate(-50%, 31vh) scale(.56); }
-
-  /* Phones keep the license sideways like the real thing, as wide as the screen allows.
-     The ghost portrait column goes so the fields can use the full width and the about-me stays readable. */
-  .about-scene { --cardw: min(94vw, calc((100vh - 250px) * 1.586)); }
-  .about-scene[data-state="out"] .wallet { transform: translate(-50%, 25vh) scale(.56); }
-  .id-ghost, .id-ghost-date, .id-dd, .id-front::before { display: none; }
+  .id-ghost, .id-ghost-date, .id-front::before { display: none; }
   .id-sig { font-size: 8cqh; }
   .id-fields { right: 4cqw; gap: 1.5cqh; }
   .id-name b { font-size: 7cqh; }
   .id-grid { gap: 1cqh 4cqw; }
   .id-grid dd { font-size: 3.7cqh; }
-  .id-about { font-size: 4.7cqh; line-height: 1.22; }
   .id-makes { font-size: 4cqh; }
   .id-makes a { display: inline-block; padding: .6cqh 0; }
   .id-class-band { right: 4cqw; bottom: 4cqh; font-size: 3.4cqh; }
-  .id-back-codes { right: 24cqw; }
-  .id-back-codes dd { font-size: 3.5cqh; }
-  .id-back-fine { font-size: 2.8cqh; }
+}
+@container (max-width: 455px) {
+  .id-back-codes dt { font-size: 3.5cqh; letter-spacing: .01em; }
+  .id-back-codes dd { font-size: 4.3cqh; }
+  .id-back-codes .id-back-dates { grid-template-columns: auto auto auto auto; justify-content: space-between; }
+  .id-back-dates dd:last-child { margin-left: 0; }
+  .id-back-fine span { font-size: 3.1cqh; }
 }
 
 /* =========================================================

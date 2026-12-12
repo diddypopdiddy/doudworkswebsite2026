@@ -1,5 +1,6 @@
-import { esc, scope, easternNow, audioCtx, navigate, replaceDetailAddress } from "../util.js";
-import { APPS, SITE } from "../data.js";
+import { esc, scope, reducedMotion, easternNow, audioCtx, navigate, replaceDetailAddress } from "../util.js";
+import { openFinder } from "../finder.js";
+import { APPS, BOOKS, SITE } from "../data.js";
 
 /* The laptop, opened: a Mac desktop. Each project is a folder on the desktop; open one and a Finder
    window shows its preview, what it is and the link. The dock has Finder, Music, Codex, Brave and the Trash.
@@ -17,6 +18,9 @@ const FOLDER = `<svg viewBox="0 0 64 52" aria-hidden="true"><defs>
   <path d="M4 6a4 4 0 0 1 4-4h15l5 5h28a4 4 0 0 1 4 4v35a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="url(#fb)"/>
   <path d="M2 16a4 4 0 0 1 4-4h52a4 4 0 0 1 4 4v28a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5z" fill="url(#ff)"/>
   <path d="M2.5 15.5h59" stroke="#fff" stroke-opacity=".55"/></svg>`;
+
+const APP_CONTACT = "/contact/?topic=ai";
+const inviteFolder = (style) => `<a class="${style} app-invite" href="${APP_CONTACT}" style="--i:${APPS.length}">${FOLDER}<span>Have an app idea?</span></a>`;
 
 // Dock icons (simple drawings, not the real artwork).
 const ICONS = {
@@ -62,11 +66,16 @@ export default {
           <div class="mac-screen" style="left:${pct(SCREEN.x, ART_W)};top:${pct(SCREEN.y, ART_H)};width:${pct(SCREEN.w, ART_W)};height:${pct(SCREEN.h, ART_H)}">
             <div class="mac-desktop" data-desktop ${WALLPAPER ? `style="background:url('${WALLPAPER}') center / cover"` : ""}>
               <div class="mac-bar">
-                <span class="mac-apple">${APPLE}</span><b data-app-name>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span>
+                <span class="mac-apple">${APPLE}</span><b data-app-name>Finder</b>
+                <button class="mac-find" aria-haspopup="dialog">
+                  <svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 5 5"/></svg>
+                  Find a project
+                </button>
                 <span class="mac-status">${STATUS}</span><span class="mac-clock" data-clock></span>
               </div>
               <ul class="mac-folders" role="list" aria-label="Projects on the desktop">
                 ${APPS.map((a, i) => `<li><button class="mac-folder" data-app="${a.id}" style="--i:${i}">${FOLDER}<span>${esc(a.name)}</span></button></li>`).join("")}
+                <li>${inviteFolder("mac-folder")}</li>
               </ul>
               <div class="mac-window" data-window hidden role="dialog" aria-modal="false" aria-labelledby="win-title"></div>
               <nav class="mac-dock" aria-label="Dock">
@@ -81,6 +90,9 @@ export default {
     const $ = (s) => root.querySelector(s);
     const win = $("[data-window]"), appName = $("[data-app-name]"), clock = $("[data-clock]");
 
+    const scene = $(".laptop-scene"), folders = $(".mac-folders");
+    S.on($(".mac-find"), "click", () => openFinder("ai"));
+
     const tickClock = () => {
       const d = easternNow();
       clock.textContent = `${d.short.replace(",", "")}  ${d.time}`;
@@ -88,19 +100,57 @@ export default {
     tickClock(); S.interval(tickClock, 15000);
 
     const lights = `<div class="win-lights">
-        <button class="win-dot is-close" data-close aria-label="Close window"><svg viewBox="0 0 10 10"><path d="M3 3l4 4M7 3l-4 4"/></svg></button>
-        <span class="win-dot is-min"><svg viewBox="0 0 10 10"><path d="M2.5 5h5"/></svg></span>
-        <span class="win-dot is-max"><svg viewBox="0 0 10 10"><path d="M3 3h4v4z M7 7H3V3z" /></svg></span>
+        <button class="win-dot is-close" data-close aria-label="Close window" title="Close window"><svg viewBox="0 0 10 10"><path d="M3 3l4 4M7 3l-4 4"/></svg></button>
+        <span class="win-dot is-min" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2.5 5h5"/></svg></span>
+        <button class="win-dot is-max" data-expand aria-label="Maximize window"><svg viewBox="0 0 10 10"><path d="M3 3h4v4z M7 7H3V3z" /></svg></button>
       </div>`;
 
-    let openId = null;
+    const titleBar = (title) => `
+      <header class="fw-bar" data-drag>
+        ${lights}
+        <span class="fw-title" id="win-title">${esc(title)}</span>
+        <button class="fw-zoom" data-expand>Maximize</button>
+      </header>`;
+    const sidebar = (id) => `
+      <aside class="fw-side">
+        <p class="fw-head">Projects</p>
+        ${APPS.map((x) => `<button class="fw-item${x.id === id ? " is-on" : ""}" data-go="${x.id}" ${x.id === id ? 'aria-current="true"' : ""}>${FOLDER}${esc(x.name)}</button>`).join("")}
+      </aside>`;
+
+    let openId = null, expanded = false;
+    function setExpanded(value) {
+      expanded = value;
+      scene.classList.toggle("is-expanded", expanded);
+      win.style.translate = "";
+      off = { x: 0, y: 0 };
+      const label = expanded ? "Restore" : "Maximize";
+      win.querySelectorAll("[data-expand]").forEach((b) => {
+        if (b.classList.contains("fw-zoom")) b.textContent = label;
+        else b.setAttribute("aria-label", label + " window");
+        b.title = label + " window";
+      });
+      const body = $(".fw-body");
+      if (body) body.scrollTop = 0;
+      $(".fw-item.is-on")?.scrollIntoView({ block: "nearest" });
+    }
+    S.on(win, "click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.hasAttribute("data-expand")) setExpanded(!expanded);
+      else if (b.hasAttribute("data-details")) {
+        setExpanded(true);
+        $(".fw-story").focus();
+      } else if (b.hasAttribute("data-close")) closeApp();
+      else if (b.dataset.go) openApp(b.dataset.go);
+    });
     const showWindow = (html, kind) => {
       win.className = `mac-window ${kind}`;
       win.innerHTML = html;
       win.hidden = false;
-      win.style.translate = ""; off = { x: 0, y: 0 };
+      folders.inert = true;
+      setExpanded(expanded);
       void win.offsetWidth; win.classList.add("is-in");
-      win.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeApp));
+      if (!$(".fw-body")) win.querySelector("[data-close]").focus({ preventScroll: true });
     };
     const markOpen = (dockId) => root.querySelectorAll("[data-dock]").forEach((b) => b.classList.toggle("is-open", b.dataset.dock === dockId));
 
@@ -110,62 +160,69 @@ export default {
       openId = id;
       appName.textContent = "Finder";
       markOpen("finder");
-      root.querySelectorAll(".mac-folder").forEach((b) => b.classList.toggle("is-sel", b.dataset.app === id));
+      root.querySelectorAll(".mac-folder[data-app]").forEach((b) => b.classList.toggle("is-sel", b.dataset.app === id));
       const linkTarget = a.sameTab ? 'target="_self"' : 'target="_blank" rel="noopener noreferrer"';
+      const book = BOOKS.find(b => b.href === a.href);
+      const jacket = book ? `<img class="fw-jacket" src="assets/covers/${book.id}-shelf.webp" alt="">` : "";
       const media = a.video
-        ? `<video src="assets/media/${a.video.src}" poster="assets/media/${a.video.poster}" autoplay muted loop playsinline></video>`
+        ? `<video src="assets/media/${a.video.src}" poster="assets/media/${a.video.poster}" ${reducedMotion() ? "" : "autoplay"} muted loop playsinline controls aria-label="${esc(a.title)} preview"></video>`
         : a.preview
           ? `<img src="assets/media/${a.preview}" alt="${esc(a.previewAlt || `${a.title} preview`)}">`
           : `<div class="fw-icon" style="--c:${a.color}"><img src="assets/media/${a.icon}" alt=""></div>`;
+      const story = a.story ? `
+        <dl class="fw-story" tabindex="-1" aria-label="Project details">
+          <dt>The problem</dt><dd>${esc(a.story.problem)}</dd>
+          <dt>What I built</dt><dd>${esc(a.story.built)}</dd>
+          <dt>How it’s used</dt><dd>${esc(a.story.use)}</dd>
+        </dl>` : "";
       showWindow(`
-        <aside class="fw-side">
-          ${lights}
-          <p class="fw-head">Favorites</p>
-          <span class="fw-item">Desktop</span><span class="fw-item">Recents</span><span class="fw-item">Applications</span>
-          <p class="fw-head">Projects</p>
-          ${APPS.map((x) => `<button class="fw-item${x.id === id ? " is-on" : ""}" data-go="${x.id}">${FOLDER}${esc(x.name)}</button>`).join("")}
-        </aside>
+        ${sidebar(id)}
         <div class="fw-main">
-          <header class="fw-bar" data-drag><span class="fw-bar-lights">${lights}</span><span class="fw-arrows">‹ ›</span><span class="fw-title" id="win-title">${esc(a.name)}</span></header>
-          <div class="fw-body">
-            <div class="fw-media">${media}</div>
+          ${titleBar(a.name)}
+          <div class="fw-body" tabindex="0" role="region" aria-label="${esc(a.name)} preview">
+            <div class="fw-media${book ? " has-jacket" : ""}">${jacket}${media}</div>
             <div class="fw-text">
               <p class="fw-kind">${esc(a.kind)}</p>
               <h2>${esc(a.title)}</h2>
               <p>${esc(a.summary)}</p>
               ${a.note ? `<p class="fw-note">${esc(a.note)}</p>` : ""}
-              ${a.href ? `<a class="fw-open" href="${esc(a.href)}" ${linkTarget}>${esc(a.action || "Open")}</a>` : ""}
+              ${story}
+              ${a.staffLink ? `<a class="fw-staff" href="${esc(a.staffLink)}" target="_blank" rel="noopener noreferrer">Staff sign-in ↗</a>` : ""}
             </div>
           </div>
+          <div class="fw-actions">
+            ${a.story ? '<button data-details>View details</button>' : ""}
+            ${a.inquiry ? `<a class="fw-contact" href="${APP_CONTACT}">Talk about an app</a>` : ""}
+            ${a.href ? `<a class="fw-open" href="${esc(a.href)}" ${linkTarget}>${esc(a.action || "Open")}</a>` : ""}
+          </div>
         </div>`, "is-finder");
-      win.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => openApp(b.dataset.go)));
-      (win.querySelector(".fw-open") || win.querySelector("[data-close]")).focus({ preventScroll: true });
+      const action = win.querySelector(".fw-open") || win.querySelector("[data-details]");
+      (expanded || !action ? win.querySelector(".fw-body") : action).focus({ preventScroll: true });
       replaceDetailAddress(`/ai/${id}`);
+      document.title = `${a.title} – Vince Doud`;
     }
 
     /* Finder from the dock: the Projects folder, all of them at once. */
-    function openFinder() {
+    function openProjects() {
       openId = "finder";
       appName.textContent = "Finder";
       markOpen("finder");
       showWindow(`
-        <aside class="fw-side">
-          ${lights}
-          <p class="fw-head">Favorites</p>
-          <span class="fw-item">Desktop</span><span class="fw-item">Recents</span><span class="fw-item">Applications</span>
-          <p class="fw-head">Projects</p>
-          ${APPS.map((x) => `<button class="fw-item" data-go="${x.id}">${FOLDER}${esc(x.name)}</button>`).join("")}
-        </aside>
+        ${sidebar()}
         <div class="fw-main">
-          <header class="fw-bar" data-drag><span class="fw-bar-lights">${lights}</span><span class="fw-arrows">‹ ›</span><span class="fw-title" id="win-title">Projects</span></header>
-          <div class="fw-grid">${APPS.map((x) => `<button class="fw-tile" data-go="${x.id}">${FOLDER}<span>${esc(x.name)}</span></button>`).join("")}</div>
+          ${titleBar("Projects")}
+          <div class="fw-grid">${APPS.map((x) => `<button class="fw-tile" data-go="${x.id}">${FOLDER}<span>${esc(x.name)}</span></button>`).join("")}
+            ${inviteFolder("fw-tile")}
+          </div>
         </div>`, "is-finder");
-      win.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => openApp(b.dataset.go)));
       replaceDetailAddress("/ai");
+      document.title = "AI & apps – Vince Doud";
     }
 
     /* Codex from the dock: a terminal listing the projects. */
     function openCodex() {
+      replaceDetailAddress("/ai");
+      document.title = "AI & apps – Vince Doud";
       openId = "codex";
       appName.textContent = "Codex";
       markOpen("codex");
@@ -178,27 +235,29 @@ export default {
           <p class="term-ls">${APPS.map((x) => `<button data-go="${x.id}">${esc(x.name)}/</button>`).join("")}</p>
           <p><span class="term-p">vince@basement ~ %</span> <span class="term-cursor"></span></p>
         </div>`, "is-term");
-      win.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => openApp(b.dataset.go)));
     }
 
     function closeApp() {
       if (!openId) return false;
       const id = openId; openId = null;
+      setExpanded(false);
+      folders.inert = false;
       win.hidden = true; win.innerHTML = "";
       appName.textContent = "Finder";
       markOpen(null);
-      root.querySelectorAll(".mac-folder").forEach((b) => b.classList.remove("is-sel"));
-      root.querySelector(`.mac-folder[data-app="${id}"]`)?.focus({ preventScroll: true });
+      root.querySelectorAll(".mac-folder[data-app]").forEach((b) => b.classList.remove("is-sel"));
+      root.querySelector(`.mac-folder[data-app="${id}"], [data-dock="${id}"]`)?.focus({ preventScroll: true });
       replaceDetailAddress("/ai");
+      document.title = "AI & apps – Vince Doud";
       return true;
     }
-    root.querySelectorAll(".mac-folder").forEach((b) => S.on(b, "click", () => openApp(b.dataset.app)));
+    root.querySelectorAll(".mac-folder[data-app]").forEach((b) => S.on(b, "click", () => openApp(b.dataset.app)));
 
     const bounce = (b) => { b.classList.remove("is-bounce"); void b.offsetWidth; b.classList.add("is-bounce"); };
     root.querySelectorAll("[data-dock]").forEach((b) => S.on(b, "click", () => {
       bounce(b);
       const id = b.dataset.dock;
-      if (id === "finder") openFinder();
+      if (id === "finder") openProjects();
       else if (id === "codex") openCodex();
       else if (id === "music") S.timeout(() => navigate("/music"), 420);
       else if (id === "brave") S.timeout(() => window.open(SITE.youtube, "_blank", "noopener"), 380);
@@ -219,6 +278,7 @@ export default {
     /* ---------- dock magnification ---------- */
     const dock = $(".mac-dock"), dockApps = [...dock.querySelectorAll(".dock-app")];
     S.on(dock, "pointermove", (e) => {
+      if (reducedMotion()) return;
       dockApps.forEach((b) => {
         const r = b.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2)) / r.width;
         const k = Math.max(0, 1 - d / 2.4);
@@ -230,7 +290,7 @@ export default {
     /* ---------- drag windows by their title bar ---------- */
     let off = { x: 0, y: 0 }, drag = null;
     S.on(win, "pointerdown", (e) => {
-      if (!e.target.closest("[data-drag]") || e.target.closest("button")) return;
+      if (expanded || win.offsetWidth >= win.parentElement.clientWidth - 16 || !e.target.closest("[data-drag]") || e.target.closest("button")) return;
       drag = { x: e.clientX - off.x, y: e.clientY - off.y };
       win.setPointerCapture(e.pointerId); win.classList.add("is-drag");
     });
@@ -239,17 +299,31 @@ export default {
       const sr = win.parentElement.getBoundingClientRect(), wr = win.getBoundingClientRect();
       const nx = e.clientX - drag.x, ny = e.clientY - drag.y;
       const base = { l: wr.left - off.x, t: wr.top - off.y };
-      off.x = Math.min(Math.max(nx, sr.left - base.l - wr.width * 0.6), sr.right - base.l - wr.width * 0.4);
-      off.y = Math.min(Math.max(ny, sr.top + sr.height * 0.045 - base.t), sr.bottom - base.t - 40);
+      off.x = Math.min(Math.max(nx, sr.left - base.l), sr.right - base.l - wr.width);
+      off.y = Math.min(Math.max(ny, sr.top + $(".mac-bar").offsetHeight - base.t), sr.bottom - base.t - wr.height);
       win.style.translate = `${off.x}px ${off.y}px`;
     });
     const endDrag = () => { drag = null; win.classList.remove("is-drag"); };
     S.on(win, "pointerup", endDrag);
     S.on(win, "pointercancel", endDrag);
-    if (route.param) S.timeout(() => openApp(route.param), 450);
+    S.on(window, "resize", () => {
+      endDrag();
+      win.style.translate = "";
+      off = { x: 0, y: 0 };
+    });
+    if (route.param) S.timeout(() => {
+      if (!openId && !document.querySelector("dialog[open]")) openApp(route.param);
+    }, 0);
 
     return {
-      onEscape() { return closeApp(); },
+      update(next) { if (next.param) openApp(next.param); else closeApp(); },
+      onEscape() {
+        if (document.querySelector("dialog[open]")) return true;
+        if (!expanded) return closeApp();
+        setExpanded(false);
+        ($(".fw-zoom") || $("[data-expand]")).focus({ preventScroll: true });
+        return true;
+      },
       unmount() { S.dispose(); },
     };
   },

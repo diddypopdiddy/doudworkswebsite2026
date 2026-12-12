@@ -1,0 +1,208 @@
+/* Project desktop. Keep the art at its original ratio. Size type independently. */
+.mac-bar { height: 36px; font-size: 13px; gap: 12px; background: #172048a3; }
+.mac-clock { font-size: 12px; }
+.mac-status svg { height: 13px; }
+.mac-apple svg { width: 13px; height: 16px; }
+.mac-find {
+  display: flex; align-items: center; gap: 6px; padding: 0 10px; height: 29px;
+  font-weight: 650; background: #ffffff21; border: 1px solid #ffffff61; border-radius: 7px; white-space: nowrap;
+}
+.mac-find:hover { background: #ffffff40; }
+.mac-screen button { cursor: pointer; }
+.mac-folder span { font-size: clamp(13px, 2.3cqh, 16px); font-weight: 600; text-shadow: 0 1px 3px #151333; }
+.mac-folder:hover { background: #ffffff20; }
+.dock-tip { font-size: 13px; }
+@media (min-width: 768px) {
+  .mac-folders {
+    top: 41px; bottom: 12cqh; grid-template-rows: repeat(4, minmax(0, 1fr));
+    grid-auto-columns: clamp(110px, 18cqw, 150px); gap: 0 4px;
+  }
+  .mac-folder svg { min-height: 0; width: min(9.6cqh, 64px); }
+  .mac-window.is-finder { inset: 42px 2.5cqw 11.5cqh; border-radius: 10px; }
+}
+.mac-window.is-finder { color-scheme: light; --focus: #125ab9; }
+.mac-window.is-term { top: max(42px, 14cqh); }
+.mac-window .win-lights { flex: none; padding: 0; gap: 10px; }
+.mac-window .win-dot { width: 16px; height: 16px; }
+.mac-window button.win-dot::before { content: ""; position: absolute; inset: -5px; }
+.mac-window button.win-dot svg { opacity: 1; }
+.mac-window .win-dot.is-max svg path { fill: none; stroke: #13401e; }
+.mac-window :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.mac-window .fw-body:focus-visible { outline-offset: -3px; }
+.mac-window .fw-side { width: clamp(145px, 22cqw, 216px); padding: 8px; gap: 2px; }
+.fw-side .fw-head { font-size: 12px; margin: 3px 8px; padding: 0; color: #595960; }
+.fw-side .fw-item {
+  flex: none; margin: 0; padding: 7px; font-size: clamp(13px, 1.3cqw, 16px);
+  gap: 6px; border-radius: 6px; white-space: normal; overflow-wrap: anywhere;
+}
+.fw-item svg { width: 17px; }
+/* Keep the project names on one line in the shorter laptop window. */
+@container (max-height: 460px) {
+  .mac-window .fw-side { padding: 5px; gap: 1px; }
+  .fw-side .fw-head { margin: 0 5px; }
+  .fw-side .fw-item { padding: clamp(4.5px, 1.4cqh, 7px) 5px; }
+}
+.fw-main { min-height: 0; }
+.fw-bar { height: 40px; padding: 0 12px; gap: 12px; cursor: grab; touch-action: none; }
+.fw-title { font-size: 15px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+.fw-zoom, .fw-actions button {
+  font-weight: 600; font-size: 13px; background: #fff; color: #205393;
+  border: 1px solid #c2c7cf; border-radius: 7px; padding: 4px 10px;
+}
+.fw-zoom { margin-left: auto; }
+.fw-zoom:hover, .fw-actions button:hover { background: #e5effb; }
+.fw-body { overflow-y: auto; grid-template-rows: minmax(88px, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+.fw-media { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.fw-media > img, .fw-media video { object-fit: contain; object-position: center; }
+.fw-media video { background: #141418; }
+.fw-jacket, .fw-staff { display: none; }
+.is-expanded .fw-staff { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px;
+  font-size: 14px; color: #164d91; text-underline-offset: 3px; }
+@container (min-width: 560px) {
+  /* A screenshot cropped to the height of a banner loses the title. Put
+     the book cover next to the text and keep the full preview in Maximize. */
+  .laptop-scene:not(.is-expanded) .fw-body { grid-template: minmax(100%,auto) / 35% minmax(0,1fr); }
+  .laptop-scene:not(.is-expanded) .fw-media { min-width: 0; border: 0; background: #eeedf2; }
+  .laptop-scene:not(.is-expanded) .fw-media.has-jacket > img:not(.fw-jacket) { display: none; }
+  .laptop-scene:not(.is-expanded) .fw-media .fw-jacket { display: block; max-width: 80%; max-height: 86%;
+    filter: drop-shadow(0 4px 5px #30254042); }
+  .laptop-scene:not(.is-expanded) .fw-text { align-self: center; }
+}
+@container (max-width: 559px) {
+  .laptop-scene:not(.is-expanded) .fw-body { grid-template-rows: clamp(105px,55cqw,285px) auto; align-content: start; }
+  .laptop-scene:not(.is-expanded) .fw-text { padding: 16px; }
+  .laptop-scene:not(.is-expanded) .fw-text h2 { font-size: 21px; margin: 4px 0 10px; }
+  .laptop-scene:not(.is-expanded) .fw-text p:not(.fw-kind,.fw-note) { font-size: 16px; }
+}
+.fw-icon img { width: clamp(54px, 15cqh, 104px); height: auto; }
+.fw-text { display: block; padding: 10px 15px 12px; overflow: visible; overflow-wrap: anywhere; }
+.fw-text h2 { font-size: clamp(19px, 3.1cqw, 24px); line-height: 1.18; margin: 3px 0 5px; }
+.fw-text p { font-size: clamp(15px, 2cqw, 17px); line-height: 1.45; color: #36363c; }
+.fw-text .fw-kind { font-size: 11px; color: #565663; }
+.fw-text .fw-note { font-size: 14px; margin-top: 8px; color: #535360 !important; }
+.fw-actions {
+  flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 5px 10px;
+  padding: 6px 12px; background: #fafafa; border-top: 1px solid #e3e1e6;
+}
+.fw-actions > * { font-size: 14px; font-weight: 600; padding: 8px 10px; line-height: 1.35; }
+.fw-actions button { margin-right: auto; min-height: 36px; }
+.fw-actions [data-details]:first-child:nth-last-child(2) { color: #fff; background: #215fc8; border-color: #215fc8; }
+.fw-actions [data-details]:first-child:nth-last-child(2):hover { background: #154da5; }
+.fw-contact { color: #164d91; text-underline-offset: 3px; }
+.fw-actions .fw-open { margin: 0; border-radius: 7px; background: #215fc8; white-space: normal; }
+.fw-actions .fw-open:hover { background: #154da5; }
+.fw-grid { overflow: auto; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); padding: 12px; gap: 8px; }
+.fw-tile span { font-size: 14px; }
+.fw-tile svg { width: 52px; }
+.mac-window .term-bar { padding: 12px; }
+.term-body { font-size: 14px; }
+.fw-story { display: none; }
+.laptop-scene.is-expanded { place-items: center; }
+.is-expanded .laptop { width: min(100%, 1240px); height: 100%; aspect-ratio: auto; }
+.is-expanded .laptop-art, .is-expanded .mac-dock, .is-expanded [data-details] { display: none; }
+.is-expanded .mac-screen {
+  inset: 0 !important; width: 100% !important; height: 100% !important;
+  border-radius: 14px; box-shadow: 0 0 0 5px #242427;
+}
+.is-expanded .mac-window { inset: 36px 0 0; border-radius: 0; }
+.is-expanded .fw-bar { height: 48px; cursor: default; }
+.is-expanded .fw-text { padding: clamp(16px, 2.4cqw, 30px); }
+.is-expanded .fw-text h2 { font-size: clamp(24px, 2.5cqw, 32px); margin: 6px 0 12px; }
+.is-expanded .fw-text p:not(.fw-kind), .fw-story { font-size: 16px; line-height: 1.55; }
+.is-expanded .fw-story { display: block; margin-top: 18px; border-top: 1px solid #e3e1e6; }
+.fw-story dt { margin-top: 15px; font-weight: 700; }
+.fw-story dd { margin: 3px 0 0; color: #36363c; }
+.is-expanded .fw-body { grid-template-rows: clamp(130px, 50cqw, 300px) auto; }
+@container (min-width: 840px) {
+  .is-expanded .fw-body { grid-template: auto / 46% minmax(0, 1fr); }
+  .is-expanded .fw-media { position: sticky; top: 0; align-self: start; height: 100%; max-height: calc(100cqh - 136px); }
+}
+@container (max-width: 560px) {
+  .mac-bar { height: 40px; gap: 8px; }
+  .mac-bar .mac-status { display: none; }
+  .mac-find { margin-left: auto; height: 34px; }
+  .mac-window .fw-side { display: none; }
+  .mac-window.is-finder { top: 44px; }
+  .fw-bar { height: 46px; gap: 8px; }
+  .fw-zoom { min-height: 36px; }
+  .fw-actions { gap: 4px; padding: 6px 8px; }
+  .fw-actions > *, .fw-actions button { padding: 10px 7px; min-height: 44px; }
+}
+@container (max-width: 425px) {
+  .mac-bar .mac-clock { display: none; }
+  .mac-dock .dock-app { width: min(12cqw, 46px); height: min(12cqw, 46px); }
+}
+@media (max-width: 767px), (max-height: 560px) {
+  .mac-folders { inset: 46px 6px 80px; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(min(90px, 29%), 1fr)); grid-template-rows: none; grid-auto-rows: max-content; gap: 8px; padding: 4px; overflow-y: auto; }
+  .mac-folder { padding: 5px 1px; }
+  .mac-folder svg { width: 56px; }
+}
+@media (max-height: 560px) {
+  .laptop-scene { padding: 62px 10px 10px; }
+  .laptop { height: 100%; width: 100%; aspect-ratio: auto; }
+  .laptop-art { display: none; }
+  .mac-screen { inset: 0 !important; width: 100% !important; height: 100% !important; border-radius: 12px; }
+  .mac-window:not([hidden]) ~ .mac-dock { display: none; }
+  .mac-screen .mac-window { bottom: 4px; }
+  .term-bar .fw-title { font-size: 12px; }
+}
+
+/* The DVD index is available immediately, even during the startup sequence. */
+.dvd-tools {
+  position: absolute; z-index: 2; top: 76px; left: 16px;
+  display: flex; align-items: start; flex-direction: column; gap: 10px;
+}
+.dvd-tools .chip { justify-content: center; height: 44px; padding: 0 12px; font-size: 14px; }
+.dvd-tools [data-browse] { background: #ffe1a1; color: #271b10; border-color: #fff1ce; }
+.dvd-tools [data-browse]:hover { background: #fff0c7; }
+.dvd-index {
+  margin: auto; padding: 0; width: min(620px, 94vw); height: min(720px, 90dvh);
+  max-width: none; max-height: 94vh; overflow: hidden;
+  color: #f5f1ff; border-radius: 18px; border: 1px solid #ffffff30;
+  background: radial-gradient(ellipse at 20% 0%, #30235a, #130f24 62%); box-shadow: 0 30px 90px #0009;
+}
+.dvd-index[open] { display: flex; flex-direction: column; }
+.dvd-index::backdrop { background: #050309ad; }
+.dvd-index header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; }
+.dvd-index h2 { margin: 0; font: 700 29px/1.1 Georgia, serif; color: #ffe1a1; }
+.dvd-filters { display: flex; gap: 10px; padding: 0 20px; }
+.dvd-filters input, .dvd-filters select {
+  font: inherit; font-size: 16px; color: #fff; min-width: 0; height: 44px;
+  background: #0c0a18; border: 1px solid #787098; border-radius: 9px; padding-inline: 10px;
+}
+.dvd-filters input { flex: 1; }
+.dvd-filters input::placeholder { color: #c5bedf; }
+.dvd-index [data-count] { padding: 10px 20px; margin: 0; font-size: 14px; color: #d2cbe9; }
+.dvd-index ul {
+  overflow-y: auto; overscroll-behavior: contain; list-style: none; margin: 0;
+  border-top: 1px solid #ffffff26; padding: 0 0 max(10px, env(safe-area-inset-bottom));
+}
+.dvd-index li > * {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 15px 20px; width: 100%; background: none; border: none; border-bottom: 1px solid #ffffff1a;
+  font-size: 16px; line-height: 1.35; cursor: pointer; text-align: left; text-decoration: none;
+}
+.dvd-index li > *:hover, .dvd-index li > *:focus-visible { background: #ffffff10; outline-offset: -4px; }
+.dvd-index strong { overflow-wrap: anywhere; font-weight: 650; }
+.dvd-index small { display: block; margin-top: 4px; color: #c7c0dc; font-size: 14px; }
+.dvd-index b { flex: none; font-size: 14px; color: #ffe1a1; }
+.dvd-index a b { color: #c5d3ff; }
+.dvd-scene .remote-hint { color: var(--ink-soft); }
+.dvd-scene .dvd-blocked .btn { min-height: 38px; font-size: clamp(13px, 3.8cqh, 18px); }
+@media (max-width: 900px) {
+  .dvd-scene { padding-top: max(68px, calc(env(safe-area-inset-top) + 51px)); }
+  .dvd-tools { position: static; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px; padding-bottom: 8px; }
+  .dvd-tools .chip { font-size: 13px; padding: 0 9px; gap: 5px; }
+  .dvd-scene .cart-frame { aspect-ratio: 832 / 1040; overflow: hidden; }
+  .dvd-scene .remote-wrap { margin-top: 10px; }
+}
+@media (max-width: 460px) {
+  .dvd-index header, .dvd-index [data-count], .dvd-index li > * { padding: 11px 13px; }
+  .dvd-filters { padding: 0 13px; flex-direction: column; }
+  .dvd-filters input { flex: auto; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mac-desktop, .mac-folder, .laptop, .remote-wrap, .dvd-scene .credits-roll { animation: none; }
+  .dvd-scene .menu-credits { justify-content: flex-start; overflow-y: auto; }
+  .dvd-scene .remote:hover { transform: none; }
+}

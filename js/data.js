@@ -10,15 +10,15 @@ export const SITE = {
 
 /** Each space in the house: what it's called, what the room label says, and where it goes. */
 export const SPACES = {
-  art:      { label: "Art",      verb: "walk the gallery",     blurb: "A two-room gallery of thirteen pieces. Walk it, or browse the walls." },
-  music:    { label: "Music",    verb: "listen",               blurb: "Ten albums, ninety-one tracks, one click wheel." },
-  video:    { label: "Video",    verb: "watch",                blurb: "Pick a scene and press play on the basement TV and DVD player." },
-  teaching: { label: "Teaching", verb: "pull a book",          blurb: "Pull a book off the shelf: classroom tools and the projects behind them." },
-  ai:       { label: "AI",       verb: "open the laptop",      blurb: "AI tools and custom builds, opened like apps on the laptop." },
-  about:    { label: "About",    verb: "meet Vince",           blurb: "Check the ID. Who Vince is and what he makes." },
-  tickets:  { label: "Tickets",  verb: "flip through the binder", blurb: "Every concert and event ticket, by year, in a binder of sleeves." },
-  skateboards: { label: "Skateboards", verb: "see the decks",     blurb: "The deck collection off the basement wall, one board at a time." },
-  contact:  { label: "Contact",  verb: "use the payphone",     blurb: "The basement payphone. The email’s on the sticker." },
+  art:      { label: "Art",      verb: "walk the gallery",     blurb: "Walk through two rooms of my paintings." },
+  music:    { label: "Music",    verb: "listen",               blurb: "Ten albums and one click wheel." },
+  video:    { label: "Video",    verb: "watch",                blurb: "Covers, school videos and tributes on DVD." },
+  teaching: { label: "Teaching", verb: "view the library",     blurb: "Lessons, games and tools from my classroom." },
+  ai:       { label: "AI & apps", verb: "open the laptop",     blurb: "AI projects and tools I’ve built for schools and small businesses." },
+  about:    { label: "About", roomLabel: "About me", blurb: "Open my wallet and pick a card." },
+  skateboards: { label: "Skateboards", roomLabel: "Vince’s skateboard collection", blurb: "Take a closer look at my deck collection." },
+  tickets:  { label: "Tickets", roomLabel: "Vince’s event archive", blurb: "Ticket stubs from concerts, festivals and other events I’ve been to." },
+  contact:  { label: "Contact", blurb: "Email me or try the coin return." },
 };
 export const ORDER = ["art", "music", "video", "teaching", "ai", "about", "tickets", "skateboards", "contact"];
 
@@ -38,8 +38,8 @@ const FRAMEWORK = {
 const PLAYBOOK = {
   id: "ai-educator-playbook",
   title: "AI Production Teacher Playbook",
-  kind: "Open teaching guide",
-  summary: "Use seven teaching modules with lesson plans, AI Mode practice, subject examples, and classroom printables.",
+  kind: "Teaching guide",
+  summary: "Start with an AI Literacy lesson, a printable plan and a quiz. See how the seven modules fit together.",
   preview: "ai-educator-playbook-modules.webp",
   previewAlt: "The Teacher Playbook preview with the new logo, AI Permit and AI License cards.",
   href: "/aiplaybook/",
@@ -150,7 +150,7 @@ export const BOOKS = [
     id: "ai-workbook",
     title: "AI Production Student Workbook",
     kind: "Interactive practice",
-    summary: "Play the Quiz Board, rotate through four Core Competency stations, and face the Final Boss to practice the five AI Modes.",
+    summary: "Try the AI Literacy Quiz Board and keep track of your scores and reflections.",
     href: "/aiworkbook/",
     sameTab: true,
     action: "Open the Workbook",
@@ -229,26 +229,68 @@ export const APPS = [
   {
     id: "sk8maps", name: "SK8MAPS", title: "SK8MAPS", icon: "sk8maps.svg",
     video: { src: "sk8maps-interface.mp4", poster: "sk8maps-interface-poster.png" }, kind: "Private teaching workspace", color: "#698071",
-    summary: "My teaching workspace for keeping the plan connected to the school day: calendars, daily lessons, class views and a resource library, built with Codex.",
-    note: "Built for my classroom. The reel shows approved planning views; the workspace itself stays private.",
+    summary: "I built SK8MAPS to see what I’m teaching next, how long I have and what to put on the screen.",
+    inquiry: true,
+    story: {
+      problem: "My lesson plans lived in one place, my schedule in another. A change to the school day meant updating both.",
+      built: "I built a planner that puts each class, lesson and resource on the day I teach it.",
+      use: "When the bell schedule changes, I can check the time I have left and pull up the right lesson for that class.",
+    },
+    note: "The video is a quick tour. The classroom workspace stays private.",
   },
   {
     id: "dry-eye-clinical-support", name: "Clinical", title: "Dry Eye Clinical Decision Support", icon: "dry-eye-clinical-support.svg",
     preview: "premier-eye-clinical-platform.png", kind: "Custom build · Staff access required", color: "#6d8588",
-    summary: "De-identified clinical decision support built around deterministic rules, doctor review and staff voice practice.",
-    href: "https://premier-eye-clinical-platform.diddypopdiddy.chatgpt.site", action: "Staff sign-in",
+    summary: "A prototype where an eye care team can practice explaining a sample case before talking with a patient.",
+    inquiry: true,
+    story: {
+      problem: "How can staff practice a patient conversation while keeping clinical decisions with the doctor?",
+      built: "I built a prototype that pairs a rules-based review with a voice practice tool for staff.",
+      use: "Staff can rehearse an explanation using a sample case. A doctor reviews the clinical decisions.",
+    },
+    staffLink: "https://premier-eye-clinical-platform.diddypopdiddy.chatgpt.site",
   },
   {
     id: "jmcd-hair-extension-preview", name: "JMCD Studio", title: "JMCD Hair Extension Preview Studio", icon: "jmcd-hair-extension-preview.svg",
     kind: "Custom build · Public prototype", color: "#967b79",
-    summary: "A custom image-editing tool for previewing hair-extension length, fullness, finish and color while keeping the person’s identity and changing only their hair.",
+    summary: "See how a different length, color or finish might look on your own hair before a salon appointment.",
+    inquiry: true,
+    story: {
+      problem: "A reference photo can show the style a client likes. It’s harder to picture that style on yourself.",
+      built: "I made a studio for trying different lengths, colors and levels of fullness on one photo.",
+      use: "A stylist and client can compare options together before choosing a look.",
+    },
     href: "https://jmcd-extension-preview.diddypopdiddy.chatgpt.site", action: "Open the studio",
+  },
+  {
+    id: "bigcut-studio", name: "BigCut Studio", title: "BigCut Studio", icon: "bigcut-studio.svg",
+    kind: "Custom tool · Video editor", color: "#47708b",
+    summary: "I built BigCut for students who find it hard to drag tiny timeline handles. They can trim and arrange clips with big buttons.",
+    inquiry: true,
+    story: {
+      problem: "A student can tell me exactly where to cut and still need someone else to work the mouse.",
+      built: "I made a browser-based editor that lets students choose where each shot starts and ends, play it back and adjust the cut.",
+      use: "Cut from a wide shot of a skater to a close-up of the wheels. Does the cut feel better just before the landing or right when the wheels hit?",
+    },
+    href: "https://bigcut-studio.diddypopdiddy.chatgpt.site", action: "Open editor",
   },
 ];
 
 export const ABOUT = {
   name: "Vince Doud",
   portrait: "assets/media/portrait.jpg",
-  bio: ["I teach video production, make things, and build tools for my classroom."],
+  intro: "I started out teaching art. These days I teach video production, play music, skate and build the tools I wish I had in my classroom.",
+  services: [
+    { title: "AI workshops", description: "Bring a lesson you teach. We’ll try it with AI, check the results and decide which parts students should do themselves." },
+    { title: "Consulting", description: "We’ll walk through a school day or a business process, pick one task to try with AI and decide how to tell if it helped." },
+    { title: "Custom builds", description: "Show me a job you keep doing by hand. I build tools around how you work, from a lesson planner to a salon preview studio." },
+  ],
   endorsements: ["Music", "Video", "Art", "Teaching", "AI"],
 };
+
+// In board order. Each link leads straight to something a visitor can try.
+export const FEATURES = [
+  { book: "moving-image", title: "Shot sizes", href: "/textbook/topics/shot-sizes/", note: "Watch the same moment in two shots. Which one tells the story better?" },
+  { book: "ai-road-test", title: "AI Road Test", note: "Take the wheel and answer an AI question at each red light." },
+  { book: "wavetv-studio", title: "WaveTV Studio", note: "Try the student view and pitch a segment for the winter episode." },
+].map(item => ({ href: BOOKS.find(book => book.id === item.book).href, ...item }));

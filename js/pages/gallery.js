@@ -469,6 +469,7 @@ export default {
               <button class="chip" data-d="1" aria-label="Next artwork">→</button>
               <button class="chip" data-close>Close</button>
             </div>
+            <a class="g-show-invite" href="/contact/?topic=art">Interested in showing my work? <span aria-hidden="true">→</span></a>
           </div>
         </div>`;
       detail.querySelector("[data-close]").onclick = closeDetail;

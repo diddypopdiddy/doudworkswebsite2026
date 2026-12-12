@@ -1,14 +1,7 @@
-import { esc, scope, easternNow, reducedMotion } from "../util.js";
+import { esc, scope, reducedMotion, navigate, announce } from "../util.js";
 import { ABOUT } from "../data.js";
 
-/* The wallet from the desk. You arrive with it already open and the ID already out:
-   the about-me lives on the front of the card, where a license prints its fields.
-   Flip it and the back looks like the back of a real ID (barcodes, fine print), with the jokes in the codes.
-   The card stays sideways on every screen (a sideways license; the upright ones are permits). On phones it just gets smaller.
-   "Put it back" tucks the card away; hover the wallet to pull it out again.
-   It's dressed like a real New Jersey license (fields, codes, microprint), but there's no state seal,
-   no real number and no date of birth, and the bottom edge says it's for creative purposes. */
-
+// One open wallet, two physical cards. Coordinates follow the original 1677 × 752 illustration.
 // Spirograph "guilloche" linework, like the fine security patterns printed on real IDs.
 function guilloche(w, h, layers) {
   const paths = layers.map(({ R, r, d, cx, cy, color, op, turns = 60 }) => {
@@ -46,128 +39,264 @@ function lineCode(n = 64) {
   return `<svg viewBox="0 0 ${x} 20" preserveAspectRatio="none" aria-hidden="true"><g fill="#111a2e">${bars.join("")}</g></svg>`;
 }
 const ROUTES = { Music: "music", Video: "video", Art: "art", Teaching: "teaching", AI: "ai" };
+// Fictional print details stay the same on both sides and between visits.
+const studioID = {
+  issued: "12/11/2026", expires: "12/11/2030", category: "D",
+  restrictions: "None", endorsements: "None",
+};
 
+// The same artwork stays visible while the card moves between the pocket and the foreground.
 export default {
-  mount(root) {
+  mount(root, { route }) {
     const S = scope();
-    const now = easternNow();
     const bg = guilloche(860, 540, [
       { R: 210, r: 67, d: 118, cx: 640, cy: 250, color: "#2d5fa8", op: 0.26 },
       { R: 150, r: 41, d: 96, cx: 640, cy: 250, color: "#b5462f", op: 0.16, turns: 41 },
       { R: 260, r: 97, d: 60, cx: 120, cy: 520, color: "#2d5fa8", op: 0.14, turns: 97 },
     ]);
     const micro = "NEW JERSEY · THE GARDEN STATE · ".repeat(22);
-    // Issued today; good for four years, like the real thing.
-    const iss = now.numeric, exp = iss.replace(/\d{4}$/, (y) => String(+y + 4));
+    const {issued, expires, category, restrictions, endorsements} = studioID;
 
     root.innerHTML = `
       <div class="desk-surface is-leather"></div>
-      <section class="about-scene is-arrived" data-state="out" aria-label="About Vince">
-        <div class="wallet" data-wallet tabindex="0" role="button" aria-label="Open the wallet">
-          <div class="wallet-3d">
-            <img class="wallet-closed" src="assets/objects/wallet-closed.webp" alt="" draggable="false">
-            <img class="wallet-open" src="assets/objects/wallet-open.webp" alt="" draggable="false">
-          </div>
-          <p class="wallet-hint">Hover to open the wallet</p>
-        </div>
-
-        <div class="id-wrap" data-wrap>
-          <div class="id-card" data-card style="--guilloche:${esc(bg)};--lighthouse:${esc(LIGHTHOUSE)}" tabindex="0" role="group" aria-roledescription="ID card" aria-label="Vince Doud’s ID card. Press Enter to flip it over.">
-            <div class="id-face id-front">
-              <div class="id-holo" data-holo aria-hidden="true"></div>
-              <div class="id-gloss" data-gloss aria-hidden="true"></div>
-              <header class="id-head">
-                <p class="id-state">New Jersey</p>
-                <div class="id-type"><b>DRIVER LICENSE</b><span>USA</span></div>
-              </header>
-              <div class="id-micro" aria-hidden="true">${micro}</div>
-              <div class="id-photo"><img src="${ABOUT.portrait}" alt="Vince Doud"></div>
-              <div class="id-sig" aria-hidden="true">Vince Doud</div>
-              <div class="id-fields">
-                <p class="id-dl"><small>4d DL</small><b>D2019 47710 28635</b></p>
-                <p class="id-name"><small>1·2 NAME</small><b>VINCE DOUD</b></p>
-                <dl class="id-grid">
-                  <div><dt>4a ISS</dt><dd>${esc(iss)}</dd></div>
-                  <div><dt>4b EXP</dt><dd class="is-red">${esc(exp)}</dd></div>
-                  <div><dt>9 CLASS</dt><dd>D</dd></div>
-                  <div><dt>16 HGT</dt><dd>5'-07"</dd></div>
-                  <div><dt>8 HOME</dt><dd>NEW JERSEY</dd></div>
-                  <div><dt>12 RESTR</dt><dd>NONE</dd></div>
-                </dl>
-                <p class="id-about"><small>ABOUT</small>${esc(ABOUT.bio[0])}</p>
-                ${ABOUT.bio[1] ? `<p class="id-about is-more">${esc(ABOUT.bio[1])}</p>` : ""}
-                <p class="id-makes"><small>9a END</small>${ABOUT.endorsements.map((e) => `<a href="/${ROUTES[e]}">${esc(e)}</a>`).join("<i>·</i>")}</p>
+      <section class="wallet-table" aria-label="Vince’s wallet">
+        <div class="billfold">
+          <img src="assets/objects/wallet-open.webp" alt="" draggable="false" class="leather-base">
+          <div class="pocket-piece" data-piece="id">
+            <div class="pocket-raise">
+              <button type="button" class="pick-card" aria-label="Look at Vince’s ID"></button>
+              <div class="id-wrap" data-wrap inert>
+                <div class="id-card" data-card style="--guilloche:${esc(bg)};--lighthouse:${esc(LIGHTHOUSE)}" tabindex="0" role="group" aria-roledescription="ID card" aria-label="Vince Doud’s ID card. Press Enter to flip it over.">
+                  <div class="id-face id-front">
+                    <div class="id-holo" data-holo aria-hidden="true"></div>
+                    <div class="id-gloss" data-gloss aria-hidden="true"></div>
+                    <header class="id-head">
+                      <p class="id-state">New Jersey</p>
+                      <div class="id-type"><b>DRIVER LICENSE</b><span>STUDIO COPY</span></div>
+                    </header>
+                    <div class="id-micro" aria-hidden="true">${micro}</div>
+                    <div class="id-photo"><img src="${ABOUT.portrait}" alt="Vince Doud"></div>
+                    <div class="id-sig" aria-hidden="true">Vince Doud</div>
+                    <div class="id-fields">
+                      <p class="id-dl"><small>4d DL</small><b>VD 0001</b></p>
+                      <p class="id-name"><small>1·2 NAME</small><b>VINCE DOUD</b></p>
+                      <dl class="id-grid">
+                        <div><dt>4a ISS</dt><dd>${issued}</dd></div>
+                        <div><dt>4b EXP</dt><dd class="is-red">${expires}</dd></div>
+                        <div><dt>9 CLASS</dt><dd>${category}</dd></div>
+                        <div><dt>16 HGT</dt><dd>5'-07"</dd></div>
+                        <div><dt>8 HOME</dt><dd>NEW JERSEY</dd></div>
+                        <div><dt>12 RESTR</dt><dd>${restrictions}</dd></div>
+                        <div><dt>9a END</dt><dd>${endorsements}</dd></div>
+                      </dl>
+                      <p class="id-makes"><small>Portfolio</small>${ABOUT.endorsements.map((e) => `<a href="/${ROUTES[e]}">${esc(e)}</a>`).join("<i>·</i>")}</p>
+                    </div>
+                    <div class="id-class-band"><span>TEACHER</span><i>+</i><span>CREATOR</span></div>
+                    <img class="id-ghost" src="${ABOUT.portrait}" alt="" aria-hidden="true">
+                    <span class="id-ghost-date" aria-hidden="true">${issued.replaceAll("/", "")}</span>
+                    <span class="id-fine">Not valid for identification</span>
+                  </div>
+                  <div class="id-face id-back">
+                    <div class="id-back-code">${stackedCode()}</div>
+                    <dl class="id-back-codes">
+                      <div><dt>Class</dt><dd>${category} &nbsp; Non-commercial</dd></div>
+                      <div><dt>Restrictions</dt><dd>${restrictions}</dd></div>
+                      <div><dt>Endorsements</dt><dd>${endorsements}</dd></div>
+                      <div class="id-back-dates"><dt>Issued</dt><dd>${issued}</dd><dt>Expires</dt><dd>${expires}</dd></div>
+                    </dl>
+                    <p class="id-back-fine">Studio copy <span>Not valid for identification</span></p>
+                    <div class="id-back-line">${lineCode()}<span>NJ VD 0001</span></div>
+                    <img class="id-back-ghost" src="${ABOUT.portrait}" alt="">
+                    <div class="id-back-micro" aria-hidden="true">${micro}</div>
+                  </div>
+                </div>
               </div>
-              <div class="id-class-band"><span>TEACHER</span><i>+</i><span>CREATOR</span></div>
-              <img class="id-ghost" src="${ABOUT.portrait}" alt="" aria-hidden="true">
-              <span class="id-ghost-date" aria-hidden="true">${esc(now.numeric.replace(/\//g, ""))}</span>
-              <span class="id-dd" aria-hidden="true">DD 0712 4419 NJ 2026</span>
-              <span class="id-fine" aria-hidden="true">For creative purposes only</span>
-            </div>
-            <div class="id-face id-back" aria-hidden="true">
-              <div class="id-back-code">${stackedCode()}</div>
-              <dl class="id-back-codes">
-                <div><dt>CLASS T+C</dt><dd>Teacher + Creator. Valid in every room of the basement.</dd></div>
-                <div><dt>END</dt><dd>${ABOUT.endorsements.map(esc).join(" · ")}</dd></div>
-                <div><dt>RESTR</dt><dd>Must keep making things.</dd></div>
-                <div><dt>ISS</dt><dd>${esc(iss)} &nbsp; <b>EXP</b> ${esc(exp)}</dd></div>
-              </dl>
-              <p class="id-back-fine">If found, return to the basement. For creative purposes only.</p>
-              <div class="id-back-line">${lineCode()}<span>NJ D2019 47710</span></div>
-              <img class="id-back-ghost" src="${ABOUT.portrait}" alt="">
-              <div class="id-back-micro">${micro}</div>
             </div>
           </div>
-        </div>
-
-        <div class="id-controls">
-          <button class="chip" data-flip>Flip the card</button>
-          <button class="chip" data-reset>Put it back</button>
-          <a class="chip" href="/contact">Say hi →</a>
+          <div class="pocket-piece" data-piece="business-card">
+            <div class="pocket-raise">
+              <button type="button" class="pick-card" aria-label="Meet Vince, read his business card"></button>
+              <article class="calling-card" aria-label="Vince Doud’s business card" inert>
+                <button class="calling-flip" type="button" aria-label="Flip the business card to meet Vince"></button>
+                <div class="calling-turn">
+                  <img class="calling-front" src="assets/objects/business-card-front.webp" width="1659" height="948" draggable="false"
+                    alt="Vince Doud, video production teacher. vinceandrewdoud@gmail.com. vincedoud.com. South Jersey, NJ.">
+                  <div class="calling-back" inert>
+                    <h1>Meet Vince</h1>
+                    <p>${esc(ABOUT.intro)}</p>
+                    <a href="/work-with-me">Work with me <span aria-hidden="true">↗</span></a>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+          <img src="assets/objects/wallet-open.webp" alt="" draggable="false" class="leather-pocket">
+          <button class="return-wallet" type="button" hidden aria-label="Return card to wallet"></button>
+          <p class="wallet-instruction" aria-hidden="true"></p>
         </div>
       </section>`;
 
-    const scene = root.querySelector(".about-scene");
+    const scene = root.querySelector(".billfold");
     const card = root.querySelector("[data-card]");
     const wrap = root.querySelector("[data-wrap]");
     const gloss = root.querySelector("[data-gloss]");
     const holo = root.querySelector("[data-holo]");
-    const wallet = root.querySelector("[data-wallet]");
+    const leather = [...root.querySelectorAll(".leather-base, .leather-pocket")];
+    const wallet = root.querySelector(".return-wallet");
+    const business = root.querySelector(".calling-card");
+    const reverse = business.querySelector(".calling-back");
+    const flipCard = business.querySelector(".calling-flip");
+    const tap = matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
+    const hint = root.querySelector(".wallet-instruction");
+    const pockets = [
+      { id: "id", x: 85, y: 190, w: 654, skew: -8.35, ratio: 1.586 },
+      { id: "business-card", x: 940, y: 145, w: 653, skew: 6.85, ratio: 1.75 },
+    ].map(p => {
+      const el = root.querySelector(`[data-piece="${p.id}"]`);
+      return { ...p, el, pick: el.querySelector(".pick-card"), face: el.querySelector(".id-wrap, .calling-card") };
+    });
 
-    let timers = [];
-    const later = (fn, ms) => timers.push(setTimeout(fn, reducedMotion() ? 0 : ms));
-    const set = (s) => (scene.dataset.state = s);
-    function openWallet() {
-      if (scene.dataset.state !== "closed") return;
-      timers.forEach(clearTimeout); timers = [];
-      set("flap");                       // closed flap swings to edge-on…
-      later(() => set("open"), 330);     // …and the open wallet unfolds
-      later(() => { set("out"); }, 900); // the ID slides out of its slot
+    let chosen = null, progress = 0, target = 0, frame = 0, geometry;
+    const smooth = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
+    const mix = (a, b, t) => a + (b - a) * t;
+    function measure() {
+      const w = scene.clientWidth, h = scene.clientHeight;
+      const room = Math.max(120, h - 54);
+      const initial = Math.min(950, w * .94, room * 2.05);
+      const small = Math.min(initial * .75, 345, room * .55);
+      const gap = Math.min(32, room * .055);
+      const maxH = room - small * 752 / 1677 - gap;
+      const ratio = chosen?.ratio || 1.586;
+      const width = Math.min(w - 28, ratio * maxH, 670);
+      const top = Math.max(4, (h - 38 - width / ratio - gap - small * 752 / 1677) / 2);
+      geometry = { w, h, initial, small, top, width,
+        baseY: (h - 42 - initial * 752 / 1677) / 2, endY: top + width / ratio + gap };
+      for (const p of pockets) {
+        // Use a fixed print size. Only the outer transform changes during the flight.
+        p.el.style.width = width + "px";
+        p.el.style.aspectRatio = p.ratio;
+      }
+      paint();
     }
-    function reset() {
-      timers.forEach(clearTimeout); timers = [];
-      clearTimeout(turnTimer); turning = false;
-      scene.classList.remove("is-arrived");
-      card.classList.remove("is-flipped", "is-turning", "is-landing");
-      card.style.setProperty("--turn", "0deg");
-      set("closed");
+
+    function paint() {
+      const { w, initial, small, top, width, baseY, endY } = geometry;
+      const pull = smooth(progress / .28), shrink = smooth((progress - .22) / .78);
+      const fly = smooth((progress - .24) / .76);
+      const span = mix(initial, small, shrink);
+      const left = (w - span) / 2, y = mix(baseY, endY, shrink), scale = span / 1677;
+      const placement = `translate3d(${left}px,${y}px,0) scale(${scale})`;
+      for (const img of leather) img.style.transform = placement;
+      for (const p of pockets) {
+        const out = p === chosen;
+        const t = out ? fly : 0;
+        // The lifted card keeps its own trajectory as the wallet recedes underneath.
+        const s = out ? initial / 1677 : scale;
+        const travel = p.id === "id" ? 209 : 253;
+        const px = mix((w - 1677 * s) / 2 + p.x * s, (w - width) / 2, t);
+        const py = mix((out ? baseY - pull * travel * s : y) + p.y * s, top, t);
+        const size = mix(p.w * s / width, 1, t);
+        const skew = (1 - t) * p.skew;
+        // The edge has to clear the actual stitched lip before it can come forward.
+        p.el.style.zIndex = out && progress >= .25 ? "4" : "2";
+        p.el.style.transform = `translate3d(${px}px,${py}px,0) skewY(${skew}deg) scale(${size})`;
+      }
+      Object.assign(wallet.style, { left: left+"px", top: y+"px", width: span+"px", height: 752*scale+"px" });
+      hint.style.top = (y + 752 * scale + 10) + "px";
     }
-    S.on(wallet, "pointerenter", openWallet);
-    S.on(wallet, "click", openWallet);
-    S.on(wallet, "focus", openWallet);
-    S.on(wallet, "keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openWallet(); } });
+
+    function settle(focus) {
+      const previous = chosen;
+      if (!target) chosen = null;
+      for (const p of pockets) {
+        p.pick.hidden = !!chosen;
+        p.face.inert = p !== chosen;
+        p.el.classList.toggle("is-out", p === chosen);
+      }
+      wallet.hidden = !chosen;
+      scene.dataset.view = chosen?.id || "pockets";
+
+      hint.textContent = !chosen ? "Choose a card" : chosen.id === "id"
+        ? `${tap} the ID to flip it · ${tap} the wallet to return it`
+        : `${tap} the card to meet Vince · Wallet to return`;
+      document.title = (chosen ? chosen.id === "id" ? "Studio ID" : "Meet Vince" : "About") + " – Vince Doud";
+      if (focus) {
+        const next = !chosen ? previous?.pick : chosen.id === "id" ? card : flipCard;
+        next?.focus({preventScroll: true});
+        announce(!chosen ? "Both cards are in the wallet" : chosen.id === "id" ? "ID card. Select the card to flip it." : "Vince Doud’s business card");
+      }
+    }
+
+    function showBio(back) {
+      business.classList.toggle("shows-bio", back);
+      business.querySelector(".calling-front").setAttribute("aria-hidden", String(back));
+      reverse.inert = !back;
+      flipCard.setAttribute("aria-label", back ? "Flip to the printed side" : "Flip the business card to meet Vince");
+      hint.textContent = back ? "Flip for contact details · Wallet to return" : tap + " the card to meet Vince · Wallet to return";
+    }
+    S.on(reverse, "click", e => { if (!e.target.closest("a")) flipCard.click(); });
+    S.on(flipCard, "click", () => {
+      showBio(reverse.inert);
+      if (!reverse.inert) announce("Meet Vince. " + ABOUT.intro);
+    });
+    function moveTo(param, instant = false) {
+      const next = pockets.find(p => p.id === param) || null;
+      if (next && chosen && next !== chosen) instant = true;
+      cancelAnimationFrame(frame);
+      resetID();
+      if (!reverse.inert) showBio(false);
+      chosen = next || chosen;
+      target = next ? 1 : 0;
+      scene.dataset.view = "moving";
+      wallet.hidden = true;
+      for (const p of pockets) {
+        p.pick.hidden = true;
+        p.face.inert = true;
+        p.el.classList.toggle("is-out", p === chosen);
+      }
+      measure();
+      const done = () => { progress = target; paint(); settle(!instant); };
+      if (instant || reducedMotion() || progress === target) return done();
+      const start = performance.now(), from = progress;
+      const duration = (target ? 740 : 650) * Math.abs(target - from);
+      function step(time) {
+        const t = Math.min(1, Math.max(0, (time - start) / duration));
+        progress = mix(from, target, t);
+        if (t === 1) return done();
+        paint();
+        frame = requestAnimationFrame(step);
+      }
+      frame = requestAnimationFrame(step);
+    }
+    function putAway() {
+      if (!chosen) return false;
+      if (target) {
+        if (history.state?.fromPocket) history.back();
+        else navigate("/about", {replace:true});
+      }
+      return true;
+    }
+    for (const p of pockets) S.on(p.pick, "click", () => {
+      navigate("/about/" + p.id);
+      history.replaceState({ ...history.state, fromPocket: true }, "");
+    });
+    S.on(wallet, "click", putAway);
 
     // Flip in two halves: turn until the card is edge-on, swap which face is showing, then finish the turn.
     let turning = false, turnTimer = 0;
     const flip = () => {
       if (turning) return;
       const toBack = !card.classList.contains("is-flipped"), dir = toBack ? 1 : -1;
-      if (reducedMotion()) { card.classList.toggle("is-flipped", toBack); return; }
+      const swap = () => {
+        card.classList.toggle("is-flipped", toBack);
+        announce(toBack ? "Back of the ID" : "Front of the ID");
+      };
+      if (reducedMotion()) { swap(); return; }
       turning = true;
       card.classList.add("is-turning");
       card.style.setProperty("--turn", dir * 90 + "deg");
       turnTimer = setTimeout(() => {
-        card.classList.toggle("is-flipped", toBack);
+        swap();
         card.classList.replace("is-turning", "is-landing");
         card.style.setProperty("--turn", -dir * 90 + "deg"); // now edge-on from the other side
         void card.offsetWidth;
@@ -177,13 +306,20 @@ export default {
       }, 230);
     };
     S.on(card, "click", (e) => { if (!e.target.closest("a")) flip(); });
-    S.on(card, "keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
-    S.on(root.querySelector("[data-flip]"), "click", flip);
-    S.on(root.querySelector("[data-reset]"), "click", reset);
+    S.on(card, "keydown", (e) => { if (e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } });
+    function resetID() {
+      clearTimeout(turnTimer);
+      turning = false;
+      card.classList.remove("is-flipped", "is-turning", "is-landing");
+      card.style.setProperty("--turn", "0deg");
+      wrap.style.setProperty("--rx", "0deg");
+      wrap.style.setProperty("--ry", "0deg");
+      holo.style.setProperty("--ho", ".18");
+    }
 
     // Tilt, laminate gloss and hologram all follow the pointer.
     S.on(wrap, "pointermove", (e) => {
-      if (scene.dataset.state !== "out" || e.pointerType === "touch") return;
+      if (scene.dataset.view !== "id" || e.pointerType === "touch" || reducedMotion()) return;
       const r = wrap.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
       wrap.style.setProperty("--rx", (-y * 12).toFixed(2) + "deg");
@@ -195,7 +331,14 @@ export default {
     });
     S.on(wrap, "pointerleave", () => { wrap.style.setProperty("--rx", "0deg"); wrap.style.setProperty("--ry", "0deg"); holo.style.setProperty("--ho", ".18"); });
 
-    S.add(() => { timers.forEach(clearTimeout); clearTimeout(turnTimer); });
-    return { unmount() { S.dispose(); } };
+    moveTo(route.param, true);
+    const resize = new ResizeObserver(measure);
+    resize.observe(scene);
+    S.add(() => { resize.disconnect(); cancelAnimationFrame(frame); clearTimeout(turnTimer); });
+    return {
+      update(r) { moveTo(r.param); },
+      onEscape: putAway,
+      unmount() { S.dispose(); },
+    };
   },
 };

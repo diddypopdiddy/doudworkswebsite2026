@@ -1,0 +1,26 @@
+/* Keep the longer title inside the TV and give each feature a full-width hit area. */
+.menu-main [data-item="extras"] { white-space: normal; line-height: 1.08; }
+.menu-extras .menu-list.is-small button {
+  min-height: 11cqh;
+  font-size: 5cqh;
+  white-space: normal;
+  line-height: 1.12;
+}
+
+/* The new-project folder uses the same Finder icon in amber. */
+.app-invite {
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  text-wrap: balance;
+}
+.app-invite svg path:first-of-type { fill: #d68b21; }
+.app-invite svg path:nth-of-type(2) { fill: #ffcf69; }
+.mac-folders[inert] .app-invite { visibility: hidden; }
+
+/* Leave room for the project invitation above the dock on shorter phones. */
+@media (max-width: 425px) and (max-height: 650px) {
+  .mac-folders { row-gap: 4px; padding-block: 2px; }
+  .mac-folder { padding-block: 3px; gap: 3px; }
+  .mac-folder svg { width: clamp(36px, 9cqh, 50px); }
+}

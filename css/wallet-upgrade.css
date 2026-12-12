@@ -1,0 +1,222 @@
+/* Leave room for the studio navigation and let the paper grow with its copy. */
+.wallet-table, .phone-scene {
+  --scene-top: calc(max(14px, env(safe-area-inset-top)) + 56px);
+  --scene-bottom: max(16px, env(safe-area-inset-bottom));
+}
+/* A fixed label beneath the camera stays reachable in either phone view. */
+.phone-scene {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px;
+  padding: var(--scene-top) 0 var(--scene-bottom); overflow: clip;
+}
+.phone-scene .phone-cam { position: relative; grid-area: 1 / 1; }
+.phone-cam .phone { top: 50%; height: min(100%, 1000px, 194vw); }
+.phone-cam:focus-within { transition: none; }
+.phone-cam button:disabled { pointer-events: none; }
+.phone-contact {
+  --focus: #1c3f94; grid-area: 2 / 1; justify-self: center;
+  position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px;
+  align-items: center; justify-content: center; padding: 10px 14px;
+  max-width: calc(100% - 24px); color: #151e37; background: linear-gradient(120deg, #fffef9, #edeadd);
+  border-top: 5px solid #1c3f94; border-radius: 5px;
+  box-shadow: inset 0 2px #bf242a, 0 2px #a69f8a, 0 6px 22px #0009;
+}
+.phone-address { margin-right: 8px; font-weight: 650; user-select: all; overflow-wrap: anywhere; }
+.phone-contact .btn, .phone-contact .phone-zoom { border-radius: 4px; padding-inline: 14px; min-height: 44px; font-size: 14px; }
+.phone-contact .btn:not(.is-ghost) { background: #1c3f94; color: white; }
+.phone-contact .btn.is-ghost { color: #1c3470; box-shadow: inset 0 0 0 1px #1c3f9480; }
+.phone-contact .phone-zoom {
+  position: static; animation: none; transform: none; font-weight: 600; cursor: pointer;
+  border: none; background: transparent; text-decoration: underline; text-underline-offset: 3px;
+}
+.phone-contact :is(.is-ghost, .phone-zoom):hover { background: #1c3f9414; }
+.phone-feedback {
+  position: absolute; bottom: calc(100% + 12px); color: white; background: #14244c; border-radius: 4px;
+  padding: 6px 10px; font-size: 14px; text-align: center; pointer-events: none;
+}
+.phone-feedback:empty { padding: 0; }
+.phone-scene .phone-dial { pointer-events: none; font-size: clamp(12px, 3vw, 18px); max-width: 96%; white-space: normal; text-align: center; }
+@media (max-width: 700px) {
+  .phone-contact { padding: 9px; gap: 5px; }
+  .phone-address { flex-basis: 100%; text-align: center; margin: 0; }
+  .phone-contact .btn, .phone-contact .phone-zoom { padding-inline: 9px; }
+}
+@media (max-width: 374px) {
+  .phone-contact .btn, .phone-contact .phone-zoom { padding-inline: 6px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-cam .incoin { display: none; }
+}
+
+/* Two loose cards between the open leather and its foreground pockets. */
+.wallet-table {
+  position:absolute; inset:var(--scene-top) 0 var(--scene-bottom);
+  margin-inline:max(0px,env(safe-area-inset-left)) max(0px,env(safe-area-inset-right));
+}
+.billfold { position:absolute; inset:0; isolation:isolate; }
+.leather-base, .leather-pocket, .pocket-piece { position:absolute; left:0; top:0; transform-origin:0 0; }
+.leather-base, .leather-pocket {
+  pointer-events:none; user-select:none; width:1677px; height:752px; max-width:none;
+}
+.leather-base { filter:drop-shadow(3px 32px 34px #000b); }
+.leather-pocket {
+  z-index:3;
+  /* Follow the third seam on either side of the original bifold. */
+  clip-path:polygon(0 58%,3% 58%,9% 55%,22% 51.3%,37% 46.8%,44.5% 44.6%,47% 43%,
+    53% 41%,55% 42.4%,63% 45.7%,79% 49.5%,92% 52%,97% 53%,100% 52.6%,100% 100%,0 100%);
+}
+.pocket-raise, .pick-card, .id-wrap, .calling-card {
+  position:absolute; inset:0; width:100%; height:100%;
+}
+.pocket-raise { transition:translate .26s var(--ease-out); }
+.pocket-piece:not(.is-out) .pocket-raise { filter:drop-shadow(0 1px 9px #28100c88); }
+.pick-card, .return-wallet { display:block; cursor:pointer; background:none; border:0; padding:0; }
+.pick-card { z-index:5; border-radius:5%; }
+.return-wallet { position:absolute; z-index:5; border-radius:15%; }
+.pick-card:focus-visible, .return-wallet:focus-visible { outline:5px solid var(--glow); outline-offset:7px; }
+.billfold[data-view=pockets] .pocket-raise:has(:focus-visible) { translate:0 -8%; }
+@media (hover:hover) {
+  .billfold[data-view=pockets] .pocket-raise:hover { translate:0 -8%; }
+  .billfold:has(.return-wallet:hover) .leather-base { filter:drop-shadow(0 0 26px #f5bf6866) brightness(1.12); }
+}
+.wallet-instruction {
+  position:absolute; left:0; width:100%; text-align:center; margin:0; pointer-events:none;
+  color:#f4e7d5dc; font:400 clamp(17px,2.3vw,24px)/1.25 var(--hand); transition:opacity .15s;
+}
+.billfold[data-view=moving] .wallet-instruction { opacity:0; }
+.id-wrap { perspective:1500px; --rx:0deg; --ry:0deg; }
+.id-makes a:focus-visible { outline-color:#173a7a; outline-offset:1px; }
+.id-fields { gap:1.9cqh; }
+.id-grid { column-gap:2.5cqw; }
+.pocket-piece:not(.is-out) .id-face { box-shadow:inset 0 0 0 1px #fffc; }
+.calling-card { perspective:1300px; container-type:size; }
+.calling-turn {
+  position:absolute; inset:0; transform-style:preserve-3d;
+  transition:transform .56s cubic-bezier(.3,.06,.2,1);
+}
+.calling-front, .calling-back {
+  position:absolute; inset:0; width:100%; height:100%; backface-visibility:hidden;
+  border-radius:1% / 2%; box-shadow:0 1px #c7b498,0 2px #89745a,0 12px 24px #08040155;
+}
+.calling-front { pointer-events:none; user-select:none; }
+.calling-back {
+  transform:rotateY(180deg); background:url('../assets/objects/business-card-back.webp') center/100% 100% no-repeat;
+  color:#142247; font-family:var(--hand); display:flex; flex-direction:column; align-items:start; justify-content:center;
+  gap:2cqw; padding:4cqw 6.5cqw;
+}
+.calling-back h1 { color:#a73817; margin:0; font-size:7.1cqw; line-height:1; font-weight:400; transform:rotate(-1deg); }
+.calling-back p { margin:0; font-size:4.9cqw; line-height:1.25; text-wrap:balance; }
+.calling-back a {
+  color:#8d2e12; font-size:5.2cqw; line-height:1; display:inline-flex; align-items:center; gap:1.1cqw;
+  min-height:9cqw; text-underline-offset:.8cqw; position:relative;
+}
+.calling-back a span { font:600 .75em/1 var(--sans); }
+.calling-flip { position:absolute; inset:0; z-index:1; width:100%; height:100%; cursor:pointer; border:0; background:none; }
+.calling-card.shows-bio .calling-turn { transform:rotateY(180deg); }
+.calling-card.shows-bio .calling-flip { pointer-events:none; }
+.calling-card.shows-bio .calling-back { cursor:pointer; }
+.calling-back a:focus-visible { outline-color:#8d2e12; outline-offset:2px; }
+@media (max-width:480px) {
+  .wallet-instruction { font-size:clamp(13px,3.85vw,18px); }
+  .calling-back a { min-height:11.5cqw; }
+}
+
+/* The short project brief shares the wall note's yellow paper and red pencil. */
+.page-work-with-me { background:#15100d; }
+.work-desk {
+  position:absolute; inset:calc(max(14px,env(safe-area-inset-top)) + 54px) 0 0;
+  overflow-y:auto; overscroll-behavior:contain; display:grid; grid-template-columns:minmax(0,1fr); place-items:center;
+  padding:20px 18px max(32px,env(safe-area-inset-bottom));
+}
+.project-pad {
+  position:relative; isolation:isolate; --focus:#942516; width:min(100%,900px);
+  padding:clamp(24px,3vw,44px) clamp(24px,4vw,56px) clamp(22px,2.5vw,36px);
+  color:#212d39; background:linear-gradient(135deg,#fff7d7,#ffefad); border-radius:2px 2px 12px 2px;
+  box-shadow:0 2px #d3b35e,0 5px #f5dda1,0 7px #b29650,0 13px 34px #0009;
+}
+.project-pad::before {
+  content:""; position:absolute; top:-12px; left:calc(50% - 59px); width:118px; height:30px;
+  background:linear-gradient(100deg,#e3c795bc,#f5ddaccc); transform:rotate(-4deg);
+  clip-path:polygon(0 0,100% 1%,98% 30%,100% 65%,98% 100%,0 100%,2% 75%,0 48%,2% 21%);
+}
+.project-pad :where(h1,h2,p,ol) { margin:0; }
+.project-pad header { display:flex; align-items:center; justify-content:space-between; gap:32px; padding-bottom:20px; }
+.project-pad h1 { flex:none; font:400 clamp(min(9vw,36px),4.4vw,53px)/1.15 var(--marker); letter-spacing:-.035em; transform:rotate(-2deg); }
+.project-pad header p { max-width:390px; }
+.project-pad p { font-size:16px; line-height:1.45; text-wrap:pretty; }
+.project-pad ol { padding:0; list-style:none; }
+.project-pad li { border-top:1px solid #657b843e; display:grid; grid-template-columns:36px 25% 1fr; gap:15px; padding:17px 0 7px; }
+.work-number { display:grid; place-content:center; width:34px; height:33px; color:#942516;
+  border:2px solid currentColor; border-radius:48% 54% 48% 51%; transform:rotate(-7deg); font:400 24px/1 var(--hand); }
+.project-pad h2 { font:700 clamp(19px,2.2vw,23px)/1.3 var(--sans); letter-spacing:-.03em; }
+.project-pad li h2 { padding-top:2px; }
+.project-pad li :is(a,button) { display:inline-flex; min-height:42px; align-items:center; gap:5px;
+  background:none; padding:0; border:0; color:#8d2519; font:680 15px/1.35 var(--sans); text-underline-offset:4px;
+  text-decoration:underline; cursor:pointer; }
+.project-pad li :is(a,button):hover { color:#4b0a04; }
+.project-pad li :is(a,button):focus-visible { outline-offset:-2px; }
+.project-pad footer { display:grid; grid-template-columns:1fr auto; gap:6px 16px; align-items:center; border-top:2px solid #31383c; padding-top:18px; }
+.project-pad footer > div { grid-row:1/3; }
+.project-pad footer h2 { margin-bottom:5px; }
+.work-email { display:flex; align-items:center; justify-content:center; min-height:46px; text-decoration:none;
+  background:#942516; color:#fff7df; font-weight:720; border-radius:4px; gap:10px; }
+.work-email:hover { background:#661709; }
+.work-address { font-size:14px; user-select:all; text-align:center; }
+@media (max-width:760px) {
+  .page-work-with-me .work-desk { padding-inline:12px; }
+  .project-pad header { display:grid; gap:14px; }
+  .project-pad header p { max-width:none; }
+  .project-pad li { grid-template-columns:34px 1fr; gap:8px 13px; }
+  .project-pad li div { grid-column:1/-1; }
+  .project-pad li h2 { align-self:center; }
+  .project-pad footer { grid-template-columns:1fr; gap:10px; }
+  .project-pad footer > div { grid-row:auto; }
+}
+
+/* The receiver pivots about the fixed cable socket. */
+.phone.is-answering .handset {
+  transform:rotate(-24deg); filter:drop-shadow(14px 22px 14px #0007);
+}
+.has-message .phone-contact {
+  --focus:#922527; background:linear-gradient(125deg,#ffddd0,#ffcabd 80%,#f9bdb1);
+  border:0; border-radius:2px; padding:14px 19px; gap:10px 12px;
+  box-shadow:0 2px #b08275,1px 4px #f9c2b7,1px 5px #8d695c,0 14px 26px #0006;
+  width:min(400px,calc(100% - 28px)); align-self:center;
+  animation:slip-in .55s .2s var(--ease-out) backwards;
+}
+@keyframes slip-in { from {opacity:0;transform:translateY(22px) rotate(4deg)} }
+.call-slip { width:100%; }
+.call-slip > div {
+  display:flex; align-items:center; justify-content:space-between; text-transform:uppercase;
+  font:700 clamp(10px,2.5vw,12px)/1.5 var(--sans); letter-spacing:.045em; border-bottom:2px solid #763a35;
+  padding:0 0 5px; color:#763a35;
+}
+.call-slip strong { font-weight:900; }
+.call-slip p { margin:0; display:flex; align-items:baseline; gap:14px; border-bottom:1px solid #763a35a8; }
+.call-slip small { font:800 12px/1.3 var(--sans); text-transform:uppercase; color:#763a35; }
+.call-slip p span { font:400 clamp(20px,5.65vw,26px)/1.2 var(--hand); color:#123a72; padding:10px 0 4px; transform:rotate(-1deg); }
+.has-message .phone-address { text-align:center; margin:0; flex-basis:100%; font-size:16px; }
+.has-message .btn:not(.is-ghost) { background:#192f55; }
+.has-message .btn.is-ghost { box-shadow:0 0 0 1px #192f55a1 inset; }
+.has-message :is(.btn.is-ghost,.phone-zoom) { color:#192f55; }
+@media(min-width:800px) and (min-height:480px) {
+  .phone-scene.has-message {
+    grid-template-columns:min(44vw,465px) min(45vw,415px); justify-content:center;
+    grid-template-rows:minmax(0,1fr); gap:10px;
+  }
+  .has-message .phone-contact { grid-area:1/2; max-width:none; width:calc(100% - 20px); padding-block:24px; transform:rotate(-2deg); gap:18px 10px; }
+  .call-slip p span { padding:22px 0 8px; }
+  .has-message .phone-cam .phone { height:min(100%,72vw,900px); }
+}
+@media(max-width:420px) {
+  .has-message .phone-contact { gap:6px; padding:10px; }
+  .has-message :is(.btn,.phone-zoom) { padding-inline:8px; }
+}
+@media(max-width:358px), (max-height:500px) {
+  .has-message .phone-contact { gap:5px; padding:8px; }
+  .has-message .phone-address { font-size:14px; }
+  .has-message :is(.btn,.phone-zoom) { padding-inline:6px; font-size:12px; }
+}
+@media(max-height:500px) and (min-width:550px) {
+  .phone-scene.has-message { grid-template-columns:37% 60%; grid-template-rows:minmax(0,1fr); justify-content:center; }
+  .has-message .phone-contact { grid-area:1/2; }
+}

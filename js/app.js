@@ -1,8 +1,8 @@
-import { $, isSmallScreen, wait, reducedMotion, announce, navigate } from "./util.js";
+import { $, wait, reducedMotion, announce, navigate } from "./util.js";
 import { SPACES } from "./data.js";
 import { startAnalytics } from "./analytics.js";
 
-/* Router with real paths: / (basement), /explore, /art, /music, /video, /teaching, /ai, /about, /skateboards, /tickets, /contact
+/* Router with real paths: / (basement), /explore, /art, /music, /video, /teaching, /ai, /about, /work-with-me, /skateboards, /tickets, /contact
    (some take a second part, like /ai/sk8maps). Each path also has its own folder with an index.html
    (written by tools/build_pages.py) so links work on any static host and show the right preview. */
 const PAGES = {
@@ -14,6 +14,7 @@ const PAGES = {
   teaching: () => import("./pages/teaching.js"),
   ai: () => import("./pages/laptop.js"),
   about: () => import("./pages/about.js"),
+  "work-with-me": () => import("./pages/work.js"),
   skateboards: () => import("./pages/skateboards.js"),
   tickets: () => import("./pages/tickets.js"),
   contact: () => import("./pages/contact.js"),
@@ -36,8 +37,11 @@ if (location.hash.startsWith("#/")) history.replaceState(null, "", "/" + locatio
 export function parse(pathname = location.pathname) {
   const [path, ...rest] = pathname.replace(/^\/+|\/+$/g, "").split("/");
   let name = path || "home";
-  if (!PAGES[name]) name = "home";
-  return { name, param: rest.join("/") ? decodeURIComponent(rest.join("/")) : "" };
+  if (!Object.hasOwn(PAGES, name)) name = "home";
+  let param = rest.join("/");
+  try { param = decodeURIComponent(param); } catch { param = ""; }
+  const topic = name === "contact" ? new URLSearchParams(location.search).get("topic") : null;
+  return { name, param, topic };
 }
 
 export function go(name, param = "") {
@@ -48,28 +52,47 @@ function setChrome(name) {
   const isHome = name === "home";
   topbar.dataset.mode = isHome ? "home" : name;
   backLink.hidden = isHome;
-  const label = name === "explore" ? "Contents" : SPACES[name]?.label || "";
+  const label = name === "explore" ? "Explore" : name === "work-with-me" ? "Work with me" : SPACES[name]?.label || "";
   titleEl.textContent = isHome ? "" : label;
-  exploreLink.textContent = isSmallScreen() ? "List" : "Explore";
-  exploreLink.toggleAttribute("aria-current", name === "explore");
-  if (name === "explore") exploreLink.setAttribute("aria-current", "page");
+  exploreLink.textContent = name === "explore" ? "Find a project" : "Explore";
+  exploreLink.setAttribute("href", name === "explore" ? "/explore/projects" : "/explore");
+  if (name === "explore") exploreLink.setAttribute("aria-haspopup", "dialog");
+  else exploreLink.removeAttribute("aria-haspopup");
+
   document.title = isHome ? "Vince Doud – Teacher + Creator" : `${label} – Vince Doud`;
   document.body.classList.toggle("is-scroll", false);
 }
 
 async function render() {
   const route = parse();
-  busy = busy.then(() => swap(route)).catch((e) => console.error(e));
+  busy = busy.then(() => swap(route)).catch((error) => {
+    console.error(error);
+    current?.instance?.unmount?.();
+    current = null;
+    curtain.classList.remove("is-down");
+    app.innerHTML = `<section class="page load-failed"><h1>That room didn’t open.</h1>
+      <p>Check your connection and try again.</p><button type="button" class="btn">Try again</button>
+      <a href="/explore">Explore the basement</a></section>`;
+    $("button", app).onclick = () => location.reload();
+    app.focus();
+  });
   return busy;
 }
 
 async function swap(route) {
   const from = current?.name || null;
-  if (current && current.name === route.name) {
+  if (current && current.name === route.name && current.topic === route.topic) {
     current.instance?.update?.(route);
     return;
   }
   const loader = PAGES[route.name]();
+  const visit = from && from !== "home" && from !== "contact" && route.topic && !reducedMotion();
+  const basement = visit ? PAGES.home().catch(() => null) : null;
+  let shot;
+  if (visit) {
+    const art = new Image();
+    art.src = "assets/objects/payphone-front-off-hook.webp";
+  }
 
   if (current) {
     // Let the outgoing page animate (the room zooms toward what you clicked).
@@ -81,17 +104,39 @@ async function swap(route) {
     current = null;
   }
 
-  const mod = await loader;
+  const [mod, studio] = await Promise.all([loader, basement]);
+  // Cross the real room on our way to the phone, without adding a stop to browser history.
+  if (studio && mod.isInvitation(route.topic) && parse().topic === route.topic) {
+    shot = document.createElement("div");
+    shot.className = "page phone-approach";
+    shot.inert = true;
+    app.replaceChildren(shot);
+    setChrome("contact");
+    let room;
+    try {
+      room = await studio.default.mount(shot, {from: "contact", transit: true});
+      curtain.classList.remove("is-down");
+      await room.approachPhone();
+    } catch (error) {
+      console.warn("Skipped the room transition", error);
+    } finally {
+      room?.unmount();
+    }
+  }
   const root = document.createElement("div");
   root.className = `page page-${route.name}`;
-  app.append(root);
+  if (shot) {
+    app.append(root);
+    // Hold the last room frame behind the close-up while it fades in.
+    setTimeout(() => shot.remove(), 600);
+  } else app.replaceChildren(root);
   setChrome(route.name);
   const instance = await mod.default.mount(root, { route, from, go, lastRoute });
-  current = { name: route.name, instance, root };
+  current = { name: route.name, topic: route.topic, instance, root };
   lastRoute = route;
   requestAnimationFrame(() => curtain.classList.remove("is-down"));
   announce(route.name === "home" ? "The basement" : `${titleEl.textContent || "Page"} opened`);
-  if (route.name !== "home") app.focus({ preventScroll: true });
+  if ((from || route.name !== "home") && !document.querySelector("dialog[open]") && !root.contains(document.activeElement)) app.focus({ preventScroll: true });
 }
 
 addEventListener("popstate", render);
@@ -101,23 +146,23 @@ addEventListener("click", (e) => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const a = e.target.closest("a[href^='/']");
   if (!a || a.target || a.hasAttribute("download")) return;
+  if (a === exploreLink && current?.name === "explore") {
+    e.preventDefault();
+    current.instance.find();
+    return;
+  }
   const url = new URL(a.href);
   if (url.origin !== location.origin) return;
   const section = url.pathname.split("/")[1];
   if (section && !Object.hasOwn(PAGES, section)) return;
   e.preventDefault();
-  navigate(url.pathname);
+  navigate(url.pathname + url.search);
 });
 addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || e.defaultPrevented) return;
+  if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
   if (!current || current.name === "home") return;
   if (current.instance?.onEscape?.(e)) return;
   go("home");
-});
-let wasSmall = isSmallScreen();
-addEventListener("resize", () => {
-  const small = isSmallScreen();
-  if (small !== wasSmall) { wasSmall = small; exploreLink.textContent = small ? "List" : "Explore"; }
 });
 
 startAnalytics();

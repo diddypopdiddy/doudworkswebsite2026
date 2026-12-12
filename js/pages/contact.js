@@ -2,7 +2,7 @@ import { esc, scope, audioCtx, reducedMotion, tick } from "../util.js";
 import { SITE } from "../data.js";
 
 /* The payphone pulled off an old building, now on the basement wall.
-   The camera pushes in on the sticker with the email (the only place the address appears; click it to write).
+   The camera pushes in on the sticker. The email controls stay put through the zoom.
    The sticker is a postal label somebody wrote on with a fat marker: the letters are drawn stroke by stroke below, not typed.
    The keypad really beeps. Push the coin return door in and change spills out (sometimes more than you put in). */
 
@@ -165,15 +165,40 @@ function stickerSVG(email) {
   </svg>`;
 }
 
+// Only these public topic keys may supply a subject. Never pass URL text to mailto.
+const subjects = {
+  music: "Making music together",
+  art: "Showing your artwork",
+  video: "A video project together",
+  teaching: "A workshop at our school",
+  ai: "An idea for an app",
+  work: "Working together",
+};
+export const isInvitation = topic => Object.hasOwn(subjects, topic);
+export const subjectFor = topic => isInvitation(topic) ? subjects[topic] : "Hey Vince";
+
 export default {
-  mount(root) {
+  mount(root, { route }) {
     const S = scope();
-    const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent("Hey Vince")}`;
+    const invited = isInvitation(route.topic);
+    const subject = subjectFor(route.topic);
+    const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}`;
     const coinPosition = `left:${pct(COIN.x, ART_W)};top:${pct(COIN.y, ART_H)}`;
 
     root.innerHTML = `
       <div class="phone-wall basement-wall"></div>
-      <section class="phone-scene" aria-label="Contact Vince">
+      <section class="phone-scene${invited ? " has-message" : ""}" aria-label="Contact Vince">
+        <div class="phone-contact">
+          ${invited ? `<div class="call-slip">
+            <div><strong>Telephone message</strong><span>For Vince Doud</span></div>
+            <p><small>Re</small><span>${esc(subject)}</span></p>
+          </div>` : ""}
+          <span class="phone-address" data-address>${esc(SITE.email)}</span>
+          <a class="btn" href="${mailto}">Email Vince <span aria-hidden="true">↗</span></a>
+          <button class="btn is-ghost" data-copy>Copy email</button>
+          <button class="phone-zoom" data-zoom>Zoom in</button>
+          <span class="phone-feedback" role="status" data-feedback></span>
+        </div>
         <div class="phone-cam" data-cam>
           <div class="phone" data-phone style="aspect-ratio:${ART_W} / ${ART_H}">
             <img class="phone-art" src="assets/objects/payphone-front-off-hook.webp" alt="A Bell Atlantic payphone mounted on the brick wall" width="${ART_W}" height="${ART_H}" draggable="false">
@@ -196,29 +221,57 @@ export default {
           </div>
         </div>
         <div class="phone-dial" data-dial aria-live="polite"></div>
-        <button class="chip phone-zoom" data-zoom aria-pressed="false">Step back</button>
       </section>`;
 
     const $ = (s) => root.querySelector(s);
-    const cam = $("[data-cam]"), phone = $("[data-phone]"), sticker = $("[data-sticker]"), dial = $("[data-dial]"), zoomBtn = $("[data-zoom]");
+    const cam = $("[data-cam]"), phone = $("[data-phone]"), dial = $("[data-dial]"), zoomBtn = $("[data-zoom]");
+
+    const address = $("[data-address]"), feedback = $("[data-feedback]");
+    let messageTimer;
+    S.on($("[data-copy]"), "click", async () => {
+      try {
+        await navigator.clipboard.writeText(SITE.email);
+        if (!root.isConnected) return;
+        feedback.textContent = "Email copied";
+      } catch {
+        // Some browsers block the Clipboard API. Leave the real text selected.
+        if (!root.isConnected) return;
+        const range = document.createRange();
+        range.selectNodeContents(address);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        feedback.textContent = "Use Copy on the selected email";
+      }
+      clearTimeout(messageTimer);
+      messageTimer = setTimeout(() => { feedback.textContent = ""; }, 3600);
+    });
+    S.add(() => clearTimeout(messageTimer));
 
     /* ---------- camera push onto the sticker ---------- */
-    let zoomed = false;
+    const controls = phone.querySelectorAll("button");
+    let zoomed = false, autoZoom;
     const applyZoom = () => {
-      if (!zoomed) { cam.style.transform = ""; zoomBtn.textContent = "Zoom in on the sticker"; zoomBtn.setAttribute("aria-pressed", "false"); return; }
-      cam.style.transform = "";
-      const pr = phone.getBoundingClientRect();
-      const cx = pr.left + ((STICKER.x + STICKER.w / 2) / ART_W) * pr.width;
-      const cy = pr.top + ((STICKER.y + STICKER.h / 2) / ART_H) * pr.height;
-      const z = Math.min(2.3, (innerWidth * 0.52) / ((STICKER.w / ART_W) * pr.width));
-      const tx = innerWidth * 0.5 - cx, ty = innerHeight * 0.46 - cy;
-      cam.style.transformOrigin = `${cx}px ${cy}px`;
-      cam.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
-      zoomBtn.textContent = "Step back"; zoomBtn.setAttribute("aria-pressed", "true");
+      // Use untransformed dimensions, including when rotating midway through a zoom.
+      const w = phone.offsetWidth, h = phone.offsetHeight;
+      const dx = ((STICKER.x + STICKER.w / 2) / ART_W - 0.5) * w;
+      const dy = ((STICKER.y + STICKER.h / 2) / ART_H - 0.5) * h;
+      const z = Math.min(2.3, (cam.clientWidth * 0.54) / ((STICKER.w / ART_W) * w));
+      cam.style.transform = zoomed ? `scale(${z}) translate(${-dx}px, ${-dy}px)` : "";
+      zoomBtn.textContent = zoomed ? "Step back" : "Zoom in";
+      // The return door is beside the sticker. All other buttons leave the frame.
+      controls.forEach((b) => { b.disabled = zoomed && !b.hasAttribute("data-return"); });
     };
-    S.on(zoomBtn, "click", () => { zoomed = !zoomed; applyZoom(); });
-    S.on(window, "resize", applyZoom);
-    S.timeout(() => { zoomed = true; applyZoom(); }, reducedMotion() ? 0 : 900);
+    const stopAutoZoom = () => clearTimeout(autoZoom);
+    S.on(zoomBtn, "click", () => { stopAutoZoom(); zoomed = !zoomed; applyZoom(); });
+    S.on(phone, "pointerdown", stopAutoZoom);
+    S.on(phone, "focusin", stopAutoZoom);
+    const sizeObserver = new ResizeObserver(applyZoom);
+    sizeObserver.observe(cam);
+    sizeObserver.observe(phone);
+    S.add(() => sizeObserver.disconnect());
+    if (!invited) autoZoom = S.timeout(() => { zoomed = true; applyZoom(); }, reducedMotion() ? 0 : 900);
+    S.add(stopAutoZoom);
 
     /* ---------- keypad ---------- */
     let dialed = "", dialTimer = 0;
@@ -235,12 +288,26 @@ export default {
     S.add(() => clearTimeout(dialTimer));
 
     const handset = $("[data-handset]");
+    // An invitation only lifts the receiver. The mail app waits for a deliberate click.
+    if (invited && !reducedMotion()) {
+      const cancelLift = () => phone.classList.remove("is-answering");
+      const lift = S.timeout(() => phone.classList.add("is-answering"), 310);
+      S.on(root, "pointerdown", () => { clearTimeout(lift); cancelLift(); });
+      S.timeout(cancelLift, 2950);
+    }
+    let mailTimer;
     S.on(handset, "click", () => {
-      if (phone.classList.contains("is-lifted")) { phone.classList.remove("is-lifted"); return; }
+      phone.classList.remove("is-answering");
+      if (phone.classList.contains("is-lifted")) {
+        clearTimeout(mailTimer);
+        phone.classList.remove("is-lifted");
+        dial.classList.remove("is-on");
+        return;
+      }
       phone.classList.add("is-lifted");
       tone([350, 440], 1100, 0.05);
       dial.textContent = "DIAL TONE… OPENING EMAIL"; dial.classList.add("is-on");
-      S.timeout(() => { location.href = mailto; }, 900);
+      mailTimer = S.timeout(() => { location.href = mailto; }, 900);
       S.timeout(() => { phone.classList.remove("is-lifted"); dial.classList.remove("is-on"); }, 3200);
     });
 
@@ -370,6 +437,7 @@ export default {
       minHold = 360 + coins.length * 95; // stays open until the last coin is out
       S.timeout(() => {
         if (coins.length >= 6) play("coins-rattle", { vol: 0.4, rate: 1.05 });
+        if (reducedMotion()) { play("coin-floor", { vol: 0.32 }); return; }
         coins.forEach((k, i) => spawn(k, i * (0.07 + Math.random() * 0.07), i, coins.length));
         if (!raf && live.length) raf = requestAnimationFrame(step);
       }, 110);

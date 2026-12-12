@@ -20,7 +20,7 @@ export const isSmallScreen = () => matchMedia("(max-width: 767px), (max-height: 
 
 /** Go to a page by its path ("/music", "/ai/sk8maps"). The router in app.js picks it up. */
 export function navigate(path, { replace = false } = {}) {
-  if (path === location.pathname) { dispatchEvent(new Event("routechange")); return; }
+  if (path === location.pathname + location.search) { dispatchEvent(new Event("routechange")); return; }
   history[replace ? "replaceState" : "pushState"](null, "", path);
   dispatchEvent(new Event("routechange"));
 }

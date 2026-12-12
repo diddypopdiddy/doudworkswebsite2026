@@ -1,10 +1,10 @@
-import { esc, scope, fmtTime, tick, clamp, announce, reducedMotion, replaceDetailAddress } from "../util.js";
+import { esc, navigate, scope, fmtTime, tick, clamp, announce, reducedMotion, replaceDetailAddress } from "../util.js";
 import { videos } from "../../data/videos.js";
 import { unavailableEmbedIds } from "../../data/embed-availability.js";
 import { SITE } from "../data.js";
 
 /* The TV on its cart with a DVD player, plus the remote. A classic DVD menu you click through:
-   boot → Main Menu → Scene Selection / Collections / Extras → playback.
+   boot → Main Menu → Scene Selection / Collections / Special Features → playback.
    Works from the remote, the DVD player's buttons, the keyboard (arrows, Enter, Esc, Space) or the mouse.
    Collections are chapters of one disc, so picking one never loads anything.
    The tray only moves when you press OPEN/CLOSE. */
@@ -14,7 +14,7 @@ const COLLECTIONS = [
   { id: "woodbury", label: "School Videos" },
   { id: "memorial", label: "Memorial" },
 ];
-const discVideos = videos.filter((v) => COLLECTIONS.some((c) => c.id === v.collection));
+export const discVideos = videos.filter((v) => COLLECTIONS.some((c) => c.id === v.collection));
 // Art coordinates (tv-dvd-cart-front: 832 × 1437).
 const CART = { w: 832, h: 1437, show: 990 };
 const SCREEN = { x: 151, y: 101, w: 536, h: 410 };
@@ -68,6 +68,28 @@ export default {
     root.innerHTML = `
       <div class="backdrop is-warm"></div>
       <section class="dvd-scene" aria-label="TV and DVD player">
+        <div class="dvd-tools">
+          <button class="chip" data-browse aria-haspopup="dialog">
+            <svg viewBox="0 0 18 18" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 5 5"/></svg>
+            Find a video
+          </button>
+          <button class="chip" data-act="menu" data-menu>DVD menu</button>
+          <a class="chip" data-source hidden target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+        </div>
+        <dialog class="dvd-index" aria-labelledby="video-index-title">
+          <header><h2 id="video-index-title">Video list</h2>
+            <button class="chip" data-dismiss>Close</button>
+          </header>
+          <div class="dvd-filters">
+            <input type="search" aria-label="Search videos by title or artist" placeholder="Title or artist" autofocus>
+            <select aria-label="Filter by collection">
+              <option value="">All videos</option>
+              ${COLLECTIONS.map(c => `<option value="${c.id}">${esc(c.label)}</option>`).join("")}
+            </select>
+          </div>
+          <p data-count role="status"></p>
+          <ul data-results></ul>
+        </dialog>
         <div class="cart-frame">
           <div class="cart" data-cart style="aspect-ratio:${CART.w}/${CART.h}">
             <img class="cart-art" src="assets/objects/tv-dvd-cart-front.webp" alt="A TV on a rolling cart with a DVD player on the shelf" draggable="false">
@@ -99,8 +121,16 @@ export default {
 
     const $ = (s) => root.querySelector(s);
     const content = $("[data-content]"), osd = $("[data-osd]"), vfd = $("[data-vfd]"), trayEl = $("[data-tray]"), cart = $("[data-cart]"), sceneEl = $(".dvd-scene");
+    const picker = $(".dvd-index"), search = $("input[type=search]"), collection = $(".dvd-index select");
+    const results = $("[data-results]"), source = $("[data-source]"), browse = $("[data-browse]");
     // While a video plays the camera leans in, so the TV fills the window.
-    const setScreen = (name) => { screen = name; content.dataset.screen = name; sceneEl.classList.toggle("is-watching", name === "play"); };
+    const setScreen = (name) => {
+      screen = name;
+      content.dataset.screen = name;
+      sceneEl.classList.toggle("is-watching", name === "play");
+      source.hidden = name !== "play";
+      $("[data-menu]").hidden = ["main", "tray", "off"].includes(name);
+    };
 
     /* ---------- little helpers ---------- */
     let osdTimer = 0;
@@ -110,8 +140,81 @@ export default {
     const later = (fn, ms) => { const id = setTimeout(fn, reducedMotion() ? Math.min(ms, 60) : ms); timers.push(id); return id; };
     const clearLater = () => { while (timers.length) clearTimeout(timers.pop()); };
 
+    /* Use the disc's own ordering. Filtering never changes the player's current chapter. */
+    function filterVideos() {
+      const terms = search.value.trim().toLowerCase().split(/\s+/);
+      const rows = [];
+      everything.forEach((v, i) => {
+        if (collection.value && v.collection !== collection.value) return;
+        const category = COLLECTIONS.find((c) => c.id === v.collection).label;
+        const words = [title(v), v.title, v.artist, category, v.performance].join(" ").toLowerCase();
+        if (!terms.every(t => words.includes(t))) return;
+        const label = [v.artist, category, fmtTime(v.duration)].filter(Boolean).join(" · ");
+        const row = `<span><strong>${esc(title(v))}</strong><small>${esc(label)}</small></span>`;
+        rows.push(canEmbed(v)
+          ? `<li><button data-play="${i}">${row}<b>▶ Play</b></button></li>`
+          : `<li><a href="${esc(v.sourceUrl)}" target="_blank" rel="noopener noreferrer">${row}<b>YouTube ↗</b></a></li>`);
+      });
+      $("[data-count]").textContent = rows.length ? `${rows.length} video${rows.length === 1 ? "" : "s"}` : "No matches. Try a different title or collection.";
+      results.innerHTML = rows.join("");
+      results.scrollTop = 0;
+    }
+    function loadDisc() {
+      clearLater();
+      power = true; tray = "in";
+      cart.classList.remove("is-off");
+      trayEl.classList.remove("is-open");
+    }
+    collection.value = coll || "";
+    S.on(browse, "click", () => {
+      filterVideos();
+      if (matchMedia("(pointer: coarse)").matches) search.removeAttribute("autofocus");
+      picker.showModal();
+    });
+    S.on(search, "input", filterVideos);
+    S.on(collection, "change", filterVideos);
+    S.on($("[data-dismiss]"), "click", () => picker.close());
+    S.on(picker, "click", (e) => {
+      if (e.target !== picker) return;
+      const rect = picker.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) picker.close();
+    });
+    S.on(picker, "keydown", (e) => {
+      e.stopPropagation();
+      if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target === search && e.key === "Enter") {
+        e.preventDefault();
+        results.querySelector("button, a")?.click();
+        return;
+      }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      if (e.target !== search && !results.contains(e.target)) return;
+      e.preventDefault();
+      const row = e.target.closest("li");
+      const next = e.key === "ArrowDown" ? (row ? row.nextElementSibling : results.firstElementChild) : row?.previousElementSibling;
+      if (next) next.firstElementChild.focus();
+      else if (e.key === "ArrowUp") search.focus();
+    });
+    S.on(source, "click", () => { if (!paused) press("pause"); });
+    S.on(results, "click", (e) => {
+      const button = e.target.closest("[data-play]");
+      if (!button) {
+        if (e.target.closest("a") && screen === "play" && !paused) press("pause");
+        return;
+      }
+      const video = everything[+button.dataset.play];
+      picker.close();
+      loadDisc();
+      setColl(collection.value || null);
+      lastMenu = "scenes"; playAll = false;
+      play(list().indexOf(video));
+      root.scrollTop = 0;
+      browse.focus({ preventScroll: true });
+    });
+
     /* ---------- screens ---------- */
     function render(name, opts = {}) {
+      const hadFocus = content.contains(document.activeElement);
       setScreen(name);
       if (name !== "play") stopVideo();
       if (name === "off") { content.innerHTML = ""; setVFD(""); return; }
@@ -123,6 +226,7 @@ export default {
       const items = [...content.querySelectorAll("[data-item]")];
       const want = opts.focus ? content.querySelector(`[data-item="${opts.focus}"]`) : items[0];
       focusItem(want || items[0]);
+      if (hadFocus) (want || items[0])?.focus({ preventScroll: true });
     }
     function boot() {
       clearLater();
@@ -150,7 +254,7 @@ export default {
       <div class="menu-main">
         <div class="menu-title"><span class="menu-kicker">THE BASEMENT SESSIONS</span><h3>VINCE<br>DOUD</h3><span class="menu-disc">${discVideos.length} VIDEOS · ${COLLECTIONS.length} COLLECTIONS</span></div>
         <ul class="menu-list">
-          ${[["playall", "Play All"], ["scenes", "Scene Selection"], ["colls", "Collections"], ["extras", "Extras"]].map(([id, label]) => `<li><button data-item="${id}"><i class="menu-pick" aria-hidden="true"></i>${label}</button></li>`).join("")}
+          ${[["playall", "Play All"], ["scenes", "Scene Selection"], ["colls", "Collections"], ["extras", "Special Features"]].map(([id, label]) => `<li><button data-item="${id}"><i class="menu-pick" aria-hidden="true"></i>${label}</button></li>`).join("")}
         </ul>
       </div>`;
     const pages = () => Math.max(1, Math.ceil(list().length / PER_PAGE));
@@ -190,8 +294,9 @@ export default {
       </div>`;
     const extrasHTML = () => `
       <div class="menu-extras">
-        <header><h3>Extras</h3></header>
+        <header><h3>Special Features</h3></header>
         <ul class="menu-list is-small">
+          <li><button data-item="x-collab"><i class="menu-pick" aria-hidden="true"></i>Let’s make something together</button></li>
           <li><button data-item="x-channel"><i class="menu-pick"></i>The full channel on YouTube ↗</button></li>
           <li><button data-item="x-bandcamp"><i class="menu-pick"></i>Original music on Bandcamp ↗</button></li>
           <li><button data-item="x-credits"><i class="menu-pick"></i>Credits</button></li>
@@ -221,7 +326,11 @@ export default {
         const score = along + across * 2.2;
         if (score < bestScore) { bestScore = score; best = el; }
       }
-      if (best) { focusItem(best); tick(0.03); }
+      if (best) {
+        focusItem(best);
+        if (content.contains(document.activeElement)) best.focus({ preventScroll: true });
+        tick(0.03);
+      }
       else if (screen === "scenes" && (dir === "right" || dir === "left")) turnPage(dir === "right" ? 1 : -1);
     }
     function turnPage(d) {
@@ -240,6 +349,7 @@ export default {
       else if (id === "nextpage") turnPage(1);
       else if (id.startsWith("scene-")) { playAll = false; play(+id.slice(6)); }
       else if (id.startsWith("coll-")) { setColl(id.slice(5)); page = 0; render("scenes"); }
+      else if (id === "x-collab") navigate("/contact/?topic=video");
       else if (id === "x-channel") open(SITE.youtube, "_blank", "noopener");
       else if (id === "x-bandcamp") open(SITE.bandcamp, "_blank", "noopener");
       else if (id === "x-credits") credits();
@@ -289,6 +399,8 @@ export default {
       const L = list(); if (!L.length) return;
       playing = clamp(i, 0, L.length - 1); paused = false;
       const v = L[playing];
+      source.href = v.sourceUrl;
+      source.setAttribute("aria-label", `Watch ${title(v)} on YouTube in a new tab`);
       setScreen("play");
       page = Math.floor(playing / PER_PAGE);
       setVFD(`PLAY ${String(playing + 1).padStart(2, "0")}`);
@@ -316,6 +428,7 @@ export default {
       if (d?.event === "onError") return showYouTubeFallback(list()[playing]);
       const info = d?.info || {};
       if (typeof info.currentTime === "number") setVFD(`${String(playing + 1).padStart(2, "0")} ${fmtTime(info.currentTime)}`);
+      if (info.playerState === 1 || info.playerState === 2) paused = info.playerState === 2;
       if (info.playerState === 0) { // ended
         if (playAll && playing < list().length - 1) play(playing + 1); else render(lastMenu === "scenes" ? "scenes" : "main", { focus: `scene-${playing}` });
       }
@@ -360,10 +473,12 @@ export default {
       b.classList.remove("is-press"); void b.offsetWidth; b.classList.add("is-press");
       press(b.dataset.act, b.dataset.n !== undefined ? +b.dataset.n : undefined);
     }));
+    S.on(content, "focusin", (e) => focusItem(e.target.closest("[data-item]")));
     S.on(content, "pointerover", (e) => { const it = e.target.closest("[data-item]"); if (it && !it.classList.contains("is-hi")) focusItem(it); });
     S.on(content, "click", (e) => { const it = e.target.closest("[data-item]"); if (it) { focusItem(it); activate(it.dataset.item); } });
     S.on(window, "keydown", (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
+      if (e.target.closest?.("input,textarea,select,[contenteditable]")) return;
       const map = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "enter", " ": "pause", m: "menu", t: "title", o: "eject" };
       const act = map[e.key]; if (!act) { if (/^[0-9]$/.test(e.key)) press("num", +e.key); return; }
       if (e.target.closest?.("a,button") && (e.key === "Enter" || e.key === " ")) return;
@@ -374,8 +489,19 @@ export default {
     S.add(() => { clearLater(); clearTimeout(osdTimer); stopVideo(); content.innerHTML = ""; });
 
     return {
+      update(next) {
+        loadDisc();
+        const id = COLLECTIONS.find(c => c.id === next.param)?.id || null;
+        setColl(id);
+        page = 0;
+        collection.value = id || "";
+        search.value = "";
+        render(id ? "scenes" : "main");
+        root.scrollTop = 0;
+      },
       // Esc backs out of playback and sub-menus before leaving the room.
       onEscape() {
+        if (document.querySelector("dialog[open]")) return true;
         if (!power) return false;
         if (screen === "play") { press("stop"); return true; }
         if (screen === "tray") return false;

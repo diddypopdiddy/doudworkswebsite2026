@@ -1,17 +1,50 @@
 import { esc, scope, reducedMotion } from "../util.js";
 import { BOOKS } from "../data.js";
+import { openFinder } from "../finder.js";
 
 const seen = new Set(); // Books opened this visit skip the pause on the cover.
-const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
-const FIRST_COVER_HOLD_MS = 950;
+const FIRST_COVER_HOLD_MS = 600;
 const COVER_CLOSE_MS = 600;
 const DROP_MS = 250;
-const FADE_MS = 200;
+
+// Only list destinations supported by the public editions. Games that keep
+// their state in the current session get a suggested activity instead.
+export const SHORTCUTS = {
+  "moving-image": [
+    ["Shot sizes", "/textbook/topics/shot-sizes/"],
+    ["Camera simulators", "/textbook/cameras/"],
+    ["Production Studio", "/textbook/production-studio/"],
+  ],
+  "ai-educator-playbook": [
+    ["AI Literacy lesson", "/aiplaybook/literacy.html"],
+    ["Printable lesson plan", "/aiplaybook/plan-literacy.html"],
+    ["Printable student quiz", "/aiplaybook/quiz-literacy.html"],
+  ],
+  "ai-production-framework": [
+    ["Four core competencies", "/frameworkpathway/#comp-intro"],
+    ["Five AI modes", "/frameworkpathway/#modes-intro"],
+    ["From permit to license", "/frameworkpathway/#path-intro"],
+  ],
+  "ai-workbook": [
+    ["Free AI Literacy Quiz Board", "/aiworkbook/#/literacy"],
+    ["My scores and reflections", "/aiworkbook/#/workbook"],
+    ["Request a printable sample", "/resources/student-workbook-sample/"],
+  ],
+  "write-with-ai": [
+    ["Teacher controls", "/writewithai/teacher/"],
+  ],
+};
+const ACTIVITIES = {
+  "ai-road-test": "Collect a Road Note at a stop sign. Can you use that advice to answer a question at a red light?",
+  "rethink": "Play with 3 to 8 people. When it’s your turn to judge, ask each inventor who would use their idea.",
+  "seat-wizard": "Load the sample class. Compare the random groups with the crews you’d build around students’ role choices.",
+  "wavetv-studio": "Open the Winter episode and find “Library after the bell.” What would you change in the rough cut?",
+};
 
 /* A close-up of the basement bookshelf, with illustrated jackets on the project books.
    Hover or focus one and everything else dims while it slides up, grows and turns to show its cover
    (so there's never any sideways text to read); select it and the cover comes to the center and opens
-   to a title page and table of contents. */
+   to a title page and project preview. */
 
 // Plain spine art (trimmed sizes). orange, brown, slate, sand and sky are recolours of the others, made to match the basement's shelf.
 const ART = {
@@ -62,20 +95,26 @@ export default {
       const style = `left:${px(p.x)};width:${px(p.w)};height:${py(p.h)};bottom:${py(SHELF.h - p.floorY)};--i:${i}`;
       if (!p.b) return `<span class="book is-filler" style="${style}" aria-hidden="true"><img src="assets/objects/${p.art}.webp" alt="" draggable="false"></span>`;
       // The cover is the book's right-hand side, folded back out of sight until the book turns. --cw is its width in shelf pixels.
-      return `<button class="book is-project" data-id="${p.b.id}" style="${style};--cw:${(p.h * COVER_RATIO).toFixed(1)}">
+      return `<button class="book is-project" type="button" aria-haspopup="dialog" data-id="${p.b.id}" style="${style};--cw:${(p.h * COVER_RATIO).toFixed(1)}">
           <span class="book-body" aria-hidden="true">
             <img src="assets/spines/${p.b.id}.webp" alt="" draggable="false">
             <span class="book-cover"><img src="assets/covers/${p.b.id}-shelf.webp" alt="" draggable="false"></span>
           </span>
-          <span class="sr-only">${esc(p.b.title)}. ${esc(p.b.kind)}. ${esc(p.b.summary)}${p.b.href ? "" : " (coming soon)"}</span>
+          <span class="sr-only">${esc(p.b.title)}. ${esc(p.b.kind)}</span>
         </button>`;
     };
 
     const coarse = matchMedia("(pointer: coarse)").matches;
-    const HINT = `The books with titles are projects from my classroom. <b>${coarse ? "Tap one" : "Hover one"}</b> to see it.`;
     root.innerHTML = `
       <section class="teach" aria-label="Teaching bookshelf">
-        <div class="teach-pan" data-pan>
+        <nav class="teach-tools" aria-label="Teaching tools">
+          <button type="button" class="chip teach-find" data-teach-find aria-haspopup="dialog">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            Find a project
+          </button>
+          <a class="chip teach-resources" href="/resources/" aria-label="Teaching resources">Resources</a>
+        </nav>
+        <div class="teach-pan" data-pan id="teaching-shelf" tabindex="-1">
           <div class="teach-inner">
             <div class="teach-wall"></div>
             <div class="teach-floor"></div>
@@ -85,25 +124,23 @@ export default {
             </div>
           </div>
         </div>
-        <p class="teach-hint" data-hint aria-hidden="true">${HINT}</p>
-        <div class="book-open" data-open hidden role="dialog" aria-modal="true" aria-labelledby="bo-title"></div>
+        <div class="teach-guide">
+          <button type="button" class="teach-step" data-step="-1" aria-label="Show books to the left" aria-controls="teaching-shelf" hidden>←</button>
+          <p class="teach-hint" data-hint aria-hidden="true"></p>
+          <button type="button" class="teach-step" data-step="1" aria-label="Show books to the right" aria-controls="teaching-shelf" hidden>→</button>
+        </div>
+        <dialog class="book-open" data-open aria-labelledby="bo-title"></dialog>
       </section>`;
 
     const pan = root.querySelector("[data-pan]");
     const shelf = root.querySelector("[data-shelf]");
     const hint = root.querySelector("[data-hint]");
     const openEl = root.querySelector("[data-open]");
-    const els = [...root.querySelectorAll(".book")];
+    const els = [...root.querySelectorAll(".book.is-project")];
+    const [left, right] = root.querySelectorAll("[data-step]");
+    S.on(root.querySelector("[data-teach-find]"), "click", () => openFinder("teaching"));
     const covers = new Map();
     let opened = null, token = 0, phaseTimer = 0, cancelCoverWait = null;
-
-    // When the shelf is wider than the screen (phones) it scrolls sideways; start in the middle of the books.
-    {
-      const mid = start + widest / 2;
-      const center = () => { pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2 + ((mid - SHELF.w / 2) / SHELF.w) * shelf.offsetWidth; };
-      center();
-      S.on(window, "resize", center);
-    }
 
     function coverFor(book) {
       if (!covers.has(book.id)) {
@@ -119,8 +156,45 @@ export default {
     }
 
     /* ---------- the caption at the bottom names the book you're on ---------- */
-    const describe = (b) => { hint.innerHTML = `<b>${esc(b.title)}</b> · ${esc(b.href ? b.kind : b.note)}`; };
-    const idle = () => { hint.innerHTML = HINT; };
+    const describe = (b) => {
+      const help = current.matches(":focus-visible") ? "← → browse · Enter opens" : b.kind;
+      hint.innerHTML = `<b>${esc(b.title)}</b> · ${esc(help)}`;
+    };
+    function idle() {
+      const browse = left.hidden ? "" : coarse ? "Swipe to browse. " : "Use the arrows to browse. ";
+      hint.textContent = browse + (coarse ? "Tap a title to open it." : "Select a book with a title to open it.");
+    }
+
+    // Keep the reader's place on resize and provide a non-dragging way to pan.
+    let range = 0, position = .5;
+    function updateEdges() {
+      if (range) position = Math.max(0, Math.min(1, pan.scrollLeft / range));
+      left.setAttribute("aria-disabled", pan.scrollLeft <= 1);
+      right.setAttribute("aria-disabled", pan.scrollLeft >= range - 1);
+    }
+    function fitShelf() {
+      range = Math.max(0, pan.scrollWidth - pan.clientWidth);
+      left.hidden = right.hidden = range <= 1;
+      pan.scrollLeft = range * position;
+      updateEdges();
+      if (!current) idle();
+      else centerBook(current);
+    }
+    function centerBook(el) {
+      if (!range) return;
+      const rect = el.getBoundingClientRect();
+      pan.scrollLeft += rect.left + rect.width / 2 - pan.getBoundingClientRect().left - pan.clientWidth / 2;
+    }
+    S.on(pan, "scroll", updateEdges, { passive: true });
+    S.on(window, "resize", fitShelf);
+    for (const button of [left, right]) {
+      S.on(button, "click", () => {
+        if (button.getAttribute("aria-disabled") === "true") return;
+        pull(null);
+        pan.scrollBy({ left: Number(button.dataset.step) * pan.clientWidth * .72,
+          behavior: reducedMotion() ? "instant" : "smooth" });
+      });
+    }
 
     /* ---------- lift a book ---------- */
     let current = null, leaveTimer = 0;
@@ -138,26 +212,39 @@ export default {
         coverFor(b);
       }
     }
-    els.filter((e) => e.dataset.id).forEach((el) => {
-      S.on(el, "pointerenter", () => pull(el));
-      S.on(el, "focus", () => pull(el));
-      S.on(el, "pointerleave", () => { leaveTimer = setTimeout(() => pull(null), 160); });
-      S.on(el, "blur", () => { leaveTimer = setTimeout(() => { if (openEl.hidden) pull(null); }, 160); });
+    fitShelf();
+    els.forEach((el, i) => {
+      S.on(el, "pointerenter", (e) => { if (e.pointerType !== "touch") pull(el); });
+      S.on(el, "focus", () => {
+        if (el.matches(":focus-visible")) { centerBook(el); pull(el); }
+      });
+      S.on(el, "keydown", (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || opened) return;
+        const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: els.length - 1 }[e.key];
+        if (next === undefined) return;
+        e.preventDefault();
+        els[next]?.focus({ preventScroll: true });
+      });
+      S.on(el, "pointerleave", () => {
+        if (!el.matches(":focus-visible")) leaveTimer = setTimeout(() => pull(null), 160);
+      });
+      S.on(el, "blur", () => { if (!opened && current === el) pull(null); });
       S.on(el, "click", () => openBook(el));
     });
 
     /* ---------- open a book ---------- */
     function spreadHTML(b, coverSrc) {
-      const tag = b.href ? "a" : "div";
       const target = b.sameTab ? 'target="_self"' : 'target="_blank" rel="noopener noreferrer"';
       const actionLabel = b.sameTab ? b.action : `${b.action} (opens in a new tab)`;
-      const link = b.href ? ` href="${esc(b.href)}" ${target} aria-label="${esc(actionLabel)}"` : "";
-      const chapters = b.chapters.map(({ t, n }, i) => `
-        <li class="bo-chapter">
-          <span class="bo-roman" aria-hidden="true">${ROMAN[i]}.</span>
-          <span class="bo-chapter-name">${esc(t)}</span>
-          <span class="bo-chapter-number"><span class="sr-only">Page </span>${n}</span>
-        </li>`).join("");
+      const shortcuts = SHORTCUTS[b.id];
+      const activity = ACTIVITIES[b.id];
+      const details = shortcuts ? `
+        <h3 class="bo-head">Jump to</h3>
+        <ul class="bo-links" role="list">${shortcuts.map(([title, href]) => `
+          <li><a href="${esc(href)}" target="_self">${esc(title)} <span aria-hidden="true">→</span></a></li>
+        `).join("")}</ul>` : activity ? `
+        <h3 class="bo-head">Try this</h3>
+        <p class="bo-activity">${esc(activity)}</p>` : "";
       return `
         <div class="bo-dim" data-dim></div>
         <div class="bo-rise">
@@ -166,24 +253,21 @@ export default {
               <div class="bo-back"></div>
               <div class="bo-edge is-fore"></div><div class="bo-edge is-top"></div><div class="bo-edge is-foot"></div>
               <div class="bo-spine" aria-hidden="true"><img src="assets/spines/${b.id}.webp" alt="" draggable="false"></div>
-              <div class="bo-page">
-                <${tag} class="bo-right"${link} inert>
-                  <header class="bo-contents-head">
-                    <p class="bo-running-head" aria-hidden="true">${esc(b.title)}</p>
-                    <h3 class="bo-head">Contents</h3>
-                  </header>
-                  <ol class="bo-chapters" role="list">${chapters}</ol>
+              <div class="bo-page" inert>
+                <div class="bo-right" tabindex="0" role="region" aria-label="Project preview">
+                  <p class="bo-running-head" aria-hidden="true">${esc(b.title)}</p>
                   <div class="bo-book-preview">
                     <img src="${esc(coverSrc)}" width="1140" height="1620" alt="" draggable="false">
                     <p>${esc(b.summary)}</p>
                   </div>
-                  <footer class="bo-foot">
-                    ${b.href
-                      ? `<span class="bo-action"><span>${esc(b.action)}</span><span class="bo-arrow" aria-hidden="true">→</span></span>`
-                      : `<span class="bo-note">${esc(b.note)}</span>`}
-                    <span class="bo-folio" aria-hidden="true">v</span>
-                  </footer>
-                </${tag}>
+                  ${details}
+                  <a class="bo-invite" href="/contact/?topic=teaching">Invite Vince to your school</a>
+                </div>
+                <footer class="bo-foot">
+                  ${b.href
+                    ? `<a class="bo-action" href="${esc(b.href)}" ${target} aria-label="${esc(actionLabel)}">${esc(b.action)} <span class="bo-arrow" aria-hidden="true">→</span></a>`
+                    : `<span class="bo-note">${esc(b.note)}</span>`}
+                </footer>
               </div>
               <div class="bo-cover">
                 <div class="bo-cover-front" aria-hidden="true"></div>
@@ -258,11 +342,12 @@ export default {
       openEl.innerHTML = spreadHTML(book, coverImage.src);
       openEl.querySelector(".bo-cover-front").append(coverImage);
       const cover = openEl.querySelector(".bo-cover");
-      const page = openEl.querySelector(".bo-right");
+      const page = openEl.querySelector(".bo-page");
+      const preview = page.querySelector(".bo-right");
       const close = openEl.querySelector("[data-close]");
       opened = { trigger, cover, page, close, motion, closing: false };
 
-      openEl.hidden = false;
+      openEl.showModal();
       if (!animateOpen) openEl.classList.add("is-open");
       void openEl.offsetWidth; // Establish the starting styles for the rise or fade.
       trigger.classList.add("is-taken");
@@ -273,18 +358,18 @@ export default {
         if (run !== token) return;
         seen.add(book.id);
         page.inert = false;
-        (book.href ? page : close).focus({ preventScroll: true });
+        preview.focus({ preventScroll: true });
       }
       if (!animateOpen) {
         phaseTimer = setTimeout(() => {
           openEl.classList.toggle("is-reduced", !motion);
           revealContents();
-        }, restore ? 0 : FADE_MS);
+        }, 0);
         return;
       }
       phaseTimer = setTimeout(() => {
         if (run !== token) return;
-        cancelCoverWait = afterCover(cover, revealContents);
+        cancelCoverWait = afterCover(cover, revealContents, 850);
         openEl.classList.add("is-open");
         // A preference change can leave this cover with no transition to wait for.
         if (!coverIsMoving(cover)) {
@@ -312,16 +397,16 @@ export default {
         trigger.classList.remove("is-taken");
         phaseTimer = setTimeout(() => {
           if (run !== token) return;
-          openEl.hidden = true;
+          openEl.close();
           openEl.innerHTML = "";
           openEl.className = "book-open";
           opened = null;
           trigger.focus({ preventScroll: true });
-          if (coarse && !trigger.matches(":focus-visible")) pull(null);
-        }, motion ? DROP_MS : FADE_MS);
+          if (!trigger.matches(":focus-visible") && (coarse || !trigger.matches(":hover"))) pull(null);
+        }, motion ? DROP_MS : 0);
       }
 
-      if (motion && openEl.classList.contains("is-open")) {
+      if (motion && !reducedMotion() && openEl.classList.contains("is-open")) {
         cancelCoverWait = afterCover(cover, dropBook, COVER_CLOSE_MS);
         openEl.classList.remove("is-open");
       } else {
@@ -332,22 +417,36 @@ export default {
     S.on(openEl, "click", (e) => {
       if (e.target === openEl || e.target.matches("[data-dim]") || e.target.closest("[data-close]")) closeBook();
     });
-    S.on(document, "keydown", (e) => {
-      if (!opened || e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey) return;
-      const { close, page } = opened;
-      const linkReady = page.matches("a:not([inert])");
+    S.on(openEl, "cancel", (e) => {
       e.preventDefault();
-      (linkReady && document.activeElement === close ? page : close).focus({ preventScroll: true });
+      closeBook();
+    });
+    S.on(openEl, "keydown", (e) => {
+      if (!opened || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeBook();
+      }
+      if (e.key !== "Tab") return;
+      const { close, page } = opened;
+      const first = page.inert ? close : page.querySelector(".bo-right");
+      if (document.activeElement === (e.shiftKey ? first : close)) {
+        e.preventDefault();
+        (e.shiftKey ? close : first).focus({ preventScroll: true });
+      }
     });
     S.add(() => clearTimeout(leaveTimer));
 
     const savedBook = history.state?.teachingBook;
     const savedTrigger = savedBook && els.find((el) => el.dataset.id === savedBook);
-    if (savedTrigger) openBook(savedTrigger, { restore: true });
+    if (savedTrigger) {
+      centerBook(savedTrigger);
+      openBook(savedTrigger, { restore: true });
+    }
 
     return {
       onEscape() {
-        if (openEl.hidden) return false;
+        if (!openEl.open) return false;
         closeBook();
         return true;
       },
@@ -355,6 +454,7 @@ export default {
         token++;
         clearPhase();
         S.dispose();
+        if (openEl.open) openEl.close();
       },
     };
   },

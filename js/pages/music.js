@@ -63,6 +63,7 @@ export default {
               <button class="wheel-btn is-prev" data-act="prev" aria-label="Previous track">${icons.prev}</button>
               <button class="wheel-center" data-act="select" aria-label="Select"></button>
             </div>
+            <a class="ipod-invite" href="/contact/?topic=music">Let’s make some music <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <aside class="music-help">

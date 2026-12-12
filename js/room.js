@@ -1,4 +1,6 @@
-import { esc, loadJSON, scope, easternNow, reducedMotion, wait, navigate, isSmallScreen } from "./util.js";
+import { esc, loadJSON, scope, easternNow, reducedMotion, wait, navigate } from "./util.js";
+import { bindMouse } from "./desk-mouse.js";
+import { openBoard } from "./finder.js";
 import { SPACES, ORDER, SITE } from "./data.js";
 
 /* The basement homepage.
@@ -21,7 +23,7 @@ const ANCHORS = {
   keyboard: { x: 712, y: 704 },
   drums: { x: 300, y: 1000, above: true },
   "ticket-binder": { x: 1367, y: 535, above: true },
-  wallet: { x: 1142, y: 452, above: true },
+  wallet: { x: 1142, y: 468, above: true },
   laptop: { x: 1242, y: 566 },
   "tv-cart": { x: 853, y: 636, above: true },
   camera: { x: 1060, y: 580, above: true },
@@ -46,7 +48,6 @@ const KEY = { head: [1222, 650], pools: [[1170, 468, 190, 130], [1335, 535, 175,
 // Whiteboard writing area: top-left, top-right and bottom-left corners (room px), plus its local size.
 const BOARD = { tl: [1094, 116], tr: [1256, 174], bl: [1092, 246], w: 172, h: 130 };
 const BOARD_RES = 3; // canvas pixels per room pixel, so the writing stays crisp when the room is scaled up
-const HAND = 'BasementHand, "Kalam", "Comic Sans MS", cursive';
 const cursorOf = (svg, x, y, fallback) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>${svg}</svg>`)}") ${x} ${y}, ${fallback}`;
 const ERASER = cursorOf("<g transform='rotate(-16 16 16)' stroke='#111' stroke-width='1.5'><rect x='4' y='8' width='24' height='15' rx='3' fill='#2c3340'/><rect x='4' y='18' width='24' height='5' rx='2' fill='#ece8df'/></g>", 16, 18, "cell");
 
@@ -69,7 +70,7 @@ function buildMask(img, w, h, src) {
 const box = (r) => `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
 
 export default {
-  async mount(root, { from }) {
+  async mount(root, { from, transit = false }) {
     layoutCache ||= await loadJSON("data/room-layout.json");
     const L = layoutCache;
     const S = scope();
@@ -86,6 +87,7 @@ export default {
           <div class="room-stage" data-stage style="width:${L.width}px;height:${L.height}px">
             <img class="room-bg" src="${ART}room-bg-2x.webp" alt="" width="${L.width}" height="${L.height}" draggable="false">
             <img class="key-pool" src="${ART}room-bg-2x.webp" alt="" width="${L.width}" height="${L.height}" draggable="false" style="${keyMask}">
+            <div class="desk-grain" aria-hidden="true"></div>
             <div class="room-hero" data-hero> <!-- painted on the carpet, under everything else -->
               <p class="room-kicker">${esc(SITE.name)}</p>
               <h1 class="room-headline">Teacher <span>+</span><br>Creator</h1>
@@ -103,23 +105,39 @@ export default {
             `).join("")}
             <div class="amb amb-key" aria-hidden="true" style="${keyMask}"></div>
             <div class="room-label" data-label aria-hidden="true"><span data-label-name></span><em data-label-verb></em></div>
+            <button class="desk-mouse" type="button" aria-label="Move the mouse on the desk" aria-description="Drag or use the arrow keys. Press Enter to reset." title="Drag the mouse"></button>
             <nav class="room-hotspots" aria-label="Rooms in the basement">
               ${ORDER.map((g) => {
                 const a = ANCHORS[GROUP_HOME[g]];
-                return `<a class="room-hotspot" href="/${g}" data-group="${g}" style="left:${a.x}px;top:${a.y}px">${esc(SPACES[g].label)}: ${esc(SPACES[g].verb)}</a>`;
+                const { label, roomLabel = label, verb } = SPACES[g];
+                return `<a class="room-hotspot" href="/${g}" data-group="${g}" style="left:${a.x}px;top:${a.y}px">${esc(roomLabel)}${verb ? " – " + esc(verb) : ""}</a>`;
               }).join("")}
             </nav>
           </div>
         </div>
-        <p class="room-hint" data-hint>${matchMedia("(pointer: coarse)").matches
-          ? "This is my basement. Swipe to look around. <b>Tap anything</b> to light it up, tap again to go in."
-          : "This is my basement. Everything that lights up opens something. <b>Hover around.</b>"}</p>
+        <div class="pan-controls" aria-label="Look around the basement" role="group">
+          <button type="button" data-pan="-1" aria-label="Look left">←</button>
+          <button type="button" data-pan="1" aria-label="Look right">→</button>
+        </div>
+        <p class="room-hint" data-hint></p>
       </section>`;
 
     const $ = (s) => root.querySelector(s);
     const room = $(".room"), cam = $("[data-cam]"), stage = $("[data-stage]"), hint = $("[data-hint]");
     if (from) hint.remove(); // only greet people on the way in, not every time they come back
     const label = $("[data-label]"), labelName = $("[data-label-name]"), labelVerb = $("[data-label-verb]");
+    const newButton = document.createElement("button");
+    newButton.className = "chip board-open";
+    newButton.setAttribute("aria-haspopup", "dialog");
+    newButton.innerHTML = `<svg viewBox="0 0 22 20" fill="none" width="20" height="20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="2" y="2" width="18" height="14" rx="1.5"/><path d="M6 7h10M6 11h5M1 18h20"/></svg>What’s new`;
+    if (!transit) document.querySelector("[data-topbar]").prepend(newButton);
+    S.add(() => newButton.remove());
+    const showBoard = () => {
+      stopTour();
+      setActive(null);
+      newButton.focus({ preventScroll: true });
+      openBoard();
+    };
     const imgs = [...root.querySelectorAll(".room-obj")]; // <img> sprites, plus the laptop's <canvas>
     const spriteOf = Object.fromEntries(imgs.filter((im) => im.dataset.id).map((im) => [im.dataset.id, im]));
     const openOf = Object.fromEntries(imgs.filter((im) => im.dataset.openOf).map((im) => [im.dataset.openOf, im]));
@@ -130,14 +148,30 @@ export default {
     // Wide windows: contain, with a little overscan off the bottom (just floor there) so there's
     // less black at the sides. Tall, narrow windows (phones): the room fills the height and you
     // swipe left and right through it.
+    let pointer = "mouse";
     let fit = { s: 1, ox: 0, oy: 0 }, pan = false;
+    const steps = [...root.querySelectorAll("[data-pan]")];
+    function markEdges() {
+      const maxX = room.scrollWidth - room.clientWidth;
+      steps[0].disabled = room.scrollLeft < 2;
+      steps[1].disabled = room.scrollLeft > maxX - 2;
+    }
+    S.on(room, "scroll", () => {
+      markEdges();
+      if (pointer === "touch" && active && !stage.contains(document.activeElement)) setActive(null);
+    }, { passive: true });
     const layoutStage = () => {
       const vw = room.clientWidth || innerWidth, vh = room.clientHeight || innerHeight;
       pan = (L.width * vh) / L.height > vw * 1.12;
       room.classList.toggle("is-pan", pan);
+      const touch = matchMedia("(pointer: coarse)").matches;
+      hint.innerHTML = (pan ? (touch ? "Swipe to look around. " : "Look left or right. ") : "Welcome to my basement. ")
+        + (touch ? "<b>Tap to preview, tap again to open.</b>" : "<b>Click anything that lights up.</b>");
       if (pan) {
         const s = vh / L.height;
         fit = { s, ox: 0, oy: 0 };
+        label.style.setProperty("--tag-text", Math.max(25, 19 / s) + "px");
+        label.style.setProperty("--tag-width", Math.min(342, (vw - 28) / s) + "px");
         cam.style.width = L.width * s + "px";
         stage.style.transform = `scale(${s})`;
         return;
@@ -152,15 +186,25 @@ export default {
       stage.style.transform = `translate(${ox}px, ${oy}px) scale(${s})`;
     };
     // In swipe mode, scroll so a room point (x) sits in the middle of the screen.
-    const panTo = (x) => { if (pan) room.scrollLeft = x * fit.s - room.clientWidth / 2; };
+    const panTo = (x) => {
+      if (pan) room.scrollLeft = x * fit.s - room.clientWidth / 2;
+      markEdges();
+    };
     layoutStage();
     panTo(from && SPACES[from] ? byId[GROUP_HOME[from]].x + byId[GROUP_HOME[from]].w / 2 : 850);
-    S.on(window, "resize", () => { const mid = (room.scrollLeft + room.clientWidth / 2) / fit.s; layoutStage(); panTo(mid); });
+    let previousWidth = room.clientWidth;
+    S.on(window, "resize", () => {
+      const mid = pan ? (room.scrollLeft + previousWidth / 2) / fit.s : 850;
+      previousWidth = room.clientWidth;
+      layoutStage();
+      panTo(mid);
+    });
 
     /* ---------- the whiteboard: today's date (always Eastern time), and it wipes off ---------- */
     // The date is drawn on a canvas laid over the board's writing area. Move the mouse across it and it erases,
-    // the way a hand would. That's all it does: once it's wiped it stays wiped until the page is loaded again.
+    // the way a hand would. The lower line always opens the full board.
     const wb = $("[data-wb]"), ink = wb.getContext("2d");
+    const HAND = getComputedStyle(wb).getPropertyValue("--hand").trim();
     const [tx, ty] = BOARD.tl, [rx, ry] = BOARD.tr, [bx, by] = BOARD.bl;
     const bm = [(rx - tx) / BOARD.w, (ry - ty) / BOARD.w, (bx - tx) / BOARD.h, (by - ty) / BOARD.h, tx, ty];
     Object.assign(wb.style, { width: BOARD.w + "px", height: BOARD.h + "px", transform: `matrix(${bm.join(",")})` });
@@ -174,14 +218,21 @@ export default {
       g.clearRect(0, 0, BOARD.w, BOARD.h);
       g.globalCompositeOperation = "source-over";
       g.textBaseline = "middle";
-      g.font = `30px ${HAND}`; g.fillStyle = "#1d3f8f"; g.fillText(now.weekday + ",", 14, 35.5);
-      g.font = `38px ${HAND}`; g.fillStyle = "#b3261e"; g.fillText(now.monthDay, 14, 70.5);
+      g.font = `22px ${HAND}`; g.fillStyle = "#1d3f8f"; g.fillText(now.weekday + ",", 12, 16, 146);
+      g.font = `31px ${HAND}`; g.fillStyle = "#b3261e"; g.fillText(now.monthDay, 12, 44, 144);
       g.save();
-      g.translate(14, 91); g.scale(116 / 120, 13 / 14);
+      g.translate(12, 56); g.scale(128 / 120, 11 / 14);
       g.beginPath(); g.moveTo(3, 9); g.bezierCurveTo(30, 3, 70, 2, 117, 7);
       g.strokeStyle = "rgba(29, 63, 143, .8)"; g.lineWidth = 3; g.lineCap = "round"; g.stroke();
       g.restore();
     };
+    // Keep the lower line on a separate layer. Visitors can still wipe off the date.
+    const note = document.createElement("span");
+    note.className = "board-note";
+    note.setAttribute("aria-hidden", "true");
+    note.textContent = "What’s new";
+    note.style.transform = wb.style.transform;
+    wb.after(note);
     let lastKey = "", wiped = false, lastWipe = null;
     const paintDate = (force) => {
       if (wiped) return; // a wiped board stays wiped
@@ -221,12 +272,15 @@ export default {
     const lap = objs.find((o) => o.frames);
     const lapStrip = new Image();
     if (lap) lapStrip.src = `${ART}${lap.id}-frames-2x.webp`;
-    await Promise.all([...imgs.filter((im) => im.tagName === "IMG"), ...(lap ? [lapStrip] : [])].map((im) => im.decode().catch(() => {})));
+    // Decode each sprite independently. A slow asset must not block the board,
+    // navigation, or objects that are already visible.
     const maskFor = (key, img, r, src) => {
-      if (!maskCache.has(key)) {
-        try { maskCache.set(key, buildMask(img, r.w, r.h, src)); } catch { maskCache.set(key, null); }
-      }
-      return maskCache.get(key);
+      const mask = { pixels: maskCache.get(key) };
+      if (!mask.pixels) img.decode().then(() => {
+        mask.pixels = maskCache.get(key) || buildMask(img, r.w, r.h, src);
+        maskCache.set(key, mask.pixels);
+      }).catch(() => {}); // Fall back to the rectangular hit area.
+      return mask;
     };
     let active = null, lastObj = null;
     // Each hit target: an object's own outline, plus the open wallet's (so the wallet stays lit once open),
@@ -247,8 +301,8 @@ export default {
         const { o, r, m, when } = targets[i];
         if (when && !when()) continue;
         if (x < r.x || y < r.y || x >= r.x + r.w || y >= r.y + r.h) continue;
-        if (!m) return o;
-        if (m[Math.floor(y - r.y) * r.w + Math.floor(x - r.x)] > 60) return o;
+        if (!m.pixels) return o;
+        if (m.pixels[Math.floor(y - r.y) * r.w + Math.floor(x - r.x)] > 60) return o;
       }
       return null;
     };
@@ -263,7 +317,7 @@ export default {
     let lidT = 0, lidGoal = 0, lidRaf = 0, lidLast = 0, lidFrame = -1;
     const easeLid = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const drawLid = () => {
-      if (!lapCtx) return;
+      if (!lapCtx || !lapStrip.complete || !lapStrip.naturalWidth) return;
       const f = Math.round(easeLid(lidT) * (lap.frames - 1));
       if (f === lidFrame) return;
       lidFrame = f;
@@ -284,7 +338,13 @@ export default {
       if (reducedMotion()) { lidT = lidGoal; drawLid(); return; }
       if (!lidRaf && lidT !== lidGoal) lidRaf = requestAnimationFrame(lidStep);
     };
-    drawLid();
+    if (lap) {
+      S.on(lapStrip, "load", drawLid);
+      S.on(lapStrip, "error", () => {
+        lapEl.style.background = `center / contain no-repeat url("${ART}${lap.id}-2x.webp")`;
+      });
+      if (lapStrip.complete) drawLid();
+    }
     S.add(() => cancelAnimationFrame(lidRaf));
 
     // Swing each cover about its own spine in the plane of the desk.
@@ -340,7 +400,7 @@ export default {
       return setOpen;
     }
     const covers = [
-      [byId.wallet, { x: 57.5, y: 34, d: [-0.61, 0.79], w: [0.9, 0.43], lift: 0.62 }],
+      [byId.wallet, { x: byId.wallet.open.w * (57.5 / 122), y: byId.wallet.open.h * (34 / 71), d: [-0.61, 0.79], w: [0.9, 0.43], lift: 0.62 }],
       [byId["ticket-binder"], { x: 93, y: 25, d: [-0.783, 0.622], w: [0.908, 0.420], lift: 0.78 }],
     ].map(([object, fold]) => ({ group: object.group, setOpen: bindCover(object, fold) }));
 
@@ -357,9 +417,13 @@ export default {
       if (!group) { label.classList.remove("is-on"); stage.style.cursor = ""; return; }
       stage.style.cursor = "pointer";
       const a = ANCHORS[objId] || ANCHORS[GROUP_HOME[group]];
-      labelName.textContent = SPACES[group].label;
-      labelVerb.textContent = SPACES[group].verb;
-      label.style.left = a.x + "px";
+      const { label: title, roomLabel = title, verb } = SPACES[group];
+      labelName.textContent = roomLabel;
+      labelVerb.hidden = !verb;
+      labelVerb.textContent = verb || "";
+      const edge = pan ? Math.min(room.clientWidth / 2, 180) / fit.s : 0;
+      const left = pan ? Math.max(room.scrollLeft / fit.s + edge, Math.min(a.x, (room.scrollLeft + room.clientWidth) / fit.s - edge)) : a.x;
+      label.style.left = left + "px";
       label.style.top = a.y + "px";
       label.classList.toggle("is-above", !!a.above);
       label.classList.add("is-on");
@@ -392,23 +456,41 @@ export default {
       let o = hitAt(...p);
       const key = o?.group === "keylight", board = o?.id === "whiteboard";
       spriteOf.softbox?.classList.toggle("is-hover", key);
-      if (key || board) o = null; // the key light and the whiteboard are things to play with, not rooms: no glow, no label
+      if (key || board) o = null;
       if (o) lastObj = o.id;
       setActive(o?.group || null, o?.id);
-      if (board) { wipeAt(...p); stage.style.cursor = ERASER; } else lastWipe = null;
+      const onDate = board && toBoard(...p)[1] < 72;
+      stage.classList.toggle("is-board", board && !onDate);
+      if (onDate) { wipeAt(...p); stage.style.cursor = ERASER; }
+      else { lastWipe = null; if (board) stage.style.cursor = "pointer"; }
       if (!o && (key || toyAt(...p))) stage.style.cursor = "pointer";
       if (!hovered && o) { hovered = true; hint.classList.add("is-gone"); }
     });
+    bindMouse(S, $(".desk-mouse"), toRoom, () => {
+      stopTour();
+      hovered = true;
+      hint.classList.add("is-gone");
+      setActive(null);
+      spriteOf.softbox?.classList.remove("is-hover");
+      stage.classList.remove("is-board");
+    }, x => panTo(x));
+    S.on(newButton, "click", showBoard);
+    S.on(newButton, "pointerenter", () => { stopTour(); stage.classList.add("is-board"); });
+    S.on(newButton, "pointerleave", () => stage.classList.remove("is-board"));
+    steps.forEach(b => S.on(b, "click", () => {
+      stopTour();
+      setActive(null);
+      room.scrollBy({left: Number(b.dataset.pan) * room.clientWidth * .78, behavior: reducedMotion() ? "auto" : "smooth"});
+    }));
     // Touch has no hover: the first tap lights a thing up, a second tap goes in.
-    let pointer = "mouse";
     S.on(stage, "pointerdown", (e) => { pointer = e.pointerType; if (pointer === "touch") stopTour(); });
-    S.on(stage, "pointerleave", (e) => { if (e.pointerType !== "touch") { setActive(null); spriteOf.softbox?.classList.remove("is-hover"); } });
+    S.on(stage, "pointerleave", (e) => { if (e.pointerType !== "touch") { stage.classList.remove("is-board"); setActive(null); spriteOf.softbox?.classList.remove("is-hover"); } });
     S.on(stage, "click", (e) => {
-      if (e.target.closest(".room-hotspot")) return;
+      if (e.target.closest(".room-hotspot, .desk-mouse")) return;
       const p = toRoom(e);
       let o = hitAt(...p);
       if (o?.group === "keylight") { stopTour(); if (active) setActive(null); flipToy({ id: "keylight" }); return; }
-      if (o?.id === "whiteboard") { stopTour(); if (active) setActive(null); return; } // clicking the board does nothing
+      if (o?.id === "whiteboard") { showBoard(); return; }
       if (!o) {
         const t = toyAt(...p);
         if (t) {
@@ -419,9 +501,9 @@ export default {
         return;
       }
       lastObj = o.id;
-      if (active !== o.group) {
+      if (pointer === "touch" && active !== o.group) {
         setActive(o.group, o.id);
-        if (pointer === "touch") labelVerb.textContent = `tap again to ${SPACES[o.group].verb}`;
+        if (SPACES[o.group].verb) labelVerb.textContent = `tap again to ${SPACES[o.group].verb}`;
         if (!hovered) { hovered = true; hint.classList.add("is-gone"); }
         return;
       }
@@ -431,7 +513,7 @@ export default {
 
     // Keyboard: the hotspots are real links; focusing one lights its group.
     root.querySelectorAll(".room-hotspot").forEach((a) => {
-      S.on(a, "focus", () => { stopTour(); lastObj = GROUP_HOME[a.dataset.group]; setActive(a.dataset.group); });
+      S.on(a, "focus", () => { stopTour(); lastObj = GROUP_HOME[a.dataset.group]; panTo(ANCHORS[lastObj].x); setActive(a.dataset.group); });
       S.on(a, "blur", () => setActive(null));
     });
 
@@ -470,7 +552,7 @@ export default {
     };
 
     // Back from a page: start pushed in on where you were, then pull out to the whole room.
-    if (from && SPACES[from] && !reducedMotion()) {
+    if (!transit && SPACES[from] && !reducedMotion()) {
       cam.style.transition = "none";
       setActive(from, GROUP_HOME[from]);
       pushTo(focusOn(GROUP_HOME[from]), 2);
@@ -484,9 +566,22 @@ export default {
     }
 
     return {
+      async approachPhone() {
+        const f = focusOn("payphone");
+        const x = room.clientWidth / 2 + room.scrollLeft - f.x;
+        const y = room.clientHeight / 2 - f.y;
+        setActive("contact", "payphone");
+        cam.style.transformOrigin = f.x + "px " + f.y + "px";
+        await cam.animate([
+          {transform: "scale(1)", offset: 0},
+          {transform: "scale(1)", offset: .2},
+          {transform: "translate(" + x + "px," + y + "px) scale(" + f.z + ")", offset: 1}
+        ], {duration: 900, easing:"cubic-bezier(.35,.05,.3,1)",fill:"forwards"}).finished;
+      },
       async leave(to) {
         stopTour();
-        if (!SPACES[to.name] || reducedMotion()) return;
+        if (reducedMotion()) return;
+        if (!SPACES[to.name]) return;
         const id = byId[lastObj]?.group === to.name ? lastObj : GROUP_HOME[to.name];
         setActive(to.name, id);
         pushTo(focusOn(id), 1.5);
