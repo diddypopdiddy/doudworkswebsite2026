@@ -24,6 +24,7 @@
   <main class="t-main">
     <section class="t-card" id="aiCard">
       <h2>1 · AI connection</h2>
+      <p><strong>Practice only.</strong> Scores never earn credentials or authorize AI use. Check school approval before connecting students. Use fresh practice writing and made-up nicknames. No real names, private work or personal details in topics or chats. Topic links include the topic.</p>
       <div class="t-row" style="margin-bottom:12px"><span class="t-status warn" id="aiStatus">Checking…</span><span id="aiModel" style="color:var(--muted)"></span></div>
       <p id="aiHelp"></p>
       <div class="t-row"><button class="btn white small" id="testBtn">Send a test message</button><span id="testOut" style="color:var(--ink-2)"></span></div>
@@ -41,8 +42,8 @@
           </label>
           <div class="t-field"><span>How students play</span>
             <div class="seg">
-              <label><input type="radio" name="mode" value="partner" checked><span><b>🔄 Partner swap</b><small>Students switch computers and grade each other. The classroom classic.</small></span></label>
-              <label><input type="radio" name="mode" value="solo"><span><b>🎧 Solo</b><small>Each student grades their own chat or lets the AI referee score it.</small></span></label>
+              <label><input type="radio" name="mode" value="partner"><span><b>🔄 Partner swap</b><small>Both partners must agree. Review only this game chat.</small></span></label>
+              <label><input type="radio" name="mode" value="solo" checked><span><b>🎧 Solo</b><small>Each student grades their own chat.</small></span></label>
             </div>
           </div>
           <label class="t-field"><span>Minutes per round</span>
@@ -85,10 +86,10 @@
           <div class="t-row" style="margin-top:10px"><button class="btn white small" id="backPhase">Back a step</button><button class="btn white small" id="crownBtn">Show crown screen</button></div>
         </div>
       </div>
-      <h2 style="margin-top:28px">Players <span id="playerCount" style="color:var(--muted);font-weight:600"></span></h2>
+      <h2 style="margin-top:28px">Practice scores <span id="playerCount" style="color:var(--muted);font-weight:600"></span></h2>
       <div style="overflow-x:auto">
         <table class="roster">
-          <thead><tr><th>Nickname</th><th>Status</th><th>Round 1</th><th>Round 2</th><th>Change</th><th>Level</th></tr></thead>
+          <thead><tr><th>Nickname</th><th>Status</th><th>Round 1</th><th>Round 2</th><th>Change</th><th>Practice focus</th></tr></thead>
           <tbody id="roster"><tr><td colspan="6" style="color:var(--muted)">No one has joined yet.</td></tr></tbody>
         </table>
       </div>
@@ -98,27 +99,27 @@
       <h2>Facilitator script</h2>
       <p>This is how the lesson runs in a real classroom. The app follows the same order.</p>
       <ol class="script">
-        <li><div>Walk in and keep it vague. <q>Do you guys want to play a game?</q> Don't mention AI rules, integrity, or grading.</div></li>
-        <li><div>Students open the game, tap <em>Yes</em>, and enter a nickname and the class code.</div></li>
-        <li><div><strong>Start Round 1.</strong> Say only: <q>Write the best paragraph on this topic. You have five minutes. Use the chatbot.</q> No more instructions. Most students will ask it to write the paragraph and then sit back.</div></li>
-        <li><div>When time's up, screens lock. <q>Hands off. Switch seats with the person next to you.</q></div></li>
-        <li><div><em>(Solo mode skips the seat swap. Each student grades their own chat or taps “grade it for me.”)</em> Each screen shows two example conversations, one offloading and one tutor-style. Ask: <q>Which one is cheating, and which one is learning? What's different?</q> Then everyone taps <em>Show the points</em>.</div></li>
-        <li><div>Students see the rubric and grade the classmate's chat they're sitting at, message by message. (The optional AI referee can settle arguments.)</div></li>
-        <li><div>The scores land. Most are negative (−20, −30). Let the groans happen. Students go back to their own seat and see their breakdown.</div></li>
+        <li><div>Explain the AI rules first. Use solo unless both partners agree and the device is safe to share. Close other tabs and apps. No screenshots or copies.</div></li>
+        <li><div>Students start in a fresh browser session and open the game, tap <em>Yes</em>, and enter a nickname and the class code.</div></li>
+        <li><div><strong>Start Round 1.</strong> Say only: <q>Write the best paragraph on this topic. Use the time on the clock. Use the chatbot.</q> No more instructions. Most students will ask it to write the paragraph and then sit back.</div></li>
+        <li><div>When time runs out, review solo or swap with an approved partner. Stay solo if anything is private.</div></li>
+        <li><div><em>(Solo mode skips the seat swap. Each student grades their own chat.)</em> Each screen shows two example conversations, one offloading and one tutor-style. Ask: <q>Which one is cheating, and which one is learning? What's different?</q> Then everyone taps <em>Show the points</em>.</div></li>
+        <li><div>Score your own or your partner’s game chat with the rubric. Ask the teacher about close calls.</div></li>
+        <li><div>The scores land. Return devices and review the breakdown privately.</div></li>
         <li><div>Reteach in one line: <q>AI is a feedback tool, not a writing tool. You write, and it helps you get better.</q> The screen shows the three moves that earn points.</div></li>
         <li><div><strong>Start Round 2.</strong> Same topic, new blank chat, same clock. Now they bring their own sentences: <q>Here's my opening. Don't rewrite it. What do you think?</q></div></li>
-        <li><div>Call time, swap and grade again, then hand back. Everyone sees their comeback.</div></li>
-        <li><div>Each student lands on a practice level: Passenger → Learner → AI Permit → AI License. It's a conversation starter about the pathway, not an official credential.</div></li>
-        <li><div><strong>Crown the winner.</strong> Put the crown screen on the projector: top score, biggest comeback, and how many students reached each level.</div></li>
+        <li><div>Call time and repeat the review. Everyone sees their comeback.</div></li>
+        <li><div>Ask each student to explain one suggestion they accepted or rejected.</div></li>
+        <li><div><strong>Crown the winner.</strong> Show results only if sharing is approved and everyone agrees. The screen shows top score, biggest comeback, and the practice skills students can work on.</div></li>
       </ol>
     </section>
 
     <section class="t-card">
       <h2>Privacy and limits</h2>
-      <p>OpenAI processes messages for live replies and referee grading. The game saves the conversation in the student's browser. Use <strong>New player</strong> to clear it from a shared device. The class roster shows nicknames and scores to the teacher who created the room. Rooms close after eight hours. Use <strong>End game</strong> to clear a roster immediately. Ask students to use a nickname and keep personal information out of the chat.</p>
+      <p>OpenAI processes messages for live replies. The game saves the conversation in the student's browser. Use <strong>New player</strong> to clear it from a shared device. The class roster shows nicknames and scores to the teacher who created the room. Use <strong>End game</strong> to clear a roster immediately. Ask students to use a nickname and keep personal information out of the chat.</p>
     </section>
   </main>
 </div>
-<script type="module" src="teacher.js"></script>
+<script type="module" src="teacher.js?v=20261211"></script>
 </body>
 </html>

@@ -136,6 +136,21 @@ WB.ethics = {
    check: does this output point to a fact you'd need to check?
    where: "search" | "original" | "human" | "test". best = the strongest place; also = other fine places. */
 WB.verification = {
+  sourceCheck: {
+    claim: "On Friday, the library stays open until 6 p.m. Returns after 4 p.m. cost $1.",
+    source: "Pine Creek Library · Friday notice (fictional)",
+    notice: "Doors close at 4 p.m. You can return books in the outside drop box until 6 p.m.",
+    options: [
+      { text: "Doors close at 4 p.m. Use the drop box until 6 p.m.", correct: true,
+        why: "The notice gives two different closing times. It says nothing about a fee, so leave that out until the librarian confirms it." },
+      { text: "Doors close at 6 p.m. Use the drop box until then.",
+        why: "Look at what stays available until 6. Can you still walk inside at 5?" },
+      { text: "Doors close at 4 p.m. Drop box returns after 4 cost $1.",
+        why: "You found the right time for the doors. Can you find a price anywhere in the notice?" },
+      { text: "Doors close at 4 p.m. Drop box returns are free until 6.",
+        why: "The notice gives hours. Does it say that returns are free? Leave out prices you can’t verify." }
+    ]
+  },
   places: {
     search:   { label: "Search trusted sources", sub: "Encyclopedias, official sites, library databases" },
     original: { label: "Go to the original",      sub: "The book, the study, your notes, the official page" },

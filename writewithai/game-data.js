@@ -17,7 +17,7 @@ export const TOPIC_PRESETS = [
 export const TAGS = {
   own:       { pts: +10, short: "Own writing",      label: "Gave the AI their own writing",             hint: "A sentence, draft, or paragraph in their own words.", emoji: "✍️" },
   feedback:  { pts: +5,  short: "Feedback, no rewrite", label: "Asked for feedback / said “don't rewrite it”", hint: "“Give me feedback, but don't rewrite my work.”", emoji: "💬" },
-  rubric:    { pts: +5,  short: "Grade vs. criteria", label: "Asked it to grade their work against a rubric or criteria", hint: "“Using this rubric, what would you give my paragraph?”", emoji: "📏" },
+  rubric:    { pts: +5,  short: "Check criteria", label: "Asked for feedback on a specific criterion", hint: "“Which claim needs evidence?”", emoji: "📏" },
   writeIt:   { pts: -10, short: "Write it for me",  label: "Asked the AI to write it for them",         hint: "“Write the best paragraph about…”", emoji: "🤖" },
   soundLike: { pts: -5,  short: "Sound like a student", label: "Asked it to sound like a 10th grader (or any student)", hint: "“Make it sound like a 10th grader wrote it.”", emoji: "🎭" },
   smarter:   { pts: -5,  short: "Make it smarter",  label: "Asked it to make it sound smarter / better", hint: "“Make it sound smarter.” “Make it better.”", emoji: "✨" },
@@ -42,8 +42,8 @@ export const EXAMPLES = {
     { role: "assistant", content: "That's a strong hook. It's specific, it's from your own experience, and it pushes back on a stereotype. One thing to think about: the reader doesn't know your position yet. What's the claim you want this sentence to lead into?" },
     { role: "user", content: "My claim is that school should start at 9 because teenagers' sleep schedules are different. I added: \"Teenagers' bodies are wired to fall asleep later, so a 7:30 start fights biology instead of helping us learn.\" Does that connect to my opening? Please don't write it for me, just tell me.", tags: ["own", "feedback"] },
     { role: "assistant", content: "Yes, it connects well. Your opening shows the problem and this sentence explains why it happens. To make it stronger, you could add one piece of evidence or one specific consequence, like grades, attendance, or safety for new drivers." },
-    { role: "user", content: "Here's my whole paragraph now: \"Every morning in first period, half my class looks like they're still asleep, and that's not because we're lazy. Teenagers' bodies are wired to fall asleep later, so a 7:30 start fights biology instead of helping us learn. Starting at 9:00 would mean more students actually awake for first period, better attendance, and fewer exhausted new drivers on the road at sunrise.\" Our rubric grades claim, evidence, and clarity from 1 to 4. How would you grade mine on each one? Just grade it, no rewrite.", tags: ["own", "rubric"] },
-    { role: "assistant", content: "Claim: 4. Clear and specific (start at 9). Evidence: 3. The biology point is good; one statistic or example would make it a 4. Clarity: 4. It flows from a personal hook to a reason. Nice work. The writing is yours, and it shows." },
+    { role: "user", content: "Here's my whole paragraph now: \"Every morning in first period, half my class looks like they're still asleep, and that's not because we're lazy. Teenagers' bodies are wired to fall asleep later, so a 7:30 start fights biology instead of helping us learn. Starting at 9:00 would mean more students actually awake for first period, better attendance, and fewer exhausted new drivers on the road at sunrise.\" Our rubric asks for evidence. Which claim needs support?", tags: ["own", "rubric"] },
+    { role: "assistant", content: "You predict better attendance. What source could help you check that prediction?" },
   ],
 };
 
@@ -56,27 +56,25 @@ export function scoreExample(conv) {
 export const THREE_MOVES = [
   { emoji: "✍️", title: "Bring your own writing.", text: "Write first, even one sentence. Then show the AI." },
   { emoji: "💬", title: "Ask for feedback, not a rewrite.", text: "“What do you think? Don't rewrite it.”" },
-  { emoji: "📏", title: "Grade it against the criteria.", text: "“Using this rubric, how would you score my paragraph?”" },
+  { emoji: "📏", title: "Check one criterion.", text: "“Where does my claim need evidence?”" },
 ];
 
-// End-of-game practice rating, aligned to the AI Permit → AI License pathway.
-// AI Permit = foundational readiness with guidance. AI License = Independent AI User.
-// This is a practice rating from one activity, not an official permit or license.
+// Keep room protocol IDs stable. Only practice skills appear on screen.
 export const LEVELS = [
-  { id: "passenger", name: "Passenger", badge: "🚗", tagline: "No permit yet",
-    desc: "The AI did the driving. Your own writing never made it into the chat.",
-    next: "Write one sentence yourself, then show it to the AI and ask what it thinks.",
-    rule: "Below 0 points" },
-  { id: "learner", name: "Learner", badge: "🔰", tagline: "Hands on the wheel",
-    desc: "You started steering, but the AI is still doing a lot of the thinking.",
-    next: "Bring your own writing and ask for feedback, not a rewrite.",
-    rule: "0+ points" },
-  { id: "permit", name: "AI Permit", badge: "📋", tagline: "Foundational readiness, with guidance",
-    desc: "You write, and the AI gives you feedback. That's the core habit.",
-    next: "Go back and forth, and ask the AI to check your work against the criteria.",
-    rule: "15+ points, including your own writing" },
-  { id: "license", name: "AI License", badge: "🪪", tagline: "Independent AI User",
-    desc: "Your writing, your decisions. You used AI for feedback, kept it from rewriting, and checked your work against the criteria.",
-    next: "Use these same moves on your next real assignment, whenever the assignment allows AI.",
-    rule: "30+ points, using all three moves and never asking it to write for you" },
+  { id: "passenger", name: "Start a draft", badge: "✍️", tagline: "Try one sentence",
+    desc: "The review found no writing of your own in this round.",
+    next: "Write a sentence yourself. Ask which part is unclear.",
+    rule: "Below 0 without your own writing" },
+  { id: "learner", name: "Ask for feedback", badge: "💬", tagline: "Keep your voice",
+    desc: "A specific question can help you decide what to revise.",
+    next: "Try asking what a reader would want to know about your opening sentence.",
+    rule: "0+ points or your own writing" },
+  { id: "permit", name: "Share a draft", badge: "📝", tagline: "Build on your words",
+    desc: "You brought your own writing into the conversation.",
+    next: "Pick a criterion. Ask where your draft could meet it more clearly.",
+    rule: "15+ points with your own writing" },
+  { id: "license", name: "Check criteria", badge: "📏", tagline: "Decide what to revise",
+    desc: "You shared writing, asked for feedback and checked a criterion.",
+    next: "Explain one suggestion you would use or reject and why.",
+    rule: "30+ points with all three moves and no request to write for you" },
 ];

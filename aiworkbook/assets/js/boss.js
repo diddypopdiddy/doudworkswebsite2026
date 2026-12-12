@@ -247,7 +247,7 @@
           <tbody>${Object.keys(mx).map(k => `<tr class="m-${k}"><th scope="row"><span class="mode-i">${WB.icon(k)}</span> ${list[k].name}</th>${mx[k].map((c, i) => `<td class="${i === 3 ? "fin" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>
         </table></div>
         <div class="note"><b>No fixed order.</b> For everyday tasks, choose, combine, revisit or skip AI Modes for a reason. <b>Use these skills every time.</b> Prompting, Data &amp; Privacy, Ethics and Verification apply in every AI Mode.</div>
-        <p>Next in class, try a whole project with your teacher. Choose when to use each AI Mode, check the replies, and show what you did yourself.</p>
+        <p>Before your next assignment, check what help your teacher allows. If you use AI, start a new chat just for that task. Turn in your work and the full task chat through the private channel your teacher approves.</p>
         <div id="ticket"></div>
         <div class="row-gap">
           <a class="btn btn-big" href="#/workbook">See my workbook</a>

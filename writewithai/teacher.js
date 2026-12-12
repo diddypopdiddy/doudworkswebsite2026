@@ -1,21 +1,21 @@
-import { TOPIC_PRESETS, DEFAULT_MINUTES, LEVELS } from "./game-data.js";
+import { TOPIC_PRESETS, DEFAULT_MINUTES, LEVELS } from "./game-data.js?v=20261211";
 import { gameFetch, studentPage } from "./game-location.js";
 const LEVEL = Object.fromEntries(LEVELS.map(l => [l.id, l]));
-const modeValue = () => document.querySelector('input[name="mode"]:checked')?.value || "partner";
+const modeValue = () => document.querySelector('input[name="mode"]:checked')?.value || "solo";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtPts = n => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
-const KEY = "write-with-ai-teacher-v1";
+const KEY = "write-with-ai-teacher-school-practice-v1";
 const PHASES = ["lobby", "round1", "review1", "round2", "review2", "crown"];
-const PHASE_LABEL = { lobby: "Lobby", round1: "Round 1", review1: "Swap & grade", round2: "Round 2", review2: "Swap & grade", crown: "Crown" };
+const PHASE_LABEL = { lobby: "Lobby", round1: "Round 1", review1: "Review", round2: "Round 2", review2: "Review", crown: "Crown" };
 const NEXT = {
   lobby: ["Start Round 1 ⏱", "round1", "Students are joining. When everyone's in, start Round 1. Their clocks start together."],
-  round1: ["Call time", "review1", "Round 1 is running. Say nothing about how to use the AI. Screens lock when the clock hits zero, or call time early."],
-  review1: ["Start Round 2 ⏱", "round2", "Students swap seats, compare two example chats, see the rubric, grade, then hand back. Start Round 2 when everyone has seen their breakdown."],
+  round1: ["Call time", "review1", "Round 1 is running. Remind students to keep private work out of chat. Writing ends when the clock hits zero, or call time early."],
+  review1: ["Start Round 2 ⏱", "round2", "Students review solo or with an approved partner, compare two example chats, see the rubric, grade, then hand back. Start Round 2 when everyone has seen their breakdown."],
   round2: ["Call time", "review2", "Redemption round. Same topic, new chat. Watch for students bringing their own sentences."],
-  review2: ["Crown the winner 👑", "crown", "Swap and grade again. When scores are in, crown the winner."],
-  crown: ["Show crown screen", "crown", "Put the crown screen on the projector."],
+  review2: ["Crown the winner 👑", "crown", "Review again. Keep the scoreboard private unless sharing is approved and everyone agrees."],
+  crown: ["Show crown screen", "crown", "Share only with approval and everyone’s agreement."],
 };
 
 let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch {}
@@ -31,7 +31,7 @@ async function checkHealth() {
     const st = $("aiStatus");
     if (h.practice) {
       st.className = "t-status warn"; st.textContent = "Scripted practice";
-      $("aiHelp").textContent = "The chatbot is using scripted replies and keyword-based grading.";
+      $("aiHelp").textContent = "The chatbot is using scripted replies. Students score by hand.";
       $("testBtn").hidden = true;
     } else {
       st.className = "t-status ok"; st.textContent = "AI connected";
@@ -207,14 +207,14 @@ function showCrown() {
   const el = document.createElement("div");
   el.className = "podium-wrap stage yellow";
   el.innerHTML = `
-    <p class="kicker">Write with AI</p>
+    <p class="kicker">Practice only · Scores never earn credentials or authorize AI use.</p>
     <h1 class="big" style="font-size:clamp(40px,7vw,84px)">${ranked.length ? "And the crown goes to…" : "No scores yet"}</h1>
     <div class="podium">${spot(ranked[1], "second", "🥈")}${spot(ranked[0], "first", "👑")}${spot(ranked[2], "third", "🥉")}</div>
     <div>
       ${comeback && comeback.comeback > 0 ? `<div class="mvp">🚀 Biggest comeback: <b>${esc(comeback.name)}</b> (${fmtPts(comeback.comeback)})</div>` : ""}
       ${a1 !== undefined && a2 !== undefined ? `<div class="mvp">📈 Class average: <b>${fmtPts(a1)}</b> → <b>${fmtPts(a2)}</b></div>` : ""}
     </div>
-    ${levelCounts.length ? `<div style="margin-top:8px">${levelCounts.map(([l, n]) => `<div class="mvp">${l.badge} <b>${n}</b> ${esc(l.name)}${l.id === "license" || l.id === "permit" ? (n === 1 ? "" : "s") : ""}</div>`).join("")}</div>` : ""}
+    ${levelCounts.length ? `<div style="margin-top:8px">${levelCounts.map(([l, n]) => `<div class="mvp">${l.badge} <b>${n}</b> ${esc(l.name)}</div>`).join("")}</div>` : ""}
     <h2 class="mid" style="margin-top:26px;font-size:clamp(26px,3.6vw,40px)">Write <em>with</em> AI, not <span class="hl pink">by</span> AI.</h2>
     <button class="btn white small" style="margin-top:20px" id="closeCrown">Close</button>`;
   document.body.appendChild(el);

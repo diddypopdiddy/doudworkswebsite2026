@@ -858,3 +858,14 @@ h3 { font-size: 1.5rem; line-height: 1.05; }
   .print-logo { display: block; height: 30px; width: auto; margin: 0 0 12px var(--gut); }
   .foot-logo { display: none; }
 }
+
+/* ---- UX pass, 23 November 2026 ---- */
+/* Lesson header: the two buttons sit on one line and wrap evenly. */
+.hero-actions > * { margin: 0; }
+/* Folded module strip on small laptops: each module takes the room its name needs, so no name is cut off. */
+@media (min-width: 1001px) and (max-width: 1179px) {
+  .reading .module-strip ol { grid-template-columns: repeat(7, auto); }
+}
+/* Teacher self-check: larger targets for Yes and No. */
+.self-check label { min-height: 40px; padding-right: 1.4rem; gap: .5rem; cursor: pointer; }
+.self-check input { width: 1.2rem; height: 1.2rem; cursor: pointer; }

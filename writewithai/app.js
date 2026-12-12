@@ -2,14 +2,14 @@ import { gameFetch } from "./game-location.js";
 import {
   DEFAULT_TOPIC, DEFAULT_MINUTES, TAGS, PLUS_TAGS, MINUS_TAGS, ONE_THING,
   EXAMPLES, EXAMPLE_TOPIC, scoreExample, THREE_MOVES, LEVELS,
-} from "./game-data.js";
+} from "./game-data.js?v=20261211";
 
 // ============================================================
 // Setup & state
 // ============================================================
 const app = document.getElementById("app");
 const params = new URLSearchParams(location.search);
-const STORE_KEY = "write-with-ai-game-v2";
+const STORE_KEY = "write-with-ai-school-practice-v1";
 const PHASES = ["lobby", "round1", "review1", "round2", "review2", "crown"];
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 const clampMin = m => Math.min(30, Math.max(1, Math.round(Number(m)) || DEFAULT_MINUTES));
@@ -18,7 +18,7 @@ const fmtPts = n => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
 const signClass = n => (n > 0 ? "plus" : n < 0 ? "minus" : "zero");
 
 function newRound(n) {
-  return { n, topic: "", messages: [], paragraph: "", startedAt: null, duration: 0, roomTimed: false, ended: false, tags: [], suggest: null, refNote: "", oneThing: null, score: null, gradedBy: null };
+  return { n, topic: "", messages: [], paragraph: "", startedAt: null, duration: 0, roomTimed: false, ended: false, tags: [], oneThing: null, score: null, gradedBy: null };
 }
 function freshState(keep = {}) {
   return {
@@ -65,8 +65,10 @@ const phaseIdx = p => PHASES.indexOf(p);
 
 async function pollRoom() {
   if (!S.room) return;
+  const player = S.playerId;
   try {
     const res = await gameFetch(`/api/rooms/${encodeURIComponent(S.room)}`, { cache: "no-store" });
+    if (S.playerId !== player) return;
     if (res.status === 404) {
       roomError = "That class game has ended. You can keep playing on your own.";
       room = null;
@@ -76,6 +78,7 @@ async function pollRoom() {
     }
     if (!res.ok) return;
     const data = await res.json();
+    if (S.playerId !== player) return;
     offset = data.now - Date.now();
     const changed = !room || room.phase !== data.phase || room.topic !== data.topic || room.minutes !== data.minutes || room.mode !== data.mode;
     room = data; roomError = "";
@@ -93,7 +96,7 @@ function onRoomChange() {
 }
 function statusFor() {
   const n = cur().n;
-  return ({ hook: "joined", join: "joined", mode: "joined", intro: `ready R${n}`, chat: `writing R${n}`, swap: `grading R${n}`, examples: `grading R${n}`, rubric: `grading R${n}`, choose: `grading R${n}`, autograde: `grading R${n}`, grade: `grading R${n}`, reveal: `scored R${n}`, breakdown: `scored R${n}`, final: "done" })[S.screen] || "playing";
+  return ({ hook: "joined", join: "joined", mode: "joined", intro: `ready R${n}`, chat: `writing R${n}`, swap: `grading R${n}`, examples: `grading R${n}`, rubric: `grading R${n}`, grade: `grading R${n}`, reveal: `scored R${n}`, breakdown: `scored R${n}`, final: "done" })[S.screen] || "playing";
 }
 function sendStatus(extra = {}) {
   if (!S.room) return;
@@ -286,7 +289,8 @@ SCREENS.hook = () => {
   let noClicks = 0;
   const noText = ["No", "Are you sure?", "Wrong answer.", "Try the other one.", "Yes"];
   app.innerHTML = stage(`<div class="wrap">
-      <h1 class="big pop">Want to play<br>a <span class="hl">game?</span></h1>
+      <p class="kicker">Writing practice only</p><h1 class="big pop">Want to play<br>a <span class="hl">game?</span></h1>
+      <p class="lede">Scores never earn credentials or give permission to use AI. Follow your teacher’s rules.</p>
       <div class="row" style="margin-top:34px">
         <button class="btn huge" id="yes">Yes</button>
         <button class="btn white huge" id="no">No</button>
@@ -309,6 +313,7 @@ SCREENS.join = () => {
   app.innerHTML = stage(`<div class="wrap">
       <p class="kicker">Player one</p>
       <h1 class="mid">What should we<br>call you?</h1>
+      <p class="lede">Use a made-up nickname and a new practice draft. No real names, private work or personal details. Live chat sends messages to OpenAI. This browser saves your chat. A partner may read it and the class may see your nickname and score.</p>
       <form id="joinForm" class="form-card rise" style="margin-top:26px">
         <label class="field"><span>Nickname</span><input id="name" maxlength="24" autocomplete="off" value="${esc(S.name)}" placeholder="e.g. Bluejay" required></label>
         <label class="field"><span>Class code <small>(only if your teacher gave you one)</small></span><input id="code" maxlength="6" autocomplete="off" value="${esc(S.room)}" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.25em"></label>
@@ -331,7 +336,7 @@ SCREENS.join = () => {
         const data = await res.json();
         if (!res.ok) { err.textContent = data.error || "That code didn't work."; return; }
         S.room = code; room = data; offset = data.now - Date.now(); roomError = "";
-        S.topic = data.topic; S.minutes = data.minutes; S.mode = data.mode || "partner";
+        S.topic = data.topic; S.minutes = data.minutes; S.mode = data.mode || "solo";
         startPolling();
         go("intro"); return;
       } catch { err.textContent = "Couldn't reach the game. Check your connection."; return; }
@@ -349,11 +354,11 @@ SCREENS.mode = () => {
       <div class="modes">
         <button class="mode-card rise" data-mode="solo">
           <div class="mode-art solo">🎧<span class="tag">Just you</span></div>
-          <div class="mode-text"><h2>Solo</h2><p>Play on your own device. Grade your own chat, or let the AI referee score it for you.</p></div>
+          <div class="mode-text"><h2>Solo</h2><p>Play on your own device. Use the rubric to review your own chat.</p></div>
         </button>
         <button class="mode-card rise" data-mode="partner" style="animation-delay:.08s">
           <div class="mode-art partner">🔄<span class="tag">Classroom classic</span></div>
-          <div class="mode-text"><h2>With a partner</h2><p>When time's up, swap computers and grade each other's chats.</p></div>
+          <div class="mode-text"><h2>With a partner</h2><p>With teacher approval and both partners’ consent, review each other’s practice chats.</p></div>
         </button>
       </div>
     </div>`);
@@ -475,7 +480,7 @@ function renderThreadArea(keepText = "") {
   const r = cur();
   const area = document.getElementById("threadArea");
   if (!area) return;
-  const disclaimer = `<div class="disclaimer">AI can make mistakes. Keep personal information out of the chat.</div>`;
+  const disclaimer = `<div class="disclaimer">AI can make mistakes. Practice drafts only. No names or private work. Ask for feedback, never a grade.</div>`;
   if (!r.messages.length) {
     area.innerHTML = `<div class="empty"><h2>What can I help with?</h2>${composerHTML(r)}${disclaimer}</div>`;
   } else {
@@ -621,7 +626,7 @@ function endRound(early = false) {
 function afterTime() {
   const r = cur();
   if (S.mode === "partner") return go("swap");
-  go(r.n === 1 ? "examples" : "choose");
+  go(r.n === 1 ? "examples" : "grade");
 }
 function showTimeUp() {
   if (document.getElementById("timeUp")) return;
@@ -643,15 +648,13 @@ SCREENS.swap = () => {
   document.getElementById("timeUp")?.remove();
   app.innerHTML = stage(`<div class="wrap">
       <div class="crown pop" style="font-size:110px">🔄</div>
-      <h1 class="big">Switch <span class="hl">seats.</span></h1>
-      <p class="lede">${r.n === 1
-        ? "Stand up and move to a classmate's computer. <strong>Leave this one exactly how it is.</strong> Don't close anything."
-        : "Same as before: <strong>move to a classmate's computer</strong> and leave this one as it is."}</p>
+      <h1 class="mid">Ready to share?</h1>
+      <p class="lede">Swap only if both partners agree and your teacher approves. Close other tabs and apps. Review only this game chat. Never copy or photograph it. If anything is private, stay solo.</p>
       <button class="btn huge" id="graderBtn">I'm at a classmate's computer</button>
-      <div style="margin-top:16px"><button class="link" id="soloBtn">No partner? Switch to solo.</button></div>
+      <div style="margin-top:16px"><button class="link" id="soloBtn">Stay solo and review my own chat.</button></div>
     </div>`, { cls: "blue", deco: false });
   document.getElementById("graderBtn").onclick = () => go(r.n === 1 ? "examples" : "grade");
-  document.getElementById("soloBtn").onclick = () => { S.mode = "solo"; go(r.n === 1 ? "examples" : "choose"); };
+  document.getElementById("soloBtn").onclick = () => { S.mode = "solo"; go(r.n === 1 ? "examples" : "grade"); };
 };
 
 // ---- Two example conversations ----
@@ -673,71 +676,15 @@ SCREENS.examples = () => {
   document.getElementById("toRubric")?.addEventListener("click", () => go("rubric"));
 };
 
-// ---- The rubric (+ solo grader choice) ----
-function choiceHTML() {
-  return `<div class="choice">
-    <button class="btn white" id="gradeSelf"><span class="e">✍️</span><span class="t">I'll grade it myself<small>Go message by message with the rubric.</small></span></button>
-    <button class="btn" id="gradeAI"><span class="e">🤖</span><span class="t">No, grade it for me<small>The AI referee scores it in seconds.</small></span></button>
-  </div>`;
-}
-function bindChoice() {
-  document.getElementById("gradeSelf").onclick = () => go("grade");
-  document.getElementById("gradeAI").onclick = () => go("autograde");
-}
 SCREENS.rubric = () => {
   app.innerHTML = stage(`<div class="wrap xwide">
       <p class="kicker">The rubric</p>
       <h1 class="mid tight">Every time you do it, <span class="hl">it counts.</span></h1>
-      <p class="lede tight">${isSolo() ? "Now it's your chat's turn. Want to grade your own conversation?" : `You're grading <strong>${esc(S.name)}'s</strong> chat. Go message by message.`}</p>
+      <p class="lede tight">${isSolo() ? "Review your own chat, message by message." : `You're grading <strong>${esc(S.name)}'s</strong> chat. Go message by message.`}</p>
       ${rubricHTML(false)}
-      ${isSolo() ? choiceHTML() : `<button class="btn" id="startGrade">Start grading →</button>`}
+      <button class="btn" id="startGrade">Start review →</button>
     </div>`, { top: true, deco: false });
-  if (isSolo()) bindChoice(); else document.getElementById("startGrade").onclick = () => go("grade");
-};
-SCREENS.choose = () => {
-  document.getElementById("timeUp")?.remove();
-  const r = cur();
-  app.innerHTML = stage(`<div class="wrap xwide">
-      <p class="kicker">Round ${r.n} is in</p>
-      <h1 class="mid tight">Who's grading <span class="hl">this one?</span></h1>
-      <p class="lede tight">Same rubric as before.</p>
-      ${rubricHTML(true)}
-      ${choiceHTML()}
-    </div>`, { top: true, deco: false });
-  bindChoice();
-};
-
-// ---- Solo: the AI referee grades it ----
-SCREENS.autograde = async () => {
-  const r = cur();
-  app.innerHTML = stage(`<div class="wrap">
-      <div class="spinner"></div>
-      <h1 class="mid">The referee is reading your chat…</h1>
-      <p class="lede">It's checking every message against the rubric.</p>
-    </div>`, { cls: "yellow", deco: false });
-  const students = studentMsgs(r);
-  if (!students.length) { finishGrading(r, "ai"); return; }
-  try {
-    const res = await gameFetch("/api/referee", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: r.messages.map(m => ({ role: m.role, content: m.content })), clientId: S.playerId, room: S.room || undefined, accessCode: S.accessCode || undefined }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
-    if (S.screen !== "autograde") return;
-    r.tags = data.messages.map(t => [...t]); r.suggest = data.messages; r.refNote = data.note || "";
-    finishGrading(r, "ai");
-  } catch (e) {
-    if (S.screen !== "autograde") return;
-    app.innerHTML = stage(`<div class="wrap">
-        <div class="crown">🙈</div>
-        <h1 class="mid">The referee couldn't make a call.</h1>
-        <p class="lede">${esc(e.message || "Something went wrong.")}</p>
-        <div class="row"><button class="btn" id="retry">Try again</button><button class="btn white" id="self">I'll grade it myself</button></div>
-      </div>`, { cls: "yellow", deco: false });
-    document.getElementById("retry").onclick = () => render();
-    document.getElementById("self").onclick = () => go("grade");
-  }
+  document.getElementById("startGrade").onclick = () => go("grade");
 };
 function finishGrading(r, by) {
   r.gradedBy = by;
@@ -759,8 +706,8 @@ SCREENS.grade = () => {
       si++;
       const i = si;
       const chip = (t, sign) => {
-        const on = r.tags[i].includes(t), sug = r.suggest?.[i]?.includes(t);
-        return `<button class="chip ${sign} ${on ? "on" : ""} ${sug ? "ai-suggest" : ""}" data-msg="${i}" data-tag="${t}" aria-pressed="${on}">${TAGS[t].emoji} ${esc(TAGS[t].short)} <span class="p">${fmtPts(TAGS[t].pts)}</span></button>`;
+        const on = r.tags[i].includes(t);
+        return `<button class="chip ${sign} ${on ? "on" : ""}" data-msg="${i}" data-tag="${t}" aria-pressed="${on}">${TAGS[t].emoji} ${esc(TAGS[t].short)} <span class="p">${fmtPts(TAGS[t].pts)}</span></button>`;
       };
       const st = subtotal(r, i);
       return `<div class="g-msg student">
@@ -784,8 +731,7 @@ SCREENS.grade = () => {
       <label class="g-whole"><input type="checkbox" id="oneThing" ${oneThingApplies(r) ? "checked" : ""}><span style="flex:1">${ONE_THING.emoji} ${esc(ONE_THING.label)}</span><span class="token minus">${fmtPts(ONE_THING.pts)}</span></label>
     </div>
     <div class="grade-bar"><div class="grade-bar-inner">
-      <div class="referee-note" id="refNote">${r.refNote ? esc(r.refNote) : students.length ? "Tap every move you see. Not sure? Ask the AI referee for a second opinion." : ""}</div>
-      ${students.length ? `<button class="btn white small" id="refBtn">🤖 Ask the referee</button>` : ""}
+      <div class="small-print">Mark the moves you see. If unsure, ask your teacher.</div>
       <button class="btn small" id="lockBtn">Lock in score</button>
     </div></div>
   </section>`;
@@ -809,38 +755,19 @@ SCREENS.grade = () => {
   }));
   document.getElementById("oneThing").addEventListener("change", e => { r.oneThing = e.target.checked; save(); refresh(); });
   document.getElementById("rubricBtn").onclick = rubricModal;
-  document.getElementById("refBtn")?.addEventListener("click", () => askReferee(r));
   document.getElementById("lockBtn").onclick = () => finishGrading(r, isSolo() ? "self" : "partner");
 };
 function subtotal(r, i) { return (r.tags[i] || []).reduce((n, t) => n + TAGS[t].pts, 0); }
-async function askReferee(r) {
-  const btn = document.getElementById("refBtn"), note = document.getElementById("refNote");
-  btn.disabled = true; btn.textContent = "🤖 Reading…";
-  try {
-    const res = await gameFetch("/api/referee", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: r.messages.map(m => ({ role: m.role, content: m.content })), clientId: S.playerId, room: S.room || undefined, accessCode: S.accessCode || undefined }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "The referee couldn't make a call.");
-    r.suggest = data.messages; r.tags = data.messages.map(t => [...t]);
-    r.refNote = `Referee: ${data.note || "Here's my call."} You're still the grader, so tap to change anything.`;
-    save(); render();
-  } catch (e) {
-    btn.disabled = false; btn.textContent = "🤖 Ask the referee";
-    note.textContent = e.message || "The referee couldn't make a call. Grade it yourself!";
-  }
-}
 
 // ---- Score reveal ----
 SCREENS.reveal = () => {
   const r = cur();
   const score = r.score ?? computeScore(r).total;
   const caption = score <= -20 ? "Ouch." : score < 0 ? "In the red." : score === 0 ? "Dead even." : score >= 30 ? "That's how it's done." : "In the green.";
-  const by = { ai: "🤖 Graded by the AI referee", self: "✍️ Graded by you", partner: "🔄 Graded by your partner" }[r.gradedBy] || "";
+  const by = { self: "✍️ Graded by you", partner: "🔄 Graded by your partner" }[r.gradedBy] || "";
   const partner = r.gradedBy === "partner";
   app.innerHTML = stage(`<div class="wrap">
-      <p class="kicker">${partner ? `${esc(S.name)}'s` : "Your"} Round ${r.n} score</p>
+      <p class="kicker">${partner ? `${esc(S.name)}'s` : "Your"} Round ${r.n} practice score</p>
       <div class="score-giant slam" id="giant">0</div>
       <div id="after" style="opacity:0;transition:opacity .35s">
         <h2 class="caption">${caption}</h2>
@@ -860,12 +787,12 @@ SCREENS.breakdown = () => {
   const r = cur();
   const score = r.score ?? computeScore(r).total;
   const first = r.n === 1;
-  const head = { ai: "The referee scored your chat", self: "You scored your chat", partner: "Your partner scored your chat" }[r.gradedBy] || "Your score";
-  const openChat = r.gradedBy === "ai";
+  const head = { self: "You scored your chat", partner: "Your partner scored your chat" }[r.gradedBy] || "Your score";
+  const openChat = false;
   const reteach = first ? `
     <div class="reteach rise">
       <h2 class="mid">${score < 0 ? `Most people <span class="hl red">crash</span> in Round 1.<br>That was the point.` : `You <span class="hl green">beat</span> the trap.`}</h2>
-      <p class="lede">Round 1 had no rules on purpose. Most people ask the chatbot to write it for them. That's using AI as a <strong>writing tool</strong>. The goal is to use it as a <strong>feedback tool</strong>: you write, and it helps you get better.</p>
+      <p class="lede">Round 1 hid the points. Most people ask the chatbot to write it for them. That's using AI as a <strong>writing tool</strong>. The goal is to use it as a <strong>feedback tool</strong>: you write, and it helps you get better.</p>
       <p class="kicker">How to earn points next round</p>
       ${movesHTML()}
       <p class="lede" style="margin-bottom:0">“Write it for me,” “make it sound like a 10th grader,” and “make it smarter” still cost you points.</p>
@@ -891,25 +818,6 @@ SCREENS.breakdown = () => {
   };
 };
 
-// ---- Final: comeback + license card ----
-function licenseCardHTML(lv, best) {
-  const stampText = { passenger: "Not yet", learner: "Learner", permit: "AI Permit", license: "Licensed" }[lv.id];
-  const date = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-  return `<div class="license lv-${lv.id} pop">
-    <div class="license-head"><span>Write with AI · Practice card</span><span>${esc(date)}</span></div>
-    <div class="license-body">
-      <div class="license-photo">${esc((S.name || "?")[0].toUpperCase())}</div>
-      <div class="license-fields">
-        <div class="lf"><small>Nickname</small><b>${esc(S.name)}</b></div>
-        <div class="lf level"><small>Level</small><b>${esc(lv.name)}</b></div>
-        <div class="lf"><small>Status</small><b>${esc(lv.tagline)}</b></div>
-        <div class="lf"><small>Best round</small><b>${fmtPts(best.score ?? 0)} (Round ${best.n})</b></div>
-      </div>
-      <div class="license-stamp"><span><span class="e">${lv.badge}</span>${stampText}</span></div>
-    </div>
-    <div class="license-foot">A practice rating from one game, aligned to the AI Permit → AI License pathway. It isn't an official permit or license; your teacher makes that call.</div>
-  </div>`;
-}
 function trackHTML(lv) {
   const at = LEVELS.indexOf(lv);
   return `<div class="track">${LEVELS.map((l, i) => `<div class="step ${i < at ? "reached" : ""} ${i === at ? "here" : ""}">
@@ -936,25 +844,27 @@ SCREENS.final = () => {
       </div>
       ${diff > 0 ? `<div class="comeback pop">${fmtPts(diff)} point comeback!</div>` : diff === 0 ? `<p class="lede">Same score both rounds.</p>` : `<p class="lede">Your score went down. Want another shot?</p>`}
       ${history}
-      <h2 class="mid" style="margin-top:20px">Where you <span class="hl">landed</span></h2>
-      <div class="license-wrap">
-        ${licenseCardHTML(lv, best)}
+      <h2 class="mid" style="margin-top:20px">Best round · Practice only</h2>
+      <div class="wrap">
+        <h3>${lv.badge} ${esc(lv.name)} · Round ${best.n} (${fmtPts(best.score)})</h3>
+        <p>Scores never earn credentials or give permission to use AI.</p>
+        ${breakdownHTML(best)}
         <p class="level-desc">${esc(lv.desc)}</p>
-        <p class="level-next"><strong>${lv.id === "license" ? "Keep it up:" : "Next level:"}</strong> ${esc(lv.next)}</p>
+        <p class="level-next"><strong>Try this next.</strong> ${esc(lv.next)}</p>
       </div>
       ${trackHTML(lv)}
       <h2 class="mid">Write <em>with</em> AI, not <span class="hl pink">by</span> AI.</h2>
       ${movesHTML()}
       <div class="row">
         ${lv.id !== "license" || b < 0 ? `<button class="btn huge" id="again">Run it back (Round ${lastR.n + 1})</button>` : `<button class="btn white" id="again">Play another round</button>`}
-        <button class="btn white" id="newPlayer">New player</button>
+        <button class="btn white" id="newPlayer">New player · Clear this game</button>
       </div>
     </div>`, { top: true });
   if (!SCREENS.final.celebrated && (diff > 0 || lv.id === "license")) { SCREENS.final.celebrated = true; confetti(); sendStatus({ level: lv.id }); }
   document.getElementById("again").onclick = () => { SCREENS.final.celebrated = false; S.rounds.push(newRound(lastR.n + 1)); S.current = S.rounds.length - 1; go("intro"); };
   document.getElementById("newPlayer").onclick = () => {
     if (!confirm("Start over for a new player? This clears this device's game.")) return;
-    S = freshState({ room: S.room, topic: S.topic, minutes: S.minutes, accessCode: S.accessCode, mode: S.room ? S.mode : null });
+    clearInterval(pollTimer); room = null; roomError = ""; offset = 0; S = freshState();
     SCREENS.final.celebrated = false;
     save(true); go("hook");
   };

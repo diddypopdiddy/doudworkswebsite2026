@@ -12,7 +12,7 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
         <span class="lbl">${esc(c.label)}</span>
         <span class="boxes">${Array.from({ length: goal }, () => '<i class="box"></i>').join('')}</span>
       </li>`).join('');
-    $('goalText').textContent = 'Goal: ' + goal * cats.length + ' permit credits + 6 practice hours';
+    $('goalText').textContent = 'Goal: ' + goal * cats.length + ' game credits + 6 practice hours';
   }
   function setPermit(credits, goal, pop) {
     for (const c of cats) {
@@ -523,19 +523,20 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
     const row = (k, v) => `<div class="log-row"><span>${k}</span><b>${v}</b></div>`;
     $('logSheet').innerHTML = `
       <div class="log-head">
-        <div><div class="kicker">The AI Permit Game · AI Road Test</div><h2>${d.final ? 'Permit Drive Log: Signed' : 'Permit Drive Log: In progress'}</h2>
+        <div><div class="kicker">Practice only · AI Road Test</div><h2>${d.final ? 'Practice drive complete' : 'Practice drive in progress'}</h2>
         <div style="opacity:.85;font-weight:700;margin-top:4px">${esc(d.name || 'Student Driver')} · ${date}</div></div>
-        ${d.final ? '<div class="log-seal">LOG<br>SIGNED<br>✓</div>' : ''}
+        
       </div>
       <div class="log-body">
+        <p><strong>Practice only.</strong> Scores, credits and simulated hours never earn an AI Permit or License or give permission to use AI.</p>
         <div class="log-grid">
-          <div class="log-box"><h4>Permit credits</h4>${credits}
-            ${row('Practice hours logged', Math.min(d.hours, d.hoursGoal) + ' of ' + d.hoursGoal)}
+          <div class="log-box"><h4>Game credits</h4>${credits}
+            ${row('Simulated hours', Math.min(d.hours, d.hoursGoal) + ' of ' + d.hoursGoal)}
             ${row('Questions answered', st.questions)}
             ${row('Correct on the first try', pct + '%')}
           </div>
           <div class="log-box"><h4>Driving record</h4>
-            <div class="log-row"><span>Instructor rating</span><b class="rating" style="color:#e3a514">${rating(d.score)}</b></div>
+            <div class="log-row"><span>Game rating</span><b class="rating" style="color:#e3a514">${rating(d.score)}</b></div>
             ${row('Safe-driving score', Math.round(d.score) + ' / 100')}
             ${row('Full stops at stop signs', st.fullStops)}
             ${row('Perfect stops at the line', st.perfectStops || 0)}
@@ -556,7 +557,7 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
             ${row('Distance', (st.distance / 1609.34).toFixed(1) + ' mi')}
           </div>
         </div>
-        ${d.final ? `<div class="log-next"><div class="big">🎓</div><div><b>Next on your pathway: the AI License test</b><span>You logged your permit drive. Review your Road Notes, then take the AI License test when your teacher says you're ready.</span></div></div>` : ''}
+        ${d.final ? `<div class="log-next"><div class="big">💬</div><div><b>Review a Road Note</b><span>Which choice would you make on a real task? Explain why to your teacher.</span></div></div>` : ''}
         <div class="log-actions">
           ${d.final ? '<button class="btn" id="logPrint">Print log</button><button class="btn" id="logFree">Keep driving</button><button class="btn primary" id="logNew">Start a new drive</button>'
             : '<button class="btn" id="logPrint">Print log</button><button class="btn primary" id="logBack">Back</button>'}

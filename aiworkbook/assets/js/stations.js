@@ -8,7 +8,7 @@
     prompting:    { game: "Prompt Ladder",  blurb: "Put five prompts for the same task in order. Start with the one that asks for the best help." },
     privacy:      { game: "Keep It Out",    blurb: "Sort data into share or keep out, then black out the private details in three documents." },
     ethics:       { game: "Fence Line",     blurb: "Is it allowed, not allowed, or on the fence? Sort real-life scenarios and ask the right question." },
-    verification: { game: "Fact Detective", blurb: "Find what you can check in an AI reply and choose a source to check it." }
+    verification: { game: "Fact Detective", blurb: "Spot a claim, choose a source and check what the source actually says." }
   };
 
   /* ---------- hub ---------- */
@@ -90,6 +90,7 @@
           <p class="score-big">${points}<small> / 1000</small></p>
           <p class="lede">${newBest ? "New best! " : ""}${lines}</p>
           <div class="row-gap">
+            ${key === "verification" ? `<a class="btn" href="#/stations/source-check">Check the library notice ${WB.icon("search")}</a>` : ""}
             ${next ? `<a class="btn" href="#/stations/${next}">Next station: ${esc(WB.lenses[next].name)} ${WB.icon("arrow")}</a>` : `<a class="btn" href="#/stations/crossroads">All four stamps! The Crossroads ${WB.icon("arrow")}</a>`}
             <a class="btn btn-ghost" href="#/stations">Back to the rotation</a>
           </div>
@@ -485,6 +486,47 @@
       });
     }
     show();
+  });
+
+  // A stand-alone replay keeps the ten scored cases and existing stamps intact.
+  WB.route("/stations/source-check", function (main) {
+    const stage = frame(main, "verification");
+    setSub(main, "Unscored practice");
+    const check = WB.verification.sourceCheck;
+    const options = WB.shuffle(check.options);
+    stage.innerHTML = `
+      <h1 class="st-q">What can you print in Friday’s bulletin?</h1>
+      <div class="case">
+        <span class="case-no">Source check</span>
+        <div class="bubble"><span class="bubble-who">AI</span>${esc(check.claim)}</div>
+        <p class="case-ctx"><b>${esc(check.source)}</b><br>${esc(check.notice)}</p>
+      </div>
+      <p class="q">Choose the line the notice supports. Tap or press A to D.</p>
+      <div class="answers multi">${options.map(o => `<button type="button" class="ans">${esc(o.text)}</button>`).join("")}</div>
+      <div id="after"></div>`;
+    const buttons = WB.$$(".ans", stage);
+    const after = WB.$("#after", stage);
+    buttons.forEach((button, idx) => button.addEventListener("click", () => {
+      const choice = options[idx];
+      WB.sfx(choice.correct ? "good" : "bad");
+      button.classList.add(choice.correct ? "is-right" : "is-wrong");
+      button.disabled = true;
+      if (choice.correct) buttons.forEach(b => { b.disabled = true; });
+      after.innerHTML = `
+        <div class="after" tabindex="-1">
+          <p class="verdict ${choice.correct ? "ok" : "no"}">${choice.correct ? "Ready to print." : "Check again."}</p>
+          <p>${esc(choice.why)}</p>
+          ${choice.correct ? `
+            <p><b>On your next assignment</b>, try this Evidence Log entry. “I checked ___ against ___. I changed or left out ___ because ___.”</p>
+            <a class="btn" href="#/stations">Back to the rotation ${WB.icon("arrow")}</a>` :
+            `<button type="button" class="btn" id="retry">Reread the notice</button>`}
+        </div>`;
+      WB.$(".after", stage).focus();
+      if (!choice.correct) WB.$("#retry", stage).addEventListener("click", () => {
+        after.innerHTML = "";
+        WB.$("h1", stage).focus();
+      });
+    }));
   });
 
   /* ================= The Crossroads ================= */

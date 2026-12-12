@@ -115,7 +115,7 @@ RT.startGame = function (savedPrefs = {}) {
   function save() { try { store && store.setItem(SAVE_KEY, JSON.stringify(P)); } catch (e) { /* storage unavailable: keep playing */ } }
   const totalCredits = () => cats.reduce((n, c) => n + Math.min(GOAL, P.credits[c.id]), 0);
   const HOURS = 6;
-  // Finishing needs every credit AND hours 1-5; hour 6 is the drive back to sign the log.
+  // Finishing needs every credit AND hours 1-5; hour 6 is the drive back to finish the log.
   const isReturning = () => P.complete && P.hours >= HOURS - 1 && !P.finished;
 
   // ---------- practice hours ----------
@@ -125,7 +125,7 @@ RT.startGame = function (savedPrefs = {}) {
     return lessons.EXTRA[Math.max(0, P.hours - (HOURS - 1)) % lessons.EXTRA.length];
   }
   function lessonTitle() {
-    if (isReturning()) return 'Hour 6 · Back to base: sign your log';
+    if (isReturning()) return 'Hour 6 · Back to base: finish your game log';
     if (P.freeDrive) return 'Free drive · ' + lessons.DESTS[currentDest()].name;
     if (P.hours < HOURS - 1) return lessons.LESSONS[P.hours].title;
     return 'Extra practice · keep earning credits';
@@ -136,7 +136,7 @@ RT.startGame = function (savedPrefs = {}) {
     if (!announce) return;
     // Phones name the lesson in one short line instead of the instructor bubble.
     if (isTouch) { ui.toast('➤ ' + lessonTitle(), '#34e2ff'); return; }
-    if (isReturning()) ui.say('Hour 6: every credit is earned and your hours are in. Follow the blue arrows back to the Permit Office and park in the gold circle to sign your log.', 'good', 8);
+    if (isReturning()) ui.say('Hour 6: every credit is earned and your hours are in. Follow the blue arrows back to the Permit Office and park in the gold circle to finish your game log.', 'good', 8);
     else if (P.hours < HOURS - 1 && !P.freeDrive) ui.say(lessons.LESSONS[P.hours].intro + ' Follow the blue arrows on the road.', 'info', 7);
     else ui.say('Next stop: ' + lessons.DESTS[currentDest()].name + '. Red lights still bring questions.', 'info', 5);
   }
@@ -148,7 +148,7 @@ RT.startGame = function (savedPrefs = {}) {
       audio.sfx.stamp();
       ui.toast('⏱ Practice hour ' + P.hours + ' logged!', '#2f6fa3');
       ui.setHours(P.hours, HOURS);
-      if (P.hours >= HOURS - 1 && !P.complete) ui.say('Practice hours done! You still need a few permit credits, so keep driving. Red lights bring questions.', 'good', 6);
+      if (P.hours >= HOURS - 1 && !P.complete) ui.say('Practice hours done! You still need a few game credits, so keep driving. Red lights bring questions.', 'good', 6);
     }
     save();
     const waitMsg = P.hours >= HOURS - 1 && !P.complete;
@@ -270,10 +270,10 @@ RT.startGame = function (savedPrefs = {}) {
 
   function celebrateComplete() {
     audio.sfx.finish();
-    ui.toast('All ' + GOAL * cats.length + ' permit credits earned!', '#e3a514');
+    ui.toast('All ' + GOAL * cats.length + ' game credits earned!', '#e3a514');
     ui.confetti();
-    if (P.hours >= HOURS - 1) { ui.say('That is every permit credit! Drive back to the Permit Office and park in the gold circle to sign your driving log.', 'good', 8); startLesson(isTouch); }
-    else ui.say('That is every permit credit! Finish your practice hours, then you will head back to sign your log. Red lights are practice now.', 'good', 8);
+    if (P.hours >= HOURS - 1) { ui.say('That is every game credit! Drive back to the Permit Office and park in the gold circle to finish your game log.', 'good', 8); startLesson(isTouch); }
+    else ui.say('That is every game credit! Finish your practice hours, then you will head back to finish your game log. Red lights are practice now.', 'good', 8);
   }
 
   function onStopSign(ap) {
@@ -370,7 +370,7 @@ RT.startGame = function (savedPrefs = {}) {
     const $ = ui.$;
     $('logPrint').onclick = () => window.print();
     if (final) {
-      $('logFree').onclick = () => { ui.show('finishScreen', false); P.freeDrive = true; save(); mode = 'drive'; syncSteering(); startLesson(false); ui.say('Free drive! Keep practicing. Your signed log will not change.', 'good', 5); };
+      $('logFree').onclick = () => { ui.show('finishScreen', false); P.freeDrive = true; save(); mode = 'drive'; syncSteering(); startLesson(false); ui.say('Free drive! Keep practicing. Your completed game log will not change.', 'good', 5); };
       $('logNew').onclick = () => newDrive(P.name);
     } else {
       $('logBack').onclick = () => { ui.show('finishScreen', false); mode = 'pause'; ui.show('pauseScreen', true); };
@@ -662,7 +662,7 @@ RT.startGame = function (savedPrefs = {}) {
   glow.renderOrder = 3; glow.visible = false; scene.add(glow);
   const TIPS = {
     stop: 'Stop sign ahead! Slow down with S or Space and stop right at the white line. A full stop unlocks a Road Note about AI.',
-    red: 'Red light! Stop at the white line. While you wait, you get an AI question. Right answers earn permit credits.',
+    red: 'Red light! Stop at the white line. While you wait, you get an AI question. Right answers earn game credits.',
     green: 'Green light means go. Keep a steady speed and drive straight through.',
     yellow: 'Yellow light: stop if you safely can. If you are too close to stop, keep going carefully.'
   };

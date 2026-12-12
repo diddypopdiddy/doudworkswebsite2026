@@ -15,17 +15,17 @@
 
   <!-- ================= HUD ================= -->
   <div id="hud" hidden>
-    <section id="permit" class="panel" aria-label="AI Learner's Permit progress">
+    <section id="permit" class="panel" aria-label="Practice progress">
       <header>
         <span class="permit-badge">AI</span>
         <div>
-          <div class="permit-kicker">AI Learner's Permit <b id="creditBadge">0/12</b></div>
+          <div class="permit-kicker">Practice <b id="creditBadge">0/12</b></div>
           <div class="permit-name" id="permitName">Student Driver</div>
         </div>
       </header>
       <ul id="creditRows"></ul>
       <footer>
-        <span id="hoursCount" title="Practice hours logged">⏱ 0/6 hrs</span>
+        <span id="hoursCount" title="Simulated hours">⏱ 0/6 hrs</span>
         <span id="notesCount" title="Road Notes collected">📒 0 notes</span>
         <span id="safeScore" title="Safe-driving score">🛡️ 100</span>
       </footer>
@@ -77,15 +77,15 @@
   <div id="titleScreen" class="layer screen">
     <div class="title-wrap">
       <div class="title-left">
-        <div class="brand"><span class="brand-dot"></span>The AI Permit Game</div>
+        <div class="brand"><span class="brand-dot"></span>Practice only</div>
         <h1>AI Road Test<span>Permit Drive</span></h1>
-        <p class="mobile-intro">Turn your phone sideways. Tilt to steer, hold the road for gas, and lift to brake.</p>
-        <p class="lede">You've got your AI Learner's Permit. Now log your six practice hours around town: obey the rules of the road, stop when it counts, and earn every permit credit.</p>
+        <p class="mobile-intro">Practice only. Scores and game hours never earn credentials or authorize AI use. Turn sideways. Tilt to steer, hold the road for gas, and lift to brake.</p>
+        <p class="lede">Practice only. Scores, credits and simulated hours never earn an AI Permit or License or give permission to use AI.</p>
 
         <div class="how">
           <div class="how-item">
             <div class="how-icon light"><i></i><i></i><i></i></div>
-            <div><b>Red light = AI question</b><span>Stop behind the line. Answer a "what would you do?" question. Right answers earn permit credits.</span></div>
+            <div><b>Red light = AI question</b><span>Stop behind the line. Answer a "what would you do?" question. Right answers earn game credits.</span></div>
           </div>
           <div class="how-item">
             <div class="how-icon stop">STOP</div>
@@ -103,20 +103,20 @@
       </div>
 
       <div class="title-right">
-        <div class="id-card" aria-label="Your AI Learner's Permit">
-          <div class="id-top"><span>AI LEARNER'S PERMIT</span><span class="id-state">PATHWAY</span></div>
+        <div class="id-card" aria-label="Your Practice">
+          <div class="id-top"><span>PRACTICE DRIVE</span><span class="id-state">GAME</span></div>
           <div class="id-body">
             <div class="id-photo" aria-hidden="true">
               <svg viewBox="0 0 64 64"><circle cx="32" cy="24" r="12" fill="#9fb7cf"/><path d="M10 62c0-14 10-20 22-20s22 6 22 20z" fill="#9fb7cf"/></svg>
             </div>
             <div class="id-fields">
-              <label for="nameInput">Driver name <span class="mobile-only">(optional)</span></label>
-              <input id="nameInput" maxlength="28" placeholder="Type your name" autocomplete="off">
-              <div class="id-row"><span>CLASS</span><b>AI-L</b></div>
-              <div class="id-row"><span>RESTRICTIONS</span><b>Instructor on board</b></div>
+              <label for="nameInput">Nickname only <span class="mobile-only">(optional)</span></label>
+              <input id="nameInput" maxlength="28" placeholder="No real names" autocomplete="off">
+              <div class="id-row"><span>MODE</span><b>Practice</b></div>
+              <div class="id-row"><span>GUIDE</span><b>Instructor on board</b></div>
             </div>
           </div>
-          <div class="id-goal"><span id="goalText">Goal: 12 permit credits</span></div>
+          <div class="id-goal"><span id="goalText">Goal: 12 game credits</span></div>
         </div>
         <div class="title-actions">
           <button class="btn primary big" id="startBtn" disabled>Loading game…</button>
@@ -145,7 +145,7 @@
   <div id="pauseScreen" class="layer screen dim" hidden>
     <div class="sheet">
       <div class="pause-head">
-        <h2>Paused</h2>
+        <h2>Practice paused</h2>
         <!-- Phones have no permit tracker on the road, so Pause shows progress at a glance. -->
         <div id="pauseProgress" class="mobile-only" aria-label="Progress so far"></div>
       </div>
@@ -203,7 +203,7 @@
     <div class="sheet wide">
       <div class="sheet-head"><h2>How to play</h2><button class="btn ghost" id="closeHelpBtn">Back</button></div>
       <div class="help-grid">
-        <div><b>🚦 Red light</b><span>Stop behind the white line. You get an AI question. A right answer earns a permit credit.</span></div>
+        <div><b>🚦 Red light</b><span>Stop behind the white line. You get an AI question. A right answer earns a game credit.</span></div>
         <div><b>🟢 Green light</b><span>Drive through. Yellow means stop if you safely can.</span></div>
         <div><b>🛑 Stop sign</b><span>Come to a full stop at the line to collect a Road Note about AI. Rolling through misses it.</span></div>
         <div><b>➤ Blue arrows</b><span>Follow them to your practice-hour destination. Directions show at the top.</span></div>
@@ -217,7 +217,7 @@
       <div class="help-grid touch-grid">
         <div><b>📱 Steer</b><span>Tilt your phone like a steering wheel. Or choose Touch in Pause and slide your thumb left or right.</span></div>
         <div><b>👆 Gas and brake</b><span>Hold anywhere on the road to go. Lift your finger to brake.</span></div>
-        <div><b>🚦 Red light</b><span>Lift at the white line. You get an AI question. A right answer earns a permit credit.</span></div>
+        <div><b>🚦 Red light</b><span>Lift at the white line. You get an AI question. A right answer earns a game credit.</span></div>
         <div><b>🛑 Stop sign</b><span>Come to a full stop at the line to collect a Road Note about AI. Tap Drive on when you finish reading.</span></div>
         <div><b>➤ Blue arrows</b><span>Follow them to each practice-hour destination. The day turns to sunset as you log all six hours.</span></div>
         <div><b>🎓 Finish</b><span>Earn 3 credits in each category (12 total), then park in the gold circle at the Permit Office.</span></div>
@@ -294,10 +294,10 @@
 <script src="js/traffic.js?v=21"></script>
 <script src="js/rules.js?v=21"></script>
 <script src="js/audio.js?v=20"></script>
-<script src="js/ui.js?v=31"></script>
+<script src="js/ui.js?v=32"></script>
 <script src="js/tilt-steering.js?v=3"></script>
 <script src="js/touch-drive.js?v=3"></script>
-<script src="js/game.js?v=29"></script>
+<script src="js/game.js?v=30"></script>
   <script type="module" src="/js/analytics.js" data-vd-page="/aipermitgame/" data-vd-title="AI Road Test: Permit Drive"></script>
 </body>
 </html>

@@ -3,11 +3,11 @@
 <rect width="856" height="540" fill="#1C2748"/>
 <g transform="translate(44 40) scale(0.98)"><path fill="#DDEA79" d="M0,0L100,0L100,100L0,100Z"/><path fill="#1C2748" fill-rule="evenodd" d="M27,82L37.24,18L48.76,18L59,82L51,82L48.44,66L37.56,66L35,82ZM39.16,55.76L46.84,55.76L43,32.08ZM63.8,18L72.76,18L72.76,82L63.8,82Z"/></g>
 <text x="166" y="62" font-size="22" fill="#DDEA79" letter-spacing="4" opacity=".85">AI PRODUCTION FRAMEWORK</text>
-<text x="164" y="132" font-size="80" fill="#DDEA79" letter-spacing="2">AI LICENSE</text>
-<text x="166" y="164" font-size="24" fill="#FBF1E4" letter-spacing="2.5">INDEPENDENT AI USER</text>
+<text x="164" y="132" font-size="61" fill="#DDEA79" letter-spacing="2">AI PRODUCTION LICENSE</text>
+<text x="166" y="164" font-size="24" fill="#FBF1E4" letter-spacing="2.5">INDEPENDENT USE WITHIN SCOPE</text>
 <rect x="44" y="192" width="768" height="258" rx="16" fill="#FBF1E4"/>
-<rect x="68" y="212" width="170" height="214" rx="10" fill="#E3D3BE"/><circle cx="153" cy="290" r="38" fill="#B9A792"/><path d="M88 426c0-50 28-82 65-82s65 32 65 82z" fill="#B9A792"/>
+<rect x="68" y="212" width="170" height="214" rx="10" fill="#1C2748"/><text x="153" y="310" text-anchor="middle" font-size="30" fill="#DDEA79" letter-spacing="2">SAMPLE</text><text x="153" y="349" text-anchor="middle" font-size="21" fill="#FBF1E4" letter-spacing="1">PILOT ONLY</text>
 <path d="M270 290H780M270 388H500M540 388H780" stroke="#2D2320" stroke-width="2.5"/>
-<text x="270" y="250" font-size="20" fill="#6B5D55" letter-spacing="3">NAME</text><text x="270" y="350" font-size="20" fill="#6B5D55" letter-spacing="3">DATE EARNED</text><text x="540" y="350" font-size="20" fill="#6B5D55" letter-spacing="3">DATE EXPIRES</text>
-<rect y="474" width="856" height="66" fill="#DDEA79"/><text x="44" y="517" font-size="27" fill="#1C2748" letter-spacing="2.5">VALID FOR TEACHER-APPROVED AI USE</text>
+<text x="270" y="250" font-size="20" fill="#6B5D55" letter-spacing="3">LEARNER CODE</text><text x="270" y="350" font-size="20" fill="#6B5D55" letter-spacing="3">DATE EARNED</text><text x="540" y="350" font-size="20" fill="#6B5D55" letter-spacing="3">CLASS / ROUTE</text>
+<rect y="474" width="856" height="66" fill="#DDEA79"/><text x="44" y="517" font-size="27" fill="#1C2748" letter-spacing="2.5">EACH ASSIGNMENT SETS ITS OWN LIMITS</text>
 </g></svg>

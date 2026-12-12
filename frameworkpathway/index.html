@@ -411,6 +411,7 @@ body.inv .stairs small { color: #DDEA79; }
 .flow li:not(:last-child)::after { content: "→"; position: absolute; right: -1rem; top: 1.6rem; color: var(--faint); z-index: 1; }
 .flow .n { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--c, var(--ink)); color: var(--card); font: 600 1.15rem/1 var(--serif); margin-bottom: .9rem; }
 .flow h3 { font-size: 1.2rem; }
+.flow .card, .kitc h3 { overflow-wrap: anywhere; }
 
 /* Where AI appears */
 .logos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
@@ -442,6 +443,7 @@ body.inv .stairs small { color: #DDEA79; }
 /* Ways out to the two companion resources */
 .onward { display: flex; flex-wrap: wrap; justify-content: center; gap: .9rem; margin-top: 2rem; }
 .center .onward .go { margin-top: 0; padding: .8rem 1.6rem; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .9rem; align-items: center; font-size: 1.05rem; }
+.onward .go { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .onward .go small { grid-column: 1; font: 700 .76rem/1.3 var(--sans); letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
 .onward .go::after { grid-column: 2; grid-row: 1 / span 2; }
 .center .fine a { font-weight: 600; }
@@ -452,8 +454,8 @@ body.inv .stairs small { color: #DDEA79; }
 .toc-out span { font: 700 .76rem/1.3 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); width: 100%; }
 
 
-.resource-links { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .65rem; }
-.resource-links a { display: inline-flex; align-items: center; min-height: 2rem; color: var(--blue); font-weight: 650; text-underline-offset: .17em; }
+.resource-links { max-width: 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .65rem; }
+.resource-links a { max-width: 100%; overflow-wrap: anywhere; display: inline-flex; align-items: center; min-height: 2rem; color: var(--blue); font-weight: 650; text-underline-offset: .17em; }
 #welcome .resource-links { justify-content: center; margin-top: .9rem; }
 
 /* Contents */
@@ -572,6 +574,7 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
 <p class="lede">A shared way for grades 7–12 classrooms to teach students to use AI while keeping the learning at the center.</p>
 <a class="go" href="#big-two">Start the tour</a>
 <nav class="resource-links" aria-label="Companion resources">
+  <a href="/aiplaybook/start-here.html">Try a silent-film lesson without an account</a>
   <a href="#school-run">Plan a school pilot</a>
   <a href="/aiplaybook/">Teacher Playbook</a>
   <a href="/aiworkbook/">Student Workbook</a>
@@ -587,8 +590,8 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
     <p>What students need to understand and how they should judge. Three connected components that apply every time AI is used in learning.</p>
     <ol class="mini3"><li><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg>AI Literacy</li><li><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>Core Competencies</li><li><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg>AI Modes</li></ol></div>
   <div class="card half c-amber"><span class="part">Part 2</span><h3>AI Production License Pathway</h3>
-    <p>Like learning to drive, students begin with supervised practice on the AI Permit. The AI Production License records readiness for independent use in the scope assessed. Each teacher-approved assignment sets what help is allowed.</p>
-    <div class="pair" aria-hidden="true"><img src="assets/permit.svg" alt="" width="856" height="540"><span>→</span><img src="assets/license.svg" alt="" width="856" height="540"></div></div>
+    <p>Students earn an AI Permit after foundation checks and successful guided practice in all five Modes. The AI Production License records readiness for independent use in the scope assessed. Each teacher-approved assignment sets what help is allowed.</p>
+    <div class="pair" aria-hidden="true"><img src="assets/permit.svg?v=20261211" alt="" width="856" height="540"><span>→</span><img src="assets/license.svg?v=20261211" alt="" width="856" height="540"></div></div>
 </div></div>
 </section>
 
@@ -623,7 +626,7 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
 <section class="slide " id="lit-works" data-ch="lit" data-title="How it works" data-way="parts|1">
 <div class="in spread">
 <div><span class="plate " aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg></span><p class="kicker">AI Literacy · 1 of 4</p><h1 tabindex="-1">How it works</h1></div>
-<ul class="ilist "><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg></span><div>Language models learn patterns during training.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-feedback"/></svg></span><div>Prompts, sources and earlier turns in the chat guide what it generates.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg></span><div>Correcting a chat does not mean the model was permanently retrained.</div></li></ul>
+<ul class="ilist "><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg></span><div>Language models learn patterns during training.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-feedback"/></svg></span><div>A model generates a reply from patterns and context. A search tool can retrieve an existing page. One answer can use both.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg></span><div>Correcting a chat does not mean the model was permanently retrained.</div></li></ul>
 </div>
 </section>
 
@@ -644,7 +647,7 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
 <section class="slide " id="lit-limits" data-ch="lit" data-title="What its limits mean" data-way="parts|1">
 <div class="in spread">
 <div><span class="plate " aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span><p class="kicker">AI Literacy · 4 of 4</p><h1 tabindex="-1">What its limits mean</h1></div>
-<ul class="ilist warnish"><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span><div>Fluent output can be wrong, biased or unsupported.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span><div>Check citations and important claims.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-human"/></svg></span><div>Polished text does not prove a learner understands.</div></li></ul>
+<ul class="ilist warnish"><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span><div>Fluent output can be wrong, biased or unsupported.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></span><div>Open the cited page. Does the original passage support the claim? If you cannot check it, leave the claim out.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-human"/></svg></span><div>Polished text does not prove a learner understands.</div></li></ul>
 </div>
 </section>
 
@@ -706,7 +709,7 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
 <div class="card diagram"><p class="label">Check</p>
 <p class="chips"><span>claims</span><span>sources</span><span>calculations</span><span>assumptions</span><span>changes</span></p>
 <p class="label gap">Verify with</p>
-<ul class="bins acc"><li><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>A data set</li><li><svg class="ic" aria-hidden="true"><use href="#i-teacher"/></svg>A human expert</li><li><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>An internet search</li></ul>
+<ul class="bins acc"><li><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>A data set</li><li><svg class="ic" aria-hidden="true"><use href="#i-teacher"/></svg>A human expert</li><li><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>An original source</li></ul>
 <p class="cardfoot"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>Change or withhold work when evidence is missing.</p></div></div>
 </section>
 
@@ -877,15 +880,15 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
 <section class="slide inv" id="path-intro" data-ch="path" data-title="From Permit to License">
 <div class="in spread">
 <div><p class="kicker">Part 2 · The Pathway</p><h1 class=xl tabindex="-1">From Permit to License</h1><p class="lede">Like learning to drive: first practice with a teacher beside you, then show you're ready to go on your own.</p></div>
-<div class="stackcards" aria-hidden="true"><img src="assets/permit.svg" alt="" width="856" height="540"><img src="assets/license.svg" alt="" width="856" height="540"></div></div>
+<div class="stackcards" aria-hidden="true"><img src="assets/permit.svg?v=20261211" alt="" width="856" height="540"><img src="assets/license.svg?v=20261211" alt="" width="856" height="540"></div></div>
 </section>
 
 <section class="slide " id="path-route" data-ch="path" data-title="The route">
 <div class="in">
 <p class="kicker">The Pathway · Overview</p><h1 tabindex="-1">The route: two stages, five steps</h1><p class="lede">Students move on only when the teacher has evidence, and the route can loop back.</p>
 <div class="map" aria-hidden="true">
-  <div class="zone zp"><span class="zname"><img src="assets/permit.svg" alt="" width="856" height="540">Stage 1 · Permit</span></div>
-  <div class="zone zl"><span class="zname"><img src="assets/license.svg" alt="" width="856" height="540">Stage 2 · License</span></div>
+  <div class="zone zp"><span class="zname"><img src="assets/permit.svg?v=20261211" alt="" width="856" height="540">Stage 1 · Permit</span></div>
+  <div class="zone zl"><span class="zname"><img src="assets/license.svg?v=20261211" alt="" width="856" height="540">Stage 2 · License</span></div>
   <div class="roadwrap"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="r-shadow" d="M -10 64 C 0 64, 0 36, 10 36 C 20 36, 20 64, 30 64 C 40 64, 40 36, 50 36 C 60 36, 60 64, 70 64 C 80 64, 80 36, 90 36 C 100 36, 100 64, 110 64"/><path class="r-kerb" d="M -10 64 C 0 64, 0 36, 10 36 C 20 36, 20 64, 30 64 C 40 64, 40 36, 50 36 C 60 36, 60 64, 70 64 C 80 64, 80 36, 90 36 C 100 36, 100 64, 110 64"/><path class="r-road" d="M -10 64 C 0 64, 0 36, 10 36 C 20 36, 20 64, 30 64 C 40 64, 40 36, 50 36 C 60 36, 60 64, 70 64 C 80 64, 80 36, 90 36 C 100 36, 100 64, 110 64"/><path class="r-dash" d="M -10 64 C 0 64, 0 36, 10 36 C 20 36, 20 64, 30 64 C 40 64, 40 36, 50 36 C 60 36, 60 64, 70 64 C 80 64, 80 36, 90 36 C 100 36, 100 64, 110 64"/></svg></div>
   <span class="gate"><b>Teacher<br>decides</b></span>
   <span class="pin" style="--x:10;--y:36"><b>1</b></span><span class="pin" style="--x:30;--y:64"><b>2</b></span><span class="pin" style="--x:50;--y:36"><b>3</b></span>
@@ -893,9 +896,9 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
 </div>
 <ol class="stops">
   <li class="first"><span class="z">Stage 1 · Permit</span><span class="n">1</span><b>Check eligibility</b><span class="d">School and tool rules</span></li>
-  <li><span class="n">2</span><b>Build foundations</b><span class="d">AI Literacy and Core Competencies</span></li>
-  <li class="endz"><span class="n">3</span><b>Guided practice</b><span class="d">Experience all five AI Modes</span></li>
-  <li class="first lz"><span class="z">Stage 2 · License</span><span class="n">4</span><b>Open-AI assessment</b><span class="d">Use and document all five</span></li>
+  <li><span class="n">2</span><b>Build foundations</b><span class="d">Qualify for guided practice</span></li>
+  <li class="endz"><span class="n">3</span><b>Guided practice</b><span class="d">Earn the AI Permit</span></li>
+  <li class="first lz"><span class="z">Stage 2 · License</span><span class="n">4</span><b>License assessment</b><span class="d">Project and two fresh checks</span></li>
   <li class="endz lz"><span class="z gate">Teacher decides</span><span class="n">5</span><b>Scoped independent use</b><span class="d">Teacher-approved tasks only</span></li>
 </ol></div>
 </section>
@@ -920,39 +923,39 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
 <section class="slide " id="path-2" data-ch="path" data-title="Step 2 · Build the foundations" data-way="route|2">
 <div class="in spread">
 <div><span class="plate " aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></span><p class="kicker">Stage 1 · Permit · Step 2</p><h1 tabindex="-1">Build the foundations</h1>
-<div class="box "><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg><div><b>No tool required yet</b><p>The teacher chooses how to teach and check these foundations. Paper examples, discussion and demonstrations can build understanding before students open a live tool.</p></div></div></div>
+<div class="box "><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg><div><b>When to start guided practice</b><p>Confirm eligibility. Assess each student’s AI Literacy and all four competencies independently. Require a pass on both privacy and assignment boundaries. Resolve any gaps, then ask for a basic Pre-Production plan before practice.</p></div></div></div>
 <ul class="ilist tight"><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-cpu"/></svg></span><div><b>AI Literacy</b><span>What AI is, how it works, its history, uses and limits.</span></div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><div><b>Prompting</b><span>Give context, make clear requests, redirect the help.</span></div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span><div><b>Data &amp; Privacy</b><span>Protect the information you share.</span></div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg></span><div><b>Ethics</b><span>Follow permission and represent your contribution honestly.</span></div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-verify"/></svg></span><div><b>Verification</b><span>Check important information and results.</span></div></li></ul>
 </div>
 </section>
 
 <section class="slide " id="path-3" data-ch="path" data-title="Step 3 · Guided practice" data-way="route|3">
 <div class="in">
-<p class="kicker">Stage 1 · Permit · Step 3</p><h1 tabindex="-1">Intentional guided practice</h1><p class="lede">A six-step cycle the teacher repeats across all five AI Modes.</p>
+<p class="kicker">Stage 1 · Permit · Step 3</p><h1 tabindex="-1">Intentional guided practice</h1><p class="lede">Guided practice with a starter prompt can count if the student owns the decision, checks the result and follows permission and privacy rules.</p>
 <div class="lanes"><span class="lane t"><svg class="ic" aria-hidden="true"><use href="#i-teacher"/></svg>Teacher</span><span class="lane s"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>Students</span><span class="bg t"></span><span class="bg s"></span><div class="cy card" data-who="Teacher" style="grid-row:1;grid-column:2"><b><i>1</i>Design</b><p>Pick an AI Mode and task that support the learning objective without doing the thinking students are meant to learn.</p></div><div class="cy card" data-who="Teacher" style="grid-row:1;grid-column:3"><b><i>2</i>Model</b><p>Show students how to direct the help and make decisions.</p></div><div class="cy card" data-who="Teacher" style="grid-row:1;grid-column:4"><b><i>3</i>Supply</b><p>Give starter prompts and resources: a useful starting point.</p></div><div class="cy card s" data-who="Students" style="grid-row:2;grid-column:5"><b><i>4</i>Engage</b><p>Use the prompts and resources, direct the conversation and complete the work.</p></div><div class="cy card s" data-who="Students" style="grid-row:2;grid-column:6"><b><i>5</i>Share</b><p>Send the conversation through the class's private route.</p></div><div class="cy card" data-who="Teacher" style="grid-row:1;grid-column:7"><b><i>6</i>Review</b><p>Assess the conversations, discuss the choices and give feedback.</p></div></div>
-<p class="loop"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg><b>Next AI Mode.</b> Repeat until all five AI Modes are done.</p></div>
+<p class="loop"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg><span><b>Count each Mode once per distinct task or occasion.</b> Several Modes can count on one task if each has separate evidence.</span></p></div>
 </section>
 
-<section class="slide " id="path-keep" data-ch="path" data-title="Keep the whole conversation" data-way="route|3">
+<section class="slide " id="path-keep" data-ch="path" data-title="Earning the AI Permit" data-way="route|3">
 <div class="in spread">
-<div><span class="plate " aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-feedback"/></svg></span><p class="kicker">Stage 1 · Permit · Step 3</p><h1 tabindex="-1">Keep the whole conversation</h1><p class="lede">Keep the full, dedicated conversation for each assigned AI task. A private portfolio across tasks is optional.</p></div>
-<div class="card"><p class="label">Each finished cycle adds an AI Mode mark to the Permit</p>
+<div><span class="plate " aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-feedback"/></svg></span><p class="kicker">Stage 1 · Permit · Step 3</p><h1 tabindex="-1">Earning the AI Permit</h1><p class="lede">In this pilot, the teacher confirms three successful uses of each of five Modes. That’s 15 moments, which can span fewer than 15 assignments. Teachers can adjust the target before a new cohort starts.</p><p class="sub">Keep the full conversation for each AI task in a private hand-in. A portfolio is optional.</p></div>
+<div class="card"><p class="label">In progress · Three uses per checked Mode</p>
 <ul class="marks" aria-label="Example: Idea, Learning and Feedback marked; Practice and Tool not yet">
 <li class="done"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Idea</li><li class="done"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Learning</li><li class="done"><i><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></i>Feedback</li><li><i></i>Practice</li><li><i></i>Tool</li></ul>
-<p class="cardfoot">The example marks are illustrative, not a required count.</p></div></div>
+<p class="cardfoot"><span>Once all five targets are met, the teacher reviews the foundations, plan and practice evidence before awarding the Permit. <a href="/aiplaybook/permit-card.html">Open the practice record</a>.</span></p></div></div>
 </section>
 
 <section class="slide " id="path-4" data-ch="path" data-title="Step 4 · Earning the License" data-way="route|4" style="--acc:var(--blue)">
 <div class="in spread">
-<div><span class="plate " aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-learning"/></svg></span><p class="kicker">Stage 2 · License · Step 4</p><h1 tabindex="-1">Earning the License</h1><p class="lede">An open-AI assessment. Like an open-book test, students may use AI and approved resources to show what they can do.</p></div>
-<ul class="ilist "><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><div>Complete an open-ended task after guided practice.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></span><div>Use and document every AI Mode to some degree, each for a real purpose.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg></span><div>There's no required order or equal amount of use.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-human"/></svg></span><div>The learner chooses the prompts.</div></li></ul>
+<div><span class="plate " aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-learning"/></svg></span><p class="kicker">Stage 2 · License · Step 4</p><h1 tabindex="-1">Earning the License</h1><p class="lede">After the Permit, rehearse a whole project and demonstrate one Mode live on an approved route. For the License, complete a different open-AI project and two independent checks without AI.</p></div>
+<ul class="ilist "><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><div>Complete an open-ended task with approved resources.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg></span><div>Use and document every AI Mode to some degree, each for a real purpose.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg></span><div>Choose your own prompts, order and amount of help.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-human"/></svg></span><div>Then judge a new AI-use case and perform a new subject task. Keep approved access supports in place.</div></li></ul>
 </div>
 </section>
 
 <section class="slide " id="path-submit" data-ch="path" data-title="What students submit" data-way="route|4" style="--acc:var(--blue)">
 <div class="in">
-<p class="kicker">Stage 2 · License · Step 4</p><h1 tabindex="-1">Students submit three things</h1>
+<p class="kicker">Stage 2 · License · Step 4</p><h1 tabindex="-1">What to submit for the project</h1>
 <ol class="cols below docs"><li class="card"><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg></span><h3>The finished work</h3></li>
-<li class="card"><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-feedback"/></svg></span><h3>The full, dedicated task conversation</h3></li>
+<li class="card"><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-feedback"/></svg></span><h3>The full conversation for this task only</h3></li>
 <li class="card"><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><h3>An explanation</h3><p>What they accepted or rejected, what they checked and how they developed the final work.</p></li></ol></div>
 </section>
 
@@ -966,9 +969,9 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
 <section class="slide " id="path-decision" data-ch="path" data-title="The teacher's decision" data-way="route|4" style="--acc:var(--blue)">
 <div class="in">
 <p class="kicker">For teachers</p><h1 tabindex="-1">The teacher's decision</h1>
-<p class="rule">Judge subject learning from the student’s work and responsible AI use from the full task conversation. Before deciding, check independent judgment on a fresh transfer task.</p>
+<p class="rule">Judge learning from the work and responsible AI use from the full task conversation. Review the explanation and both fresh checks. A score alone cannot establish readiness.</p>
 <div class="cols below">
-<div class="card dec c-ok"><span class="dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><h3>Ready</h3><p>Shows the learning target, explains their own choices, documents all five AI Modes, follows permission and privacy rules, and verifies results.</p></div>
+<div class="card dec c-ok"><span class="dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><h3>Ready</h3><p>The project shows learning and responsible use of all five Modes. Both checks show independence. Record the class or domain and approved route.</p></div>
 <div class="card dec c-warn"><span class="dot"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg></span><h3>Needs another attempt</h3><p>Return the specific gap for practice, then check fresh evidence. Missing AI Modes, unsupported claims or unclear ownership are not a pass.</p></div>
 <div class="card dec c-stop"><span class="dot"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg></span><h3>Pause</h3><p>Stop live use when tool eligibility, data permission or task permission isn't met. Follow school procedure before resuming.</p></div></div></div>
 </section>
@@ -987,39 +990,39 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
 <div class="in">
 <p class="kicker">Pathway mockups</p><h1 tabindex="-1">What the cards can look like</h1><p class="lede">A visible marker of where each student is on the route. These are fictional examples, not issued credentials.</p>
 <div class="cols c2 below cardrow">
-<figure class="cardfig"><img src="assets/permit.svg" width="856" height="540" alt="AI Permit mockup. Teacher-guided AI experiences. AI Mode record: Idea, Learning and Feedback are marked; Practice and Tool are not yet."><figcaption><b>AI Permit.</b> Tracks teacher-guided experiences across the five AI Modes.</figcaption></figure>
-<figure class="cardfig"><img src="assets/license.svg" width="856" height="540" alt="AI License mockup. Independent AI User. Valid for teacher-approved AI use."><figcaption><b>AI License.</b> The student's pledge: "I can explain my choices and stand behind my work."</figcaption></figure>
+<figure class="cardfig"><img src="assets/permit.svg?v=20261211" width="856" height="540" alt="Practice sample. Three confirmations each for Idea, Learning and Feedback, one for Practice, two for Tool. Teacher review still required."><figcaption><b>AI Permit.</b> Practice in progress. Three Modes have met the target. The student still needs Practice and Tool before teacher review.</figcaption></figure>
+<figure class="cardfig"><img src="assets/license.svg?v=20261211" width="856" height="540" alt="AI Production License sample. Each assignment sets its own limits."><figcaption><b>AI Production License.</b> The student's pledge: "I can explain my choices and stand behind my work."</figcaption></figure>
 </div></div>
 </section>
 
 <section class="slide " id="school-run" data-ch="school" data-title="AI Production for School Leaders">
 <div class="in">
-<p class="kicker">Plan a pilot</p><h1 tabindex="-1">AI Production for School Leaders</h1><p class="lede">Choose one class and a learning goal. Confirm approved tools, student access and a private evidence route before deciding which steps your pilot can cover.</p>
-<nav class="resource-links" aria-label="Pilot planning"><a href="#school-before">Check readiness before live use</a><a href="#school-access">Plan your pilot and review</a></nav>
+<p class="kicker">Plan a pilot</p><h1 tabindex="-1">AI Production for School Leaders</h1><p class="lede">Start with one class and one lesson. A pilot can stop at the first step while you check access, privacy and teacher workload.</p>
+<nav class="resource-links" aria-label="Pilot planning"><a href="#school-before">Check live use</a><a href="#school-access">See a one-week pilot</a><a href="/aiplaybook/workshop.html">Request a facilitated pilot or workshop</a></nav>
 <ol class="cols c4 below flow">
-<li class="card"><span class="n">1</span><h3>AI Literacy and Core Competencies</h3><p>Teach what AI is and the four AI Core Competencies. Paper examples and discussion work before any live tool.</p></li>
-<li class="card c-amber"><span class="n">2</span><h3>Permit and supervised practice</h3><p>Teacher-guided practice in all five AI Modes. Keep the full conversation for every task.</p></li>
-<li class="card c-blue"><span class="n">3</span><h3>Fresh readiness assessment</h3><p>An open-AI task where students use and document all five AI Modes. The teacher decides.</p></li>
+<li class="card"><span class="n">1</span><h3>AI Literacy and Core Competencies</h3><p>Check eligibility, individual foundations, privacy and task boundaries. Students plan before guided practice.</p></li>
+<li class="card c-amber"><span class="n">2</span><h3>Practice toward the Permit</h3><p>Confirm three successful uses per Mode in this pilot. Review the plan, foundations and practice record before awarding the Permit.</p></li>
+<li class="card c-blue"><span class="n">3</span><h3>Fresh readiness assessment</h3><p>After rehearsal, students use all five Modes on a new project, then complete two fresh checks without AI. The teacher decides.</p></li>
 <li class="card c-blue"><span class="n">4</span><h3>Scoped independent use</h3><p>AI on teacher-approved tasks only, under each assignment's guidelines.</p></li></ol></div>
 </section>
 
 <section class="slide " id="school-before" data-ch="school" data-title="Before live use">
 <div class="in spread">
 <div><span class="plate " aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-school"/></svg></span><p class="kicker">Planning · Mostly for administrators</p><h1 tabindex="-1">Before live use</h1><p class="lede">Settle these before any student opens a live tool.</p></div>
-<ul class="ilist tight checks"><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div>Confirm the approved service, account eligibility, features, notice or consent, and local technology and privacy review.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div>Teacher access does not authorize student access. Verify current terms and settings with the responsible school owners.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div>Set up private evidence access, storage, retention and an incident procedure before collecting task records.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div>Prepare an accessible, mediated or non-AI route.</div></li></ul>
+<ul class="ilist tight checks"><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div>Confirm the approved service, account eligibility, features, notice or consent, and local technology and privacy review.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div>Teacher access does not authorize student access. Verify current terms and settings with the responsible school owners.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div>Test with a fictional chat. Can the teacher open the whole record while classmates cannot? Set storage, deletion and incident procedures.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div>If access or privacy fails, pause live use. Have an accessible paper or teacher-led option ready.</div></li></ul>
 </div>
 </section>
 
-<section class="slide " id="school-access" data-ch="school" data-title="Access, pilots and other subjects">
+<section class="slide " id="school-access" data-ch="school" data-title="One class, one week">
 <div class="in">
-<p class="kicker">Planning</p><h1 tabindex="-1">Access, pilots and other subjects</h1>
-<div class="cols below"><div class="card "><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-access"/></svg></span><h3>Access without giving the answer</h3><p>Oral responses, read-aloud directions, larger text, a scribe, translated directions and extra time keep the target intact. A hint that names the answer changes the evidence to "with guidance."</p></div><div class="card "><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-flask"/></svg></span><h3>Pilot first</h3><p>Start with a bounded classroom pilot. Track learning, responsible-use decisions and teacher workload separately. Share communications only after local review.</p></div><div class="card "><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg></span><h3>Other subjects need their own tasks</h3><p>Relabeling one subject's assessment doesn't show readiness elsewhere. The receiving teacher judges scope; recognition isn't automatic.</p></div></div></div>
+<p class="kicker">Planning</p><h1 tabindex="-1">One class, one week</h1>
+<div class="cols below"><div class="card "><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-access"/></svg></span><h3>Monday · Plan</h3><p>A teacher and school leader choose one class, agree on a review time limit and plan access. Offer read-aloud directions or oral answers without giving away the decision.</p></div><div class="card "><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-flask"/></svg></span><h3>Midweek · Teach</h3><p>Run the <a href="/aiplaybook/start-here.html">silent-film lesson</a> on paper. Ask students to explain one choice and what they checked. The teacher records review minutes and where students needed help.</p></div><div class="card "><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg></span><h3>Friday · Decide</h3><p>Compare learning, checking and review time separately. Share patterns without student records. Reteach weak spots or shorten the task if review ran long. Check privacy before any live trial.</p></div></div></div>
 </section>
 
 <section class="slide " id="school-record" data-ch="school" data-title="What to record">
 <div class="in spread">
-<div><span class="plate " aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg></span><p class="kicker">Records and safeguards</p><h1 tabindex="-1">What to record</h1><p class="lede">Keep a short index to the evidence and a teacher-made decision. Store actual student records only in approved school systems.</p></div>
-<ul class="ilist tight"><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg></span><div>Class or subject, learner code, assessor, date and route.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg></span><div>Each of the four AI Core Competencies, assessed separately.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-practice"/></svg></span><div>Practice context, AI Mode, the student's finish and the support actually given.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><div>For a License: independent work in all five AI Modes, complete evidence and a fresh transfer task.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg></span><div>A precise gap, the next teaching move, a fresh reassessment and the current scope.</div></li></ul>
+<div><span class="plate " aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg></span><p class="kicker">Records and safeguards</p><h1 tabindex="-1">What to record</h1><p class="lede">Use the Evidence Log to locate decisions in the full conversation. Record the teacher’s judgment separately. Store actual student records only in approved school systems.</p></div>
+<ul class="ilist tight"><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg></span><div>Class or subject, learner code, assessor, date and route.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg></span><div>Each of the four AI Core Competencies, assessed separately.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-practice"/></svg></span><div>Practice context, Mode, the student’s final decision and any help given.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><div>For a License, record the project evidence for all five Modes and both independent checks without AI.</div></li><li><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg></span><div>A precise gap, the next teaching move, a fresh reassessment and the current scope.</div></li></ul>
 </div>
 </section>
 
@@ -1032,7 +1035,7 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
 <section class="slide " id="wrap-you" data-ch="wrap" data-title="What it asks of you">
 <div class="in">
 <p class="kicker">Where to start</p><h1 tabindex="-1">What it asks of you</h1>
-<div class="cols below"><div class="card c-blue"><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-teacher"/></svg></span><h3>For teachers</h3><p>Start with the foundations, run guided practice in each AI Mode, and use the License decision guide when students are ready.</p></div><div class="card c-amber"><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-school"/></svg></span><h3>For administrators</h3><p>Confirm approved tools, eligibility, privacy review and evidence storage before live use, and begin with a bounded pilot.</p></div><div class="card "><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span><h3>For everyone</h3><p>AI can help students learn when it supports the work and the student keeps the thinking.</p></div></div></div>
+<div class="cols below"><div class="card c-blue"><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-teacher"/></svg></span><h3>For teachers</h3><p>Try the <a href="/aiplaybook/start-here.html">silent-film lesson</a> without an account. Use the student explanations to decide what to model next.</p></div><div class="card c-amber"><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-school"/></svg></span><h3>For administrators</h3><p>Use the <a href="#school-access">one-week plan</a> or <a href="/aiplaybook/workshop.html">request a facilitated pilot or workshop</a>. Review family communications locally before sharing.</p></div><div class="card "><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span><h3>For other subjects</h3><p>Use a task from the new subject. The receiving teacher checks readiness for that setting before extending a License.</p></div></div></div>
 </section>
 
 <section class="slide " id="wrap-nine" data-ch="wrap" data-title="Nine principles">
@@ -1041,30 +1044,32 @@ html.js .slide.pinned-head { align-content: start; padding-top: 0; }
 <ol class="nine"><li class=card><div><b>The human finishes.</b><span>Every AI Mode ends with the student's decision, check or explanation.</span></div></li><li class=card><div><b>AI agreement isn't proof.</b><span>AI praise or agreement is not verification or readiness.</span></div></li><li class=card><div><b>Two separate judgments.</b><span>Subject learning and responsible AI use are assessed apart.</span></div></li><li class=card><div><b>Keep the full conversation.</b><span>It's the evidence of AI use. Portfolios are optional.</span></div></li><li class=card><div><b>"Road closed" wins.</b><span>A License never overrides a teacher's No-AI direction.</span></div></li><li class=card><div><b>Teachers decide.</b><span>No automated credentials and no AI scoring of student work.</span></div></li><li class=card><div><b>Protect fresh assessment.</b><span>Keys and future cases stay with the teacher.</span></div></li><li class=card><div><b>Privacy by default.</b><span>Minimal approved input, learner codes, fictional examples, private routes.</span></div></li><li class=card><div><b>Purpose over sequence.</b><span>No fixed AI Mode order for everyday tasks; the License needs all five, used for a reason.</span></div></li></ol></div>
 </section>
 
-<section class="slide " id="kit" data-ch="wrap" data-title="The classroom kit">
+<section class="slide " id="kit" data-ch="wrap" data-title="Classroom resources">
 <div class="in">
-<p class="kicker">In schools · Materials</p><h1 tabindex="-1">The classroom kit</h1><p class="lede">Teachers choose the print pages for each lesson and release assessment pages when students are ready.</p>
+<p class="kicker">In schools · Materials</p><h1 tabindex="-1">Classroom resources</h1><p class="lede">Choose the pages for today’s lesson. Give students only the current brief, sources and response space.</p>
 <nav class="resource-links" aria-label="Classroom resources">
-  <a href="/aiplaybook/grab.html">Open teacher lesson resources</a>
+  <a href="/aiplaybook/start-here.html">Start with silent film</a>
+  <a href="/aiplaybook/grab.html">Lessons and handouts</a>
+  <a href="/aiplaybook/start-here.html#forms">Pilot forms</a>
   <a href="/aiworkbook/">Open the interactive workbook</a>
 </nav>
 <div class="cols kit below">
-<div class="card kitc c-blue"><h3><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-teacher"/></svg></span>Teachers and shared use<span class="count">3</span></h3><ul><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div>Start here: Playbook and Pathway<span>The consolidated overview for planning.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div>Pathway quick reference<span>For students and teachers.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div>Reusable forms and communications<span>Permission briefs, evidence logs, decision records, family and staff drafts.</span></div></li></ul></div>
-<div class="card kitc c-amber"><h3><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span>For students<span class="count">4</span></h3><ul><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div>Student Workbook · Foundations<span>Sorting, scenarios and exit checks for each competency.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div>Student Workbook · Mode Practice<span>Sample conversations and practice for each Mode.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div>Steps for using each AI mode<span>One-page reference table.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div>Teacher-assigned License brief<span>Your teacher releases the current assessment pages.</span></div></li></ul></div>
-<div class="card kitc c-stop"><h3><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>Teacher only: keep private<span class="count">6</span></h3><ul><li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><div>Kit index and print plan</div></li><li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><div>Teaching and implementation guide</div></li><li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><div>Foundations teacher guide and keys<span>Answer keys.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><div>Five-mode studio teacher guide<span>Answer keys.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><div>License assessment guide<span>Rubrics and keys.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><div>Controlled-release assessment cards<span>Release selectively.</span></div></li></ul></div>
-</div>
-<p class="fine">Teacher-only files hold keys and future assessment material. Classroom files: Revision 2, 11 October 2026. Where an older file differs, follow the current License decision guide.</p></div>
+<div class="card kitc c-blue"><h3><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-teacher"/></svg></span>Teacher Playbook</h3><ul><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div><a href="/aiplaybook/literacy.html">AI Literacy</a><span>Explain how AI works and where it falls short.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div><a href="/aiplaybook/competencies.html">Core Competencies</a><span>Check all four with classroom scenarios.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div><a href="/aiplaybook/practice.html">Guided practice</a><span>Model each Mode and review student choices.</span></div></li></ul></div>
+<div class="card kitc c-amber"><h3><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span>Student Workbook</h3><ul><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div>Quiz Board<span>Try the AI Literacy questions.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div>Stations<span>Practice making decisions.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><div>Final Boss<span>Explain your reasoning. Points show practice progress only.</span></div></li></ul></div>
+<div class="card kitc c-stop"><h3><span class="plate sm" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span>Keep private</h3><ul><li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><div>Teacher materials<span>Keep keys and future challenges out of student copies.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><div>Student evidence<span>Use approved private storage. Never post chat links publicly.</span></div></li><li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><div>Teacher decisions<span>Record the scope, route and next step in school records.</span></div></li></ul></div>
+</div></div>
 </section>
 
 <section class="slide cover" id="end" data-ch="wrap" data-title="The end">
 <div class="in center">
-<div class="pair float" aria-hidden="true"><img src="assets/permit.svg" alt="" width="856" height="540"><span>→</span><img src="assets/license.svg" alt="" width="856" height="540"></div>
+<div class="pair float" aria-hidden="true"><img src="assets/permit.svg?v=20261211" alt="" width="856" height="540"><span>→</span><img src="assets/license.svg?v=20261211" alt="" width="856" height="540"></div>
 <p class="kicker">That's the tour</p>
 <ol class="motto bigm" tabindex="-1"><li>Understand the system.</li><li>Direct the help.</li><li>Own the thinking.</li></ol>
 <p class="lede">AI Production Framework and Pathway, created by Vince Doud. The classroom examples in this tour are fictional.</p>
 <div class="onward">
-<a class="go" href="/aiplaybook/"><small>For teachers</small>AI Production Teacher Playbook</a>
-<a class="go" href="/aiworkbook/"><small>For students</small>AI Production Student Workbook</a></div>
+<a class="go" href="/aiplaybook/start-here.html"><small>For teachers</small>Try the silent-film lesson</a>
+<a class="go" href="/aiplaybook/workshop.html"><small>For school leaders</small>Request a pilot or workshop</a>
+<a class="go" href="/aiworkbook/"><small>For students</small>Student Workbook</a></div>
 <p class="fine"><a href="#welcome">Back to the start</a> · © 2026 Vince Doud</p></div>
 </section>
 

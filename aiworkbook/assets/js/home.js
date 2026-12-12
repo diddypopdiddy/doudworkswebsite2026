@@ -122,13 +122,13 @@
         <div>
           <span class="how-i">${I("solo")}</span>
           <h3>For students</h3>
-          <p>Go in order if you can. Every game explains its answers, so a wrong answer still teaches you something. Press A to D to answer fast.</p>
+          <p>Go in order if you can. Use A to D to answer. Stars track practice. Check your assignment rules before using AI in class.</p>
         </div>
         <div>
           <span class="how-i">${I("team")}</span>
           <h3>For teachers</h3>
           <p>Project the Quiz Board in team mode as a whole-class opener. Run the four stations as a rotation, one group per station. Save the boss for the last day.</p>
-          <a class="how-link" href="../playbook/index.html">Lesson plans in the Teacher Playbook ${I("arrow")}</a>
+          <a class="how-link" href="/aiplaybook/">Lesson plans in the Teacher Playbook ${I("arrow")}</a>
         </div>
         <div>
           <span class="how-i">${I("shield")}</span>
@@ -156,9 +156,11 @@
             <div class="wb-stat"><b>${WB.totalXP().toLocaleString()}</b><small>Points</small></div>
           </div>
         </div>
-        <p class="lede">Everything here is saved only in this browser. Print it to hand in, or reset it to start over.</p>
+        <p class="lede">Scores show what you practiced. They don’t prove you’re ready or give you permission to use AI. Check the rules for each assignment.</p>
+        <p class="small muted">Your progress stays in this browser.</p>
         <div class="wb-actions">
-          <button class="btn" type="button" id="print">${I("print")} Print my workbook</button>
+          <a class="btn" href="#/stations/source-check">Try a source check ${I("arrow")}</a>
+          <button class="btn btn-ghost" type="button" id="print">${I("print")} Print my workbook</button>
           <button class="btn btn-ghost" type="button" id="reset">${I("reset")} Reset progress</button>
         </div>
         <table class="scores">
