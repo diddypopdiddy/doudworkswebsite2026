@@ -6,8 +6,9 @@
    A topic places one with a block:  { type: 'studio-room', lesson: 'light-direction' }
    (specs/tools/make-shells.sh adds the studio scripts to any topic that uses the block.)
 
-   Lessons marked live run in the Live 3D Studio, and those with monitorPhoto show one stand-in photo per setup.
-   In those, offer only controls that change the photo. Light kit options for that:
+   All rooms use the same 3D studio. The compact photo activities keep their
+   original controls and distances. roomGoals adapts steps to the live rig.
+   Light kit options:
      height: false   no height slider or lifting (the position sets the height)
      snap: true      a dragged light settles on the nearest of the kit's marks, shown as position buttons
      pinned: true    lights stay where the lesson puts them; the panel shows On/Off and the light's job
@@ -52,8 +53,6 @@
     /* ------------------------------------------------ Part 4: Lighting */
     'light-direction': {
       title: 'Studio: move one light',
-      live: true,
-      // Until the relight photo set is shot, the monitor shows the stand-in photo for the light's zone and side.
       monitorPhoto: s => s.firstOn ? STANDIN.bare(s.zone, s.side) : 'standin-all-off',
       brief: 'One light, five places. Pick a place, or drag the stand, and watch where the shadows fall on the monitor.',
       departments: LIGHT_ONLY,
@@ -75,7 +74,6 @@
     },
     'hard-and-soft-light': {
       title: 'Studio: one light, hard or soft',
-      live: true,
       monitorPhoto: s => {
         const key = s.lights.key;
         if (!key?.on) return 'standin-all-off';
@@ -87,7 +85,7 @@
       goals: [
         { text: 'Put the softbox on the light.', test: s => !!s.lights.key?.soft,
           why: 'The softbox makes the source bigger. The shadow edge now fades gradually.' },
-        { text: 'Take the softbox off again (Quality: Bare).', test: s => s.lights.key?.soft === false,
+        { text: 'Switch back to Bare. Watch the edge of the nose shadow.', test: s => s.lights.key?.soft === false,
           why: 'A bare lamp is a small source. The shadow edge is crisp again.' },
         { text: 'Leave the light the way you would for a friendly interview.', test: s => !!s.lights.key?.soft,
           why: 'Soft light is gentler on a face, so it is the usual choice for interviews.' }
@@ -95,7 +93,6 @@
     },
     'fill-shadows-and-contrast': {
       title: 'Studio: add and dim the fill',
-      live: true,
       monitorPhoto: s => STANDIN.threePoint(s.lights),
       brief: 'The key light is set and stays put. Your job is the fill: add it, then use its dimmer to choose how dark the shadows get.',
       departments: LIGHT_ONLY,
@@ -105,7 +102,7 @@
       goals: [
         { text: 'Add the fill light. It goes on the other side of the camera from the key.', test: s => !!s.lights.fill,
           why: 'The fill lifts the shadow side so you can see detail there. A reflector does the same job with bounced light.' },
-        { text: 'Dim the fill to 30% or lower.', test: s => s.lights.fill?.level <= 30,
+        { text: 'Keep the fill on and dim it to 30% or lower.', test: s => s.lights.fill?.level > 0 && s.lights.fill.level <= 30,
           why: 'Low fill, high contrast. The shadow cheek is dark and the mood is dramatic.' },
         { text: 'Raise the fill to 85% or higher.', test: s => s.lights.fill?.level >= 85,
           why: 'Full fill, low contrast. The shadows are nearly gone and the face looks flat.' },
@@ -115,7 +112,6 @@
     },
     'three-point-lighting': {
       title: 'Studio: build three-point lighting',
-      live: true,
       monitorPhoto: s => STANDIN.threePoint(s.lights),
       brief: 'The studio is dark. Add three lights, one job each, then switch them off one at a time to see what each one does.',
       departments: LIGHT_ONLY,
@@ -168,11 +164,11 @@
       sound: { mics: ['lav', 'boom'], setups: [], start: 'interview' },
       select: 'lav',
       goals: [
-        { text: 'Roll a take and watch the meters move.', test: s => s.takes >= 1,
-          why: 'The meter shows how loud the signal is. Green is safe.' },
-        { text: 'Unmute the boom, push both channel faders and the master to the top, and roll until CLIP lights.',
+        { text: 'Roll a take and watch the meters move.', test: s => s.sound.heard.has('lav-collar') && s.takes >= 1,
+          why: 'Green shows room for louder words. Keep listening for noise and distortion.' },
+        { text: 'Keep headphone volume low. Unmute the boom, raise both simulated faders and the master to the top, then roll until CLIP lights.',
           test: s => s.sound.clipped,
-          why: 'Too hot. A clipped recording is distorted and cannot be repaired afterwards.' },
+          why: 'The estimated mix hit the limit. Lower the channels and leave room for louder words.' },
         { text: 'Pull the faders back and roll one whole take with no CLIP.',
           test: s => s.sound.clipped && !!s.sound.lastTake?.full && !s.sound.lastTake.clipped && s.sound.lastTake.peak > 0.2,
           why: 'Loud peaks now stay below the top of the meter. That headroom keeps a sudden laugh from clipping.' }
@@ -234,11 +230,11 @@
       goals: [
         { text: 'Zoom in to 50 mm or more.', test: s => s.cam.focal >= 50,
           why: 'Zoomed in, focus is much less forgiving.' },
-        { text: 'Turn the focus slider until the monitor says Soft.', test: s => !s.cam.sharp && s.cam.focal >= 40,
+        { text: 'Turn the focus slider until the monitor says Soft.', test: s => s.cam.manual === true && !s.cam.sharp && s.cam.focal >= 40,
           why: 'The focus distance no longer matches the distance to the subject.' },
-        { text: 'Bring it back to Sharp by hand, without pressing AF.', test: s => s.cam.sharp && s.cam.focal >= 40,
+        { text: 'Bring it back to Sharp by hand, without pressing AF.', test: s => s.cam.manual === true && s.cam.sharp && s.cam.focal >= 40,
           why: 'Sharp when the focus distance matches the subject distance. That is manual focus.' },
-        { text: 'Move the camera to the close mark, then press AF.', test: s => s.cam.dist === 4 && s.cam.sharp,
+        { text: 'Move the camera to the close mark, then press AF.', test: s => s.cam.dist === 4 && s.cam.manual === false && s.cam.sharp,
           why: 'Moving the camera changed the distance, so focus had to be set again.' }
       ]
     },
@@ -250,11 +246,11 @@
       goals: [
         { text: 'Turn on the thirds grid.', test: s => s.cam.grid,
           why: 'The grid shows where the face sits in the frame.' },
-        { text: 'Pan until the face sits on a side line of the grid.', test: s => Math.abs(s.cam.pan) >= 0.3,
+        { text: 'Pan until the face sits on a side line of the grid.', test: s => Math.abs(Math.abs(s.cam.faceX - 50) - 100/6) < 4,
           why: 'A pan turns the camera left or right. The tripod does not move.' },
-        { text: 'Tilt until the eyes sit near the top line.', test: s => Math.abs(s.cam.tilt) >= 0.15,
+        { text: 'Tilt until the eyes sit near the top line.', test: s => Math.abs(s.cam.eyesY - 100/3) < 4 && Math.abs(Math.abs(s.cam.faceX - 50) - 100/6) < 4,
           why: 'A tilt turns the camera up or down.' },
-        { text: 'Press Centre and leave it there.', test: s => s.cam.pan === 0 && s.cam.tilt === 0,
+        { text: 'Press Center and leave it there.', test: s => s.cam.pan === 0 && s.cam.tilt === 0,
           why: 'A locked shot. The frame stays still so viewers watch the person, not the camera.' }
       ]
     },
@@ -293,53 +289,201 @@
         { text: 'Sound: clip a lav at the collar.', test: s => s.sound.mics.lav?.variant === 'collar',
           why: 'The microphone is close to the mouth and out of the way.' },
         { text: 'Roll one whole take with the lav open and nothing clipping.',
-          test: s => !!s.sound.lastTake?.full && !s.sound.lastTake.clipped && s.sound.heard.has('lav-collar') && !s.sound.boomInFrame,
+          test: s => !!s.sound.lastTake?.full && !s.sound.lastTake.clipped && s.sound.lastTake.interview && !s.sound.boomInFrame,
           why: 'Seat, light, mic and frame were all checked before recording. That is an interview setup.' }
       ]
     }
   };
 
+  // Use the actual tripod marks and framing of the 3D lens. Keep the same
+  // learning targets on computers using the fixed photographs.
+  const sizes = LESSONS['shot-sizes'];
+  sizes.roomCamera = { distance: 5, focal: 18 };
+  sizes.roomGoals = [
+    { ...sizes.goals[0], text: 'From Near, zoom in until the monitor says Close-up.',
+      test: s => s.cam.mark === 'near' && s.cam.shot === 'Close-up' },
+    { ...sizes.goals[1], text: 'Stay at Near. Keep zooming to an Extreme close-up.',
+      test: s => s.cam.mark === 'near' && s.cam.shot === 'Extreme close-up' },
+    { ...sizes.goals[2], text: 'Zoom out to 12 mm at Near. What can you see in a Medium shot?',
+      test: s => s.cam.mark === 'near' && s.cam.focal === 12 && s.cam.shot === 'Medium shot' }
+  ];
+  const movement = LESSONS['zoom-versus-camera-movement'];
+  movement.roomCamera = { distance: 7.5, focal: 20 };
+  movement.roomGoals = [
+    { ...movement.goals[0], text: 'Leave the tripod at Middle. Zoom to 45 mm for a close-up.',
+      test: s => s.cam.mark === 'middle' && s.cam.focal === 45 && s.cam.shot === 'Close-up' },
+    { text: 'Keep the tripod at Middle and zoom back to 30 mm.',
+      test: s => s.cam.mark === 'middle' && s.cam.focal === 30,
+      why: 'The wider view includes more of the shoulders and background.' },
+    { text: 'Leave the lens at 30 mm. Move the tripod to Near for another close-up.',
+      test: s => s.cam.mark === 'near' && s.cam.focal === 30 && s.cam.shot === 'Close-up',
+      why: 'The face fills about the same space. Moving closer changes the perspective, including how the nose looks compared with the ears.' }
+  ];
+  const angles = LESSONS['camera-height-and-angles'];
+  angles.roomCamera = { distance: 5, focal: 27 };
+  angles.roomGoals = angles.goals.map((goal, i) => ({ ...goal, why: [
+    'The camera looks up. How much of the underside of the chin can you see?',
+    'The camera looks down. Compare the forehead and chin with the low angle.',
+    'At eye level, the viewer meets the subject face to face.'
+  ][i] }));
+  const aim = LESSONS['locked-shot-pan-and-tilt'];
+  aim.roomCamera = { distance: 7.5, focal: 30, tilt: 3 };
+  aim.roomGoals = aim.goals.map((goal, i) => i === 1 || i === 2 ?
+    { ...goal, test: s => s.cam.grid && goal.test(s) } : goal);
+  const focus = LESSONS.focus;
+  focus.roomCamera = { distance: 7.5, focal: 30 };
+  focus.roomGoals = [...focus.goals.slice(0, 3), {
+    ...focus.goals[3], text: 'Move the tripod to Near. Choose Focus on face.',
+    test: s => s.cam.mark === 'near' && !s.cam.manual && s.cam.sharp
+  }];
+
+  const placement = LESSONS['microphone-placement'];
+  placement.roomGoals = [
+    { ...placement.goals[0], text: 'Press Roll to hear the phone. Press Stop after a few words or let the take finish.' },
+    { ...placement.goals[1], text: 'Mute the phone. Add Lavalier at Collar and roll again.',
+      test: s => s.sound.heard.has('lav-collar') && !s.sound.heard.has('phone') },
+    { ...placement.goals[2], text: 'Choose Low on shirt and roll. How does the voice change?' },
+    { ...placement.goals[3], text: 'Mute the lav. Add Boom, check the top of the frame and raise it clear. Roll again.',
+      test: s => s.sound.heard.has('boom-high') && s.sound.open.length === 1 && !s.sound.boomInFrame }
+  ];
+  placement.roomCamera = { distance: 7.5, focal: 24 };
+  const gain = LESSONS['gain-levels-and-headphone-monitoring'];
+  gain.roomCamera = { distance: 5, focal: 30 };
+  gain.roomGoals = [
+    { ...gain.goals[0], text: 'Roll a take. Watch the meters, then press Stop or let the take finish.' },
+    { ...gain.goals[1], text: 'Keep headphones low. Unmute Boom, raise all three faders to the top and roll until you see Clip risk.' },
+    { ...gain.goals[2], text: 'Stop if needed. Lower Master and roll a full 10 seconds without clipping.' }
+  ];
+  const clarity = LESSONS['sound-clarity'];
+  clarity.roomGoals = [
+    { ...clarity.goals[0], text: 'Press Roll to hear the desk mic. Stop after a few words or let the take finish.' },
+    { ...clarity.goals[1], text: 'Choose Solo on the phone and roll. Listen for room sound between words.' },
+    { ...clarity.goals[2], text: 'Turn off Solo on the phone. Solo the room mic and roll again.' }
+  ].map((goal, i) => ({ ...goal, test: s => goal.test(s) && s.sound.open.length === 1 &&
+    s.sound.open[0] === ['desk', 'phone', 'room'][i] })).concat(clarity.goals[3]);
+  const interview = LESSONS['interview-setup'];
+  interview.roomCamera = { distance: 7.5, height: 5.75, focal: 20, focus: 3, auto: false };
+  interview.roomGoals = [
+    { text: 'Set up a key, a fill and a back light. Check that all three are on.',
+      test: s => s.lit, why: interview.goals[0].why },
+    { ...interview.goals[1], text: 'Choose Camera. Frame a Medium close-up at eye level and focus on the face.',
+      test: s => s.lit && s.framed },
+    { ...interview.goals[2], text: 'Open Microphones and mixer. Place a Lavalier at the collar.',
+      test: s => s.ready },
+    { ...interview.goals[3], text: 'Roll a full 10-second take. Keep the lav open and the mix below clipping.' }
+  ];
   window.TEXTBOOK_STUDIO_LESSONS = LESSONS;
 
+  // The room can also run directly, without the rest of the textbook page.
+  function photoStudio(id) {
+    const lesson = LESSONS[id];
+    const mediaBase = new URL(window.TEXTBOOK_CONFIG?.mediaBase || 'media/', new URL('../', document.baseURI));
+    function el(tag, cls, ...children) {
+      const node = document.createElement(tag);
+      node.className = cls;
+      node.append(...children);
+      return node;
+    }
+    function button(text, click) {
+      const node = el('button', 'lv-chip', text);
+      node.type = 'button';
+      node.addEventListener('click', click);
+      return node;
+    }
+    const direction = id === 'light-direction', quality = id === 'hard-and-soft-light';
+    const fill = id === 'fill-shadows-and-contrast';
+    const image = el('img', 'lv-photo');
+    const screen = el('div', 'lv-monitor photo-monitor', image);
+    const task = el('strong', 'lv-goal-text'), feedback = el('p', 'lv-goal-why');
+    const status = el('div', 'lv-goals', task, feedback);
+    status.setAttribute('role', 'status');
+    const choices = el('div', 'lv-group-row photo-controls');
+    choices.setAttribute('role', 'group');
+    choices.setAttribute('aria-label', 'Lighting controls');
+    const settings = direction ? ['Front', 'Side', 'Top', 'Under', 'Back'] :
+      quality ? ['Bare', 'Softbox'] : fill ? ['Off', '25%', '50%', '75%', '100%'] : ['Key', 'Fill', 'Back'];
+    const light = (level = 100, side = 'L') => ({ on: true, soft: true, level, side });
+    let step, state;
+    function reset() {
+      step = 0;
+      state = { lights: {}, side: 'L', zone: 'front', firstOn: true, marks: ['front'] };
+      if (quality || fill) state.lights.key = { ...light(), soft: fill };
+      update('');
+    }
+    function change(label) {
+      const mark = label.toLowerCase(), lights = state.lights;
+      if (direction) {
+        state.zone = mark;
+        state.marks = [mark];
+      } else if (quality) lights.key.soft = label === 'Softbox';
+      else if (fill) {
+        if (label === 'Off') delete lights.fill;
+        else lights.fill = light(parseInt(label, 10), 'R');
+      } else {
+        if (!lights[mark]) lights[mark] = light(mark === 'fill' ? 50 : 100, mark === 'key' ? 'L' : 'R');
+        else lights[mark].on = !lights[mark].on;
+      }
+      const goal = lesson.goals[step];
+      if (!goal) return update('');
+      // In the switch panel an installed lamp can also be off.
+      const built = direction || quality || fill || step >= 3 ||
+        ['key', 'fill', 'back'].slice(0, step + 1).every(k => lights[k]?.on);
+      if (built && goal.test(state)) {
+        step++;
+        update(goal.why);
+      } else update('Try another setting. Check the shadows against the goal.');
+    }
+    const buttons = settings.map(label => button(label, () => change(label)));
+    choices.append(...buttons);
+    function update(message) {
+      const ref = lesson.monitorPhoto(state);
+      const record = window.TEXTBOOK_MEDIA[typeof ref === 'string' ? ref : ref.id];
+      image.alt = record.alt || '';
+      image.classList.toggle('is-flip', !!ref.flip);
+      image.src = new URL(record.file, mediaBase).href;
+      buttons.forEach((btn, i) => {
+        const k = settings[i].toLowerCase();
+        const active = direction ? state.zone === k : quality ? state.lights.key.soft === (i === 1) :
+          fill ? (state.lights.fill?.level || 0) === i * 25 : !!state.lights[k]?.on;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.textContent = settings[i] + (active ? ' ✓' : '');
+      });
+      task.textContent = step < lesson.goals.length ? (step + 1) + ' of ' + lesson.goals.length +
+        ' · ' + lesson.goals[step].text : 'Challenge complete. Try other setups or start again.';
+      feedback.textContent = message;
+    }
+    reset();
+    const controls = el('div', 'lv-group', el('h2', 'lv-goal-text', fill ? 'Fill level' : 'Lighting'),
+      choices, el('div', 'lv-group-row', button('Start over', reset)));
+    controls.setAttribute('data-dept', 'light');
+    return el('main', 'lv-app photo-studio', status, el('div', 'lv-work', screen, controls));
+  }
+
   const T = window.Textbook;
-  if (!T || !T.blocks) return;
+  if (!T?.blocks) {
+    window.StudioLightingPhotos = photoStudio;
+    return;
+  }
+
   T.blocks['studio-room'] = block => {
-    const lesson = LESSONS[block.lesson];
-    if (!lesson || !window.ProductionStudio) {
+    if (!Object.hasOwn(LESSONS, block.lesson)) {
       console.error('Studio lesson not available: ' + block.lesson);
       return { el: T.el('div', { className: 'placeholder' }, 'Studio activity unavailable.'), wide: true };
     }
 
-    const done = el => ({ el, wide: true, interactive: true, printNote: 'Studio activity: open this topic online to try it.' });
-
-    /* Lessons not marked live (camera, sound, the full interview) run in the stepped exercise: it has the goals,
-       the camera and sound controls they test, and the photo monitor. One tool per lesson, so no tabs. */
-    if (!lesson.live) {
-      const guide = T.el('div', { className: 'studio-room' });
-      const mountGuide = () => window.ProductionStudio.mount(guide, {
-        lockDepartments: true, ...lesson, ...(block.options || {}), embed: true, root: T.url('')
-      });
-      // Mount once the block is on the page, so the set can measure itself.
-      requestAnimationFrame(() => requestAnimationFrame(mountGuide));
-      return done(T.el('div', { className: 'st-lesson no-print' }, guide));
-    }
-
-    /* Live lessons run entirely in the Live 3D Studio: its own step bar carries the goals. */
-    const url = new URL(T.url('production-studio/live.html'));
+    const url = new URL(T.url('production-studio/index.html'));
     url.searchParams.set('embed', '1');
     url.searchParams.set('lesson', block.lesson);
-    // Only the departments this topic teaches can be adjusted; the rest of the set stays as dressing.
-    const departments = Object.keys(lesson.departments || {}).filter(key => lesson.departments[key]);
-    if (departments.length) url.searchParams.set('dept', departments.join(','));
     const frame = T.el('iframe', { className: 'st-lesson-frame', id: T.uid() + '-live',
-      title: 'Live 3D Studio', src: url.href, loading: 'lazy', height: '620' });
+      title: 'Production Studio', loading: 'lazy', src: url.href, height: '620' });
     const frameOrigin = url.protocol === 'file:' ? 'null' : url.origin;
     window.addEventListener('message', event => {
       if (event.source !== frame.contentWindow || event.origin !== frameOrigin ||
           event.data?.type !== 'live-studio:size') return;
       const height = event.data.height;
-      if (Number.isFinite(height) && height > 0) frame.height = Math.ceil(height);
+      if (Number.isFinite(height) && height > 0 && +frame.height !== Math.ceil(height)) frame.height = Math.ceil(height);
     });
-    return done(T.el('div', { className: 'st-lesson no-print' }, frame));
+    return { el: T.el('div', { className: 'st-lesson no-print' }, frame), wide: true, interactive: true,
+      printNote: 'Studio activity: open this topic in the textbook to try it.' };
   };
 })();

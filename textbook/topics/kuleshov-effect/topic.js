@@ -12,14 +12,14 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "What must stay identical to test the effect?",
+      "Which element must be identical in both silent cuts to isolate the effect of the food?",
       "The face clip and its length",
       "Only the location of the camera",
       "A new expression would give another reason for the change.",
       [
         [
-          "The music under the scene",
-          "Music can change too, but the test is about the face."
+          "The plate in both shots",
+          "The food is the one thing we want to change."
         ],
         [
           "The colour of the object",
@@ -69,7 +69,7 @@ Textbook.postTopic({
     "Identify the shot that changes a viewer’s inference.",
     "Compare two readings of one unchanged face."
   ],
-  "realCamera": "Film a neutral look once. Cut it next to lunch, a marked paper and a gift. Ask a partner what changes.",
+  "realCamera": "Pair the same two-second face clip with a trophy and then a torn ticket. Ask what the person feels and which image gave that clue.",
   "briefs": [
     [
       "A neutral face follows an untouched birthday cake. Which interpretation has support?",
@@ -102,9 +102,13 @@ Textbook.postTopic({
   "teachTitle": "Same face, different feeling",
   "teachIntro": "The shot next to a face changes how we read it.",
   "teach": [
-    "In the 1920s the Soviet filmmaker Lev Kuleshov showed audiences the same blank face of an actor, cut next to different shots: a bowl of soup, a child, a coffin. Viewers praised the actor’s hunger, tenderness and grief, even though the face never changed.",
-    "This is the [[Kuleshov effect|kuleshov-effect]]. A [[reaction shot|reaction-shot]] does not carry its meaning alone. Viewers borrow [[context|context]] from the shot before it and decide what the person must be feeling.",
+    "The [[Kuleshov effect|kuleshov-effect]] takes its name from filmmaker Lev Kuleshov. Try a version of the experiment here. Watch the same face beside different objects and notice what you imagine the person is thinking.",
+    "A [[reaction shot|reaction-shot]] invites viewers to connect an expression to something nearby. One viewer might read a face beside soup as hungry. Another might see disappointment. The object gives [[context|context]] for both readings.",
     "Editors use this all the time. A neutral face after a birthday cake can read as happy or as lonely, depending on what came before. To test it, change only the neighbouring shot and keep the face clip exactly the same."
   ],
-  "practiceTitle": "Change the context"
+  "practiceTitle": "Change the context",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Two silent cuts</text><rect x=\"12\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">A   Soup</text><rect x=\"180\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"187.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">Face • 2 s</text><rect x=\"12\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">B   Cake</text><rect x=\"180\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"187.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">Face • 2 s</text></svg>",
+    "alt": "Two silent cuts. A   Soup → Face • 2 s. B   Cake → Face • 2 s."
+  }
 });

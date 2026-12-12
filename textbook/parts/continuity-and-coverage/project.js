@@ -1,9 +1,9 @@
 /* Part 6 project: brief, planning sheets and rubric (printable). */
 window.TEXTBOOK_PROJECT = {
   part: 'continuity-and-coverage',
-  title: 'The Handoff: a 30-second continuity sequence',
-  time: 'About 3 class periods: plan, film, edit',
-  brief: '<p>Film a short scene where <strong>something gets passed from one person to another</strong>: a note, a key, a phone, a snack. One person walks in, the handoff happens, and someone leaves. It should run 30 to 45 seconds.</p><p>Your goal is invisible editing. If you do it well, viewers won’t notice a single cut. Use the rules from this part to make every cut feel smooth.</p>',
+  title: 'The Handoff: a 30–45 second continuity sequence',
+  time: 'Two periods to shoot, one to edit after Part 8',
+  brief: '<p>Film a short scene where <strong>something gets passed from one person to another</strong>: a note, a key, a phone, a snack. One person walks in, the handoff happens, and someone leaves. It should run 30 to 45 seconds.</p><p>Show the matching hand positions on two takes now. After Part 8, cut the scene. Ask a viewer what changed hands and where each person went. Fix any repeated or missing movement and replay the cut.</p>',
   requirements: [
     'Starts with an [[establishing shot]] that shows where we are.',
     'A person [[exits the frame|exit-the-frame]] in one shot and enters the next, keeping [[screen direction]].',
@@ -25,7 +25,7 @@ window.TEXTBOOK_PROJECT = {
     'No shot crosses the line.',
     'Props, costumes and hands match across every cut.',
     'Every shot is steady and in focus.',
-    'I watched the whole sequence from start to finish before exporting.'
+    'I watched the whole sequence from start to finish after editing.'
   ],
   rubricLevels: ['4 · Strong', '3 · Solid', '2 · Developing', '1 · Beginning'],
   rubric: [

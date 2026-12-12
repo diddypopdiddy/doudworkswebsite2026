@@ -42,7 +42,7 @@
     side: ['Side', -4.75, .326, 4.76, 100],
     back: ['Back', .52, -4.4, 7.18, 100],
     top: ['Top', 0, 1.54, GRID_HEAD, 100, 'grid'],
-    under: ['Under', 0, 1.16, 1.25, 52]
+    under: ['Under', 0, 1.16, 1.25, 50]
   };
   /* Where new lights go, in order: key, fill, back. x, z, height, dimmer, softbox. */
   const SPOTS = [[-4.2, 4.2, 6.5, 100, true], [4.2, 4.2, 6, 50, true], [4.8, -3.4, 7.5, 60, false]];
@@ -62,19 +62,70 @@
     fill: 'Lifts the shadows the key leaves on the far cheek.',
     back: 'Puts a rim on the hair and shoulders so they stand out from the wall.'
   };
-  const SHOTS = [['wide', 'Wide', 11, 12], ['medium', 'Medium', 7.5, 20], ['mcu', 'MCU', 6.67, 24], ['close', 'Close-up', 5, 30]];
-  const DEFAULT_SUBJECT = 'subject_ellis';
-  const SUBJECTS = {
-    [DEFAULT_SUBJECT]: 'Ellis',
-    subject_taylor: 'Taylor',
-    subject_amara: 'Maya'
-  };
+  const SHOTS = [['wide', 'Wide', 11, 12], ['medium', 'Medium', 7.5, 20], ['mcu', 'Medium close-up', 6.67, 24], ['close', 'Close-up', 5, 30]];
+  const DEFAULT_SUBJECT = 'subject_amara';
+  const SUBJECTS = { [DEFAULT_SUBJECT]: 'Amara', subject_ellis: 'Ellis', subject_taylor: 'Taylor' };
   const MAX_LIGHTS = 3;
   const SOFTBOX_SIDE = 2;                             // feet: the softbox front is 2 ft square
   const AREA_SHARE = 0.4;                             // share of a softbox's light sent from its whole face (see addLight)
   const BOUNCE = 0.07;                                // room bounce as a share of the light reaching the subject: about 4 stops under
   const MONITOR_EXPOSURE = 0.92;                        // the camera's fixed exposure, set so the reference key exposes skin correctly
   const SET_LAYER = 1;                                // helpers the set view sees and the monitor does not
+
+  // One optical axis drives the mesh, shadow camera, lamp, plan, aim guide and readout.
+  // Pan is measured to the operator's right when standing behind the lamp.
+  const headPoint = light => new T.Vector3(light.x, light.height, light.z);
+  const power = light => light.on ? clamp(light.level, 0, 100) / 100 : 0;
+  const beamAngle = light => light.soft ? 1.02 : .55;
+  const penumbra = light => light.soft ? 1 : .3;
+  const outputAtFull = light => KEY_CANDELA * (light.soft ? SOFTBOX_LOSS : 1);
+  function aimPoint(light) {
+    if (!light.pan && !light.tilt) return FACE.clone();
+    const head = headPoint(light), d = FACE.clone().sub(head);
+    // Work in the head's local frame so even a vertical grid lamp has two useful controls.
+    const forward = d.clone().normalize();
+    const right = forward.clone().cross(new T.Vector3(0, 1, 0));
+    if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
+    right.normalize();
+    const up = right.clone().cross(forward);
+    const pan = T.MathUtils.degToRad(light.pan), tilt = T.MathUtils.degToRad(light.tilt);
+    const axis = forward.multiplyScalar(Math.cos(pan) * Math.cos(tilt))
+      .addScaledVector(right, Math.sin(pan) * Math.cos(tilt)).addScaledVector(up, Math.sin(tilt));
+    // Stop the visual guide at the room boundary. Aiming never changes the stand position.
+    const bounds = new T.Box3(new T.Vector3(ROOM.x0, 0, ROOM.z0), new T.Vector3(ROOM.x1, ROOM.h, ROOM.z1));
+    const end = new T.Ray(head, axis).intersectBox(bounds, new T.Vector3());
+    return head.addScaledVector(axis, Math.max(1.65, Math.min(d.length(), end ? head.distanceTo(end) : Infinity)));
+  }
+  function sourcePoint(light, target = aimPoint(light)) {
+    const head = headPoint(light);
+    const extension = light.fixture?.asset ? (light.soft ? 1.40 : .078) : (light.soft ? 1.55 : .30);
+    return head.addScaledVector(target.clone().sub(head).normalize(), extension);
+  }
+  const distanceToFace = light => sourcePoint(light).distanceTo(FACE);
+  // Incident estimate on a meter facing this lamp, before occlusion. The renderer uses feet,
+  // so this remains a relative measure, not a claim about real-world lux or skin exposure.
+  function luxAtFace(light) {
+    const target = aimPoint(light), source = sourcePoint(light, target);
+    const toFace = FACE.clone().sub(source), d2 = Math.max(.01, toFace.lengthSq());
+    const cosine = target.sub(headPoint(light)).normalize().dot(toFace.normalize());
+    const a = beamAngle(light);
+    const direct = T.MathUtils.smoothstep(cosine, Math.cos(a), Math.cos(a * (1 - penumbra(light)))) / d2;
+    const area = Math.max(0, cosine) / (d2 + SOFTBOX_SIDE ** 2 / Math.PI);
+    return outputAtFull(light) * power(light) * (light.soft ? direct * (1 - AREA_SHARE) + area * AREA_SHARE : direct);
+  }
+
+  // Floor contact survives in the indirect light between the real cast shadows.
+  function contactTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const g = canvas.getContext('2d'), gradient = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, 'rgba(0,0,0,.42)');
+    gradient.addColorStop(.5, 'rgba(0,0,0,.21)');
+    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 64, 64);
+    return new T.CanvasTexture(canvas);
+  }
 
   const mat = (color, rough = 0.8, metal = 0, extra) => new T.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
   function mesh(geometry, material, x = 0, y = 0, z = 0) {
@@ -314,14 +365,50 @@
     let subject = buildFallbackSubject();
     const sideTable = buildSideTable();
     scene.add(buildRoom(), sideTable, subject);
+    const contact = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      new T.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, toneMapped: false }));
+    function ground(parent, width, depth) {
+      const shadow = contact.clone();
+      shadow.scale.set(width, 1, depth);
+      shadow.position.y = .018;
+      parent.add(shadow);
+      return shadow;
+    }
+    ground(scene, 3.8, 3.5);
+    ground(sideTable, 2.3, 2.3);
+    // Faintly trace the selected beam on the teaching view only. No extra lights or shadow maps.
+    const guide = new T.LineSegments(new T.BufferGeometry().setFromPoints(Array.from({ length: 10 }, () => new T.Vector3())),
+      new T.LineBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
+    guide.layers.set(SET_LAYER);
+    guide.frustumCulled = false;
+    scene.add(guide);
+    function updateGuide() {
+      guide.visible = selected?.kind === 'light' && !!power(selected) && !lesson;
+      if (!guide.visible) return;
+      const light = selected, start = light.spot.position, target = light.spot.target.position;
+      const axis = target.clone().sub(start);
+      const r = Math.tan(beamAngle(light) * (1 - penumbra(light) * .5)) * axis.length();
+      const u = new T.Vector3(1, 0, 0).applyQuaternion(light.area.quaternion);
+      const v = new T.Vector3(0, 1, 0).applyQuaternion(light.area.quaternion);
+      const end = [target, target.clone().addScaledVector(u, r), target.clone().addScaledVector(u, -r),
+        target.clone().addScaledVector(v, r), target.clone().addScaledVector(v, -r)];
+      const pos = guide.geometry.attributes.position;
+      end.forEach((pt, i) => {
+        pos.setXYZ(2 * i, start.x, start.y, start.z);
+        pos.setXYZ(2 * i + 1, pt.x, pt.y, pt.z);
+      });
+      pos.needsUpdate = true;
+      guide.material.color.set(lightColor(light));
+      guide.material.opacity = .10 + .23 * Math.sqrt(power(light));
+    }
     scene.add(new T.HemisphereLight('#aab4c8', '#303139', 0.065));          // dim house light, so the room is never black
     // Bounce: light that has hit the floor, paper and walls and come back. A real room always has some, which
     // is why the shadow side of a face is dark but not black. It rises and falls with the lights (see refresh).
     const bounce = new T.HemisphereLight('#d9d4c8', '#8f8c86', 0);
     scene.add(bounce);
     // The set view gets its own soft fill, as if your eyes had adjusted to the room. The monitor does not see it.
-    const viewFill = new T.HemisphereLight('#d7dfe9', '#48454a', .69);
-    const viewKey = new T.DirectionalLight('#ffffff', 1.15);
+    const viewFill = new T.HemisphereLight('#d7dfe9', '#8c919d', 1.24);
+    const viewKey = new T.DirectionalLight('#ffffff', 1.55);
     viewKey.position.set(6, 12, 16);
     viewFill.layers.set(SET_LAYER);
     viewKey.layers.set(SET_LAYER);
@@ -337,10 +424,10 @@
       renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
     } catch {
       host.replaceChildren(el('main', { className: 'lv-app lv-unavailable' },
-        el('h1', { text: 'Live Studio' }),
+        el('h1', { text: 'Production Studio' }),
         el('p', { text: 'This browser could not start 3D graphics.' }),
         opts.embed ? el('p', { text: 'Use the photos earlier in this lesson to compare the setups.' }) :
-          el('a', { href: 'index.html', text: 'Open Production Studio' })));
+          el('a', { href: 'index.html?view=basic', text: 'Practice with photos' })));
       return null;
     }
     renderer.shadowMap.enabled = true;
@@ -372,8 +459,8 @@
     // room you look straight in, like a model with a wall removed.
     const setCamera = new T.PerspectiveCamera(40, 16 / 10, 1, 140);
     setCamera.layers.enable(SET_LAYER);
-    const VIEW_TARGET = new T.Vector3(-0.3, 3.2, 1.6);
-    const VIEW_HOME = { turn: 0.26, lift: 0.4, distance: 19.5 };
+    const VIEW_TARGET = new T.Vector3(-0.12, 3.05, 2.05);
+    const VIEW_HOME = { turn: 0.32, lift: 0.39, distance: 20.5 };
     const view = { ...VIEW_HOME };
     function applyView() {
       view.turn = clamp(view.turn, -1.25, 1.25);
@@ -394,12 +481,14 @@
     /* State */
     let lights = [];
     let serial = 0;
-    const CAMERA_HOME = { x: 0, z: 7, height: 4.7, focal: 24, pan: 0, tilt: 0 };
+    const CAMERA_HOME = { x: 0, z: 7, height: 4.7, focal: 24, pan: 0, tilt: 0, auto: true, focus: 6.65 };
     const cam = { ...CAMERA_HOME, rig: buildCameraRig() };
+    cam.rig.group.traverse(o => o.layers.set(SET_LAYER));
+    ground(cam.rig.group, 3.4, 3.4);
     scene.add(cam.rig.group);
     const models = {};
     const failures = [];
-    let activeSubject;
+    let activeSubject, requestedSubject = DEFAULT_SUBJECT;
     let subjectRequest = 0;
     const mediaBase = new URL((window.TEXTBOOK_CONFIG || {}).mediaBase || 'media/', new URL('../', document.baseURI));
     const modelBase = new URL('studio/', mediaBase);
@@ -408,30 +497,28 @@
     let cameraMic = false;
     let soundOn = false;
     const placedMics = new Set();
-    let listening = '';
-    const audio = new Audio();
-    audio.preload = 'none';
+    const MIC_HOME = { lav: 'collar', boom: 'close' };
+    const placement = { ...MIC_HOME };
     let selected = null;
-    let dirty = true;
+    let dirty = true, shadowsDirty = true;
     applyView();
 
     function addLight(x, z, height, level, soft, mount = 'floor') {
       if (lights.length >= maxLights) return null;
       const fixture = buildFixture();
+      fixture.contact = ground(fixture.group, 3, 3);
       attachFixtureModel(fixture);
       const spot = new T.SpotLight('#fff6e8', 1, 0, 0.6, 0.4, 2);
       spot.castShadow = true;
       spot.shadow.mapSize.set(1024, 1024);
       spot.shadow.camera.near = .15;
       spot.shadow.camera.far = 36;
-      spot.shadow.bias = -.00055;
-      spot.shadow.normalBias = .022;
       // A softbox is a wide source, not a point. Part of its light is sent from the whole 2 ft face, which
       // is what lets it reach around the nose and cheek and puts a square catch-light in the eyes. That part
       // casts no shadow of its own; the spot carries the rest and the shadow.
       const area = new T.RectAreaLight('#fff6e8', 0, SOFTBOX_SIDE, SOFTBOX_SIDE);
       scene.add(fixture.group, spot, spot.target, area);
-      const light = { id: ++serial, kind: 'light', on: true, x, z, height, level, soft, mount, rail: 'long', fixture, spot, area, pinned: !!kit.pinned };
+      const light = { id: ++serial, kind: 'light', on: true, x, z, height, level, soft, pan: 0, tilt: 0, mount, rail: 'long', fixture, spot, area, pinned: !!kit.pinned };
       if (mount === 'grid') snapToGrid(light, x, z);
       fixture.handle.userData.item = light;
       lights.push(light);
@@ -446,7 +533,7 @@
       else releaseVisuals(fixture.stand, fixture.head);
       releaseVisuals(fixture.handle);
       lights = lights.filter(other => other !== light);
-      if (selected === light) selected = lights[0] || cam;
+      if (selected === light) selected = lights.find(can) || (can(cam) ? cam : null);
     }
     function attachFixtureModel(fixture) {
       if (!models.light || fixture.asset) return;
@@ -455,16 +542,6 @@
       releaseVisuals(fixture.stand, fixture.head);
       fixture.group.add(fixture.asset.rig);
     }
-    const headPoint = light => new T.Vector3(light.x, light.height, light.z);
-    function sourcePoint(light) {
-      const pivot = headPoint(light);
-      const aim = FACE.clone().sub(pivot).normalize();
-      // At very close range keep the face outside the housing and the source on the same side.
-      const extension = light.soft ? 1.40 : .078;
-      return pivot.addScaledVector(aim, Math.min(extension, pivot.distanceTo(FACE) * .55));
-    }
-    const distanceToFace = light => sourcePoint(light).distanceTo(FACE);
-    const power = light => light.on ? light.level / 100 : 0;
     /* Position around the subject, seen from above: 0° is straight in front, negative is camera left. */
     const bearing = item => T.MathUtils.radToDeg(Math.atan2(item.x, item.z - FACE.z));
     const reach = item => Math.hypot(item.x, item.z - FACE.z);
@@ -473,7 +550,7 @@
       const a = Math.abs(bearing(light)), rise = light.height - FACE.y;
       const where = reach(light) < 2.5 && rise > 3 ? 'Overhead' :
         (a < 10 ? 'In front of the subject' : a > 170 ? 'Behind the subject' :
-          Math.round(a / 5) * 5 + '° to camera ' + (light.x < 0 ? 'left' : 'right') + (a > 100 ? ', behind the subject' : '')) +
+          Math.round(a / 5) * 5 + '° to studio ' + (light.x < 0 ? 'left' : 'right') + (a > 100 ? ', behind the subject' : '')) +
         (rise > 1 ? ', above eye level' : rise < -1 ? ', below eye level' : ', at eye level');
       return where;
     }
@@ -490,25 +567,25 @@
       if (light.lowered != null && light.level === light.lowered[0]) light.level = light.lowered[1];   // undo an earlier automatic dim
       light.lowered = null;
       if (light.level > level) { light.lowered = [level, light.level]; light.level = level; }
+      light.pan = light.tilt = 0;
       light.mount = mount;
       light.height = height;
       place(light, light.x > .5 && x < -1 ? -x : x, z);
     }
-    /* Illuminance arriving at the face, in the scene's own unit (candela per square foot). */
-    function luxAtFace(light) {
-      const d = distanceToFace(light);
-      return KEY_CANDELA * power(light) * (light.soft ? SOFTBOX_LOSS : 1) / (d * d);
-    }
     function updateLight(light) {
       const { fixture, spot } = light;
       fixture.group.position.set(light.x, 0, light.z);
-      if (fixture.asset) fixture.asset.update(light, FACE);
+      const target = aimPoint(light);
+      fixture.contact.visible = light.mount !== 'grid';
+      fixture.contact.scale.setScalar(light.height < 2.36 ? 1.25 : 3);
+      if (fixture.asset) fixture.asset.update(light, target);
       else {
         fixture.pole.scale.y = Math.max(.2, light.height - .45);
         fixture.pole.position.y = (light.height - .45) / 2 + .02;
         fixture.head.position.set(0, light.height, 0);
-        fixture.head.lookAt(FACE);
+        fixture.head.lookAt(target);
         fixture.softbox.visible = light.soft;
+        fixture.stand.visible = light.mount !== 'grid';
         const glow = power(light);
         fixture.emitterMat.emissiveIntensity = light.soft ? 0 : glow * 3.8;
         fixture.faceMat.emissiveIntensity = light.soft ? glow * 1.55 : 0;
@@ -516,20 +593,23 @@
       fixture.handle.scale.y = light.height + 1.2;
       fixture.handle.position.y = (light.height + 1.2) / 2;
       // The lamp itself. Inverse-square falloff and the angle of the surface are worked out per pixel.
-      spot.position.copy(sourcePoint(light));
-      spot.target.position.copy(FACE);
-      const output = KEY_CANDELA * power(light) * (light.soft ? SOFTBOX_LOSS : 1);
+      spot.position.copy(sourcePoint(light, target));
+      spot.target.position.copy(target);
+      const output = outputAtFull(light) * power(light);
       spot.intensity = output * (light.soft ? 1 - AREA_SHARE : 1);
       // Luminance of the face = intensity / area, so both parts together still obey the inverse-square law.
       light.area.visible = light.soft;
       light.area.intensity = output * AREA_SHARE / (SOFTBOX_SIDE * SOFTBOX_SIDE);
       light.area.position.copy(spot.position);
-      light.area.lookAt(FACE);
-      spot.angle = light.soft ? 1.02 : 0.55;
-      spot.penumbra = light.soft ? 1 : 0.3;
+      light.area.lookAt(target);
+      spot.angle = beamAngle(light);
+      spot.penumbra = penumbra(light);
       // A bigger source, or a closer one, gives a softer shadow edge.
-      const size = light.soft ? 2 : 0.5;
-      spot.shadow.radius = clamp(size / Math.max(1.5, distanceToFace(light)) * 34, 1.2, 14);
+      // Radius is in shadow texels. Compensate for the softbox's wider projection.
+      const size = light.soft ? SOFTBOX_SIDE : .22;
+      spot.shadow.radius = clamp(size * 42 / (Math.max(1.5, distanceToFace(light)) * Math.tan(spot.angle)), 1, 15);
+      spot.shadow.normalBias = light.soft ? .013 : .007;
+      spot.shadow.bias = -.00015;
       spot.shadow.camera.fov = T.MathUtils.radToDeg(spot.angle) * 2;
     }
     function updateCamera() {
@@ -537,7 +617,9 @@
       rig.group.position.set(cam.x, 0, cam.z);
       const subjectDistance = new T.Vector3(cam.x, cam.height, cam.z).distanceTo(FACE);
       const frameTarget = FACE.clone();
-      frameTarget.y -= Math.min(.48, .36 * subjectDistance * SENSOR_HALF_H / cam.focal);
+      // Leave room for the tallest hair and the lens's offset from the tripod in a close-up.
+      const halfHeight = Math.max(0, subjectDistance - .55) * SENSOR_HALF_H / cam.focal;
+      frameTarget.y -= Math.min(.48, .36 * halfHeight, Math.max(0, halfHeight - .60));
       if (rig.asset) {
         rig.asset.update(cam, frameTarget, monitorCamera);
         rig.handle.scale.y = cam.height + 1;
@@ -564,11 +646,12 @@
       rig.top.position.set(0, cam.height + 0.08, 0);
       const dx = frameTarget.x - cam.x, dy = frameTarget.y - cam.height, dz = frameTarget.z - cam.z;
       rig.top.rotation.order = 'YXZ';
-      rig.top.rotation.set(Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0);
+      rig.top.rotation.set(Math.atan2(dy, Math.hypot(dx, dz)) + T.MathUtils.degToRad(cam.tilt),
+        Math.atan2(-dx, -dz) - T.MathUtils.degToRad(cam.pan), 0, 'YXZ');
       rig.handle.scale.y = cam.height + 1;
       rig.handle.position.y = (cam.height + 1) / 2;
       monitorCamera.position.set(cam.x, cam.height, cam.z);
-      monitorCamera.lookAt(frameTarget);
+      monitorCamera.quaternion.copy(rig.top.quaternion);
       monitorCamera.fov = 2 * T.MathUtils.radToDeg(Math.atan(SENSOR_HALF_H / cam.focal));
       monitorCamera.updateProjectionMatrix();
     }
@@ -576,20 +659,23 @@
     cam.rig.handle.userData.item = cam;
 
     /* ---------- Page ---------- */
-    /* Departments this studio teaches. A lesson embed can narrow it (live.html?dept=camera). */
+    /* Departments this studio teaches. A lesson embed can narrow it (index.html?dept=camera). */
     const allow = new Set(String(opts.dept || 'light,camera,sound').split(',').map(s => s.trim()).filter(Boolean));
     const can = item => !!item && !item.fixed && allow.has(item.kind === 'light' ? 'light' : 'camera');
-    // A pinned light (kit.pinned) can be selected and adjusted but stays where the lesson put it.
-    const movable = item => can(item) && !item.pinned;
-    const startSound = !!opts.dept && allow.has('sound');
-    /* A lesson (production-studio/live.html?lesson=slug) narrows the kit and adds goals that tick off. */
+    const startSound = !!(opts.dept || opts.startSound) && allow.has('sound');
+    /* A lesson (production-studio/index.html?lesson=slug) narrows the kit and adds goals that tick off. */
     const lesson = opts.lesson || null;
-    // A lesson with stand-in photos: the monitor is always the photo, at one fixed framing.
-    const photoOnly = !!lesson?.monitorPhoto;
+    const lightStudy = !!lesson?.monitorPhoto;
+    const cameraTools = lesson?.camera?.controls;
+    const cameraAllows = key => allow.has('camera') && (!cameraTools || cameraTools.includes(key));
+    const canSlide = item => can(item) && !item.pinned && (item !== cam || lesson?.camera?.move !== false);
+    const movable = item => canSlide(item) || (item === cam && cameraAllows('height'));
+    const soundStudy = lesson && allow.size === 1 && allow.has('sound');
+    const interview = lesson && allow.size === 3;
     const kit = lesson?.light || {};
     const maxLights = kit.max || MAX_LIGHTS;
     const allowSoft = kit.softbox !== false, allowDimmer = kit.dimmer !== false, allowRemove = kit.removable !== false;
-    /* Photo lessons only offer controls that change the picture on the monitor:
+    /* Guided lighting exercises keep their controls focused:
        kit.height === false  the stand height is set by the position, so there is no height slider or lifting;
        kit.snap              a dragged light settles on the nearest of the lesson's positions (kit.marks);
        kit.pinned            lights stay where the lesson puts them. */
@@ -606,7 +692,8 @@
       if (a > 22) return 'angle';
       return 'front';
     }
-    const strength = light => light.level * (light.soft ? SOFTBOX_LOSS : 1) / Math.max(1, distanceToFace(light) ** 2);
+    // Keep job names stable when isolating a lamp with its switch.
+    const strength = light => luxAtFace({ ...light, on: true });
     let roleOf = new Map(), roleKey = '', lastKey = null;
     function computeRoles() {
       roleOf = new Map();
@@ -640,7 +727,10 @@
       const same = lights.filter(other => roleFor(other) === role);
       return ROLES[role][0] + (same.length > 1 ? ' ' + (same.indexOf(light) + 1) : '');
     }
-    const lightLetter = light => ROLES[roleFor(light)][1];
+    const lightLetter = light => {
+      const same = lights.filter(other => roleFor(other) === roleFor(light));
+      return ROLES[roleFor(light)][1] + (same.length > 1 ? same.indexOf(light) + 1 : '');
+    };
     const lightColor = light => lights.length > 1 ? ROLES[roleFor(light)][2] : SOLO;
     const lightBadge = (light, cls) => el('span', { className: 'lv-badge' + (cls ? ' ' + cls : ''), style: '--c:' + lightColor(light) }, lightLetter(light));
     const deptOf = item => item ? (item.kind === 'light' ? 'light' : 'camera') : '';
@@ -671,56 +761,111 @@
     const subjectButtons = Object.entries(SUBJECTS).map(([key, name]) =>
       el('button', { type: 'button', 'data-subject': key, 'aria-pressed': 'false', onclick: () => chooseSubject(key) }, name));
     const soundToggle = el('button', { type: 'button', className: 'lv-switch lv-switch-sound', role: 'switch', 'aria-checked': 'false',
-      hidden: !allow.has('sound'),
+      hidden: !allow.has('sound') || !!lesson, 'data-key': 'sound',
       onclick: () => {
         soundOn = !soundOn;
-        if (soundOn) loadMicrophones();
-        else audio.pause();
+        if (soundOn) {
+          if (!placedMics.size) placedMics.add('lav');
+          loadMicrophones();
+          selected = null;
+        } else {
+          selected = can(cam) ? cam : lights.find(can) || null;
+        }
         updateSound();
-        refresh(false);
+        refresh(true);
       }
     }, el('span', { className: 'lv-switch-track', 'aria-hidden': 'true' }), icon('mic'), 'Sound');
-    const micPanel = el('section', { className: 'lv-sound', 'aria-label': 'Microphone kit', hidden: true });
+    const micPanel = el('section', { className: 'lv-sound', 'aria-label': 'Microphones and mixing board', hidden: true });
     const micList = el('div', { className: 'lv-sound-mics', role: 'group', 'aria-label': 'Place microphones' });
     const micButtons = {};
-    const soundMessage = el('span', { className: 'lv-sound-message', role: 'status' });
-    const listen = el('button', { type: 'button', className: 'lv-chip lv-listen', disabled: true, onclick: async () => {
-      const sample = window.TEXTBOOK_MEDIA?.[modelsAPI.soundItems[listening]?.audio];
-      if (!sample) return;
-      audio.src = new URL(sample.file, mediaBase).href;
-      try { await audio.play(); soundMessage.textContent = ''; }
-      catch { soundMessage.textContent = 'The sound sample is unavailable.'; }
-    } }, 'Listen');
+    const mixHost = el('div', { className: 'lv-mix-host' });
+    let takeReady = false, clipSeen = false;
+    const mixer = window.StudioMix.mount(mixHost, {
+      mediaBase,
+      onChange: recordLessonProgress,
+      onStart: () => { takeReady = !!interview && lessonState().ready; },
+      onClip: () => { clipSeen = true; checkGoals(); },
+      onTake: take => {
+        if (!lesson) return;
+        checkGoals({ ...take, interview: takeReady && take.throughout.includes('lav') && lessonState().ready });
+      }
+    });
+    window.addEventListener('pagehide', () => mixer.stop());
+    const soundMessage = el('p', { className: 'lv-sound-message', role: 'status' });
+    const positions = {};
+    const placementGroups = [];
+    const availableMics = lesson?.sound?.mics.map(id => id === 'camera-mic' ? 'camera' : id);
+    const fixedMix = ['interview', 'compare'].includes(lesson?.sound?.start);
     for (const [key, mic] of Object.entries(modelsAPI.soundItems)) {
-      const button = el('button', { type: 'button', className: 'lv-chip', 'aria-pressed': 'false', onclick: () => {
-        audio.pause();
-        if (placedMics.has(key)) {
-          placedMics.delete(key);
-          if (listening === key) listening = [...placedMics].at(-1) || '';
-        } else {
-          placedMics.add(key);
-          listening = key;
-        }
+      if (availableMics && !availableMics.includes(key)) continue;
+      const button = el('button', { type: 'button', className: 'lv-chip', 'data-key': 'mic-' + key, 'aria-pressed': 'false', onclick: () => {
+        if (placedMics.has(key)) placedMics.delete(key);
+        else placedMics.add(key);
         updateSound();
         refresh(false);
       } }, mic.name);
       micButtons[key] = button;
       micList.append(button);
     }
+    function positionButtons(key, title, options) {
+      const buttons = options.map(([value, name]) => el('button', { type: 'button', 'data-key': key + '-' + value,
+        onclick: () => { placement[key] = value; updateSound(); refresh(false); }
+      }, name));
+      const row = el('div', { className: 'lv-group-row' }, el('span', { className: 'lv-label', text: title }),
+        el('div', { className: 'lv-seg', role: 'group', 'aria-label': title + ' position' }, buttons));
+      positions[key] = () => {
+        row.hidden = !placedMics.has(key);
+        buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i][0] === placement[key])));
+      };
+      placementGroups.push(row);
+    }
+    if (!fixedMix) {
+      positionButtons('lav', 'Lavalier', [['collar','Collar'], ['low','Low on shirt']]);
+      positionButtons('boom', 'Boom', [['close','Close'], ['high','Higher']]);
+    }
+    function micPreset(key, title, ids) {
+      return el('button', { type: 'button', className: 'lv-chip lv-chip-sm', 'data-key': key, onclick: () => {
+        placedMics.clear();
+        ids.forEach(id => placedMics.add(id));
+        Object.assign(placement, MIC_HOME);
+        mixer.restore({ channels: Object.fromEntries(ids.map((id, i) => [id, { mute: i > 0 }])) });
+        updateSound();
+        refresh(false);
+      } }, title);
+    }
     micPanel.append(
-      el('div', { className: 'lv-insp-head' }, el('span', { className: 'lv-badge lv-badge-lg' }, icon('mic')),
-        el('div', { className: 'lv-insp-title' }, el('h2', { text: 'Microphones' }),
-          el('p', { className: 'lv-insp-sub', text: 'Place one or more, then listen to the one you placed last.' }))),
-      el('div', { className: 'lv-group lv-sound-body' }, micList, el('div', { className: 'lv-group-row' }, listen, soundMessage)));
+      el('div', { className: 'lv-group lv-sound-body' },
+        lesson ? null : el('div', { className: 'lv-group-row' }, el('span', { className: 'lv-label', text: 'Mic setups' }),
+          micPreset('interview','Interview', ['lav','boom']), micPreset('distance','Near and far', ['desk','phone','room']),
+          micPreset('clear-mics','Clear mics', [])),
+        fixedMix ? null : micList,
+        fixedMix ? null : el('div', { className: 'lv-group-row' }, placementGroups), soundMessage, mixHost));
+    function syncMix() {
+      // The mic rides the camera body. Extending the zoom lens cannot move it.
+      const distance = Math.hypot(reach(cam), cam.height - FACE.y);
+      const range = distance < 5.5 ? 'close' : distance < 8.5 ? 'middle' : 'far';
+      const channels = soundOn ? [...placedMics].map(id => {
+        let { name, audio } = modelsAPI.soundItems[id];
+        if (id === 'camera') { audio = 'p5-distance-shotgun-' + range; }
+        if (id === 'lav' && placement.lav === 'low') audio = 'p5-distance-lav-middle';
+        if (id === 'boom' && placement.boom === 'high') audio = 'p5-distance-shotgun-middle';
+        return { id, name, audio };
+      }) : [];
+      mixer.sync(channels);
+      soundMessage.textContent = !channels.length ? (lesson ? 'Choose a microphone.' : 'Choose a microphone or start with Interview.') :
+        failures.includes('microphones') ? 'The 3D microphones could not load. You can still compare the recordings.' :
+        placedMics.has('camera') ? 'The mic moves with the tripod. Zoom alone keeps the same sound.' : '';
+      soundMessage.hidden = !soundMessage.textContent;
+    }
     function updateSound() {
-      micPanel.hidden = !soundOn;
+      micPanel.hidden = !soundOn || !!selected;
       soundToggle.setAttribute('aria-checked', String(soundOn));
+      Object.values(positions).forEach(sync => sync());
+      microphoneKit?.position?.({ ...placement, subject: activeSubject });
       for (const [key, button] of Object.entries(micButtons)) {
-        button.disabled = !microphoneKit;
         button.setAttribute('aria-pressed', String(placedMics.has(key)));
         if (microphoneKit?.kit[key]) microphoneKit.kit[key].visible = soundOn && placedMics.has(key);
       }
-      // The side table only stands on the set while something sits on it.
       const tableNeeded = soundOn && !!microphoneKit && (placedMics.has('desk') || placedMics.has('phone'));
       if (sideTable.visible !== tableNeeded) { sideTable.visible = tableNeeded; dirty = true; }
       planTable.style.display = tableNeeded ? '' : 'none';
@@ -729,9 +874,7 @@
         cam.rig.asset?.attachMic(attached ? microphoneKit.camera() : null);
         cameraMic = attached;
       }
-      listen.disabled = !listening || !microphoneKit;
-      listen.textContent = listening ? 'Listen to the ' + modelsAPI.soundItems[listening].name.toLowerCase() : 'Listen';
-      soundMessage.textContent = microphoneKit ? '' : failures.includes('microphones') ? 'Microphone models are unavailable.' : 'Loading microphone models…';
+      syncMix();
     }
     function addNext() {
       const free = SPOTS.find(([x, z]) => !lights.some(light => Math.hypot(light.x - x, light.z - z) < 2)) || SPOTS[0];
@@ -747,8 +890,9 @@
     }
     const setups = el('div', { className: 'lv-seg lv-seg-sm', role: 'group', 'aria-label': 'Start from a lighting setup. This replaces the lights on the set.' },
       SETUPS.map(([name, count]) => el('button', { type: 'button', 'data-count': count, 'data-key': 'setup-' + count, 'aria-pressed': 'false', onclick: () => setup(count) }, name)));
-    const tags = el('div', { className: 'lv-tags', 'aria-hidden': 'true' });
-    const camTag = el('span', { className: 'lv-tag-cam' }, icon('camera'));
+    const tags = el('div', { className: 'lv-tags', role: 'group', 'aria-label': 'Equipment on the floor' });
+    const camTag = el('button', { type: 'button', tabindex: '-1', 'aria-label': 'Select camera', onclick: () => select(cam) }, icon('camera'));
+    camTag.title = 'Select camera';
     const lightTags = el('div');
     tags.append(camTag, lightTags);
 
@@ -779,7 +923,7 @@
         svg('line', { class: 'lv-plan-beam' }), planHit(), svg('circle', { class: 'lv-plan-dot', r: 1 }), svg('text', { class: 'lv-plan-number' }));
     }
     function setMovable(node, item) {
-      const free = movable(item);
+      const free = canSlide(item);
       node.classList.toggle('is-fixed', !free);
       if (free) node.setAttribute('tabindex', '0');
       else node.removeAttribute('tabindex');
@@ -795,7 +939,8 @@
         node.setAttribute('aria-label', lightName(light) + '. ' + describe(light) + '.');
         node.setAttribute('aria-pressed', String(selected === light));
         node.classList.toggle('off', !power(light));
-        for (const [k, v] of [['x1', light.x], ['y1', light.z], ['x2', 0], ['y2', FACE.z]]) beam.setAttribute(k, v);
+        const aim = light.spot.target.position;
+        for (const [k, v] of [['x1', light.x], ['y1', light.z], ['x2', aim.x], ['y2', aim.z]]) beam.setAttribute(k, v);
         for (const shape of [hit, dot]) { shape.setAttribute('cx', light.x); shape.setAttribute('cy', light.z); }
         number.setAttribute('x', light.x);
         number.setAttribute('y', light.z + .42);
@@ -803,7 +948,8 @@
         node.style.setProperty('--c', lightColor(light));
       });
       // The camera, and a wedge for what its lens takes in.
-      const yaw = Math.atan2(FACE.x - cam.x, FACE.z - cam.z) + T.MathUtils.degToRad(cam.pan);
+      const lens = monitorCamera.getWorldDirection(new T.Vector3());
+      const yaw = Math.atan2(lens.x, lens.z);
       const half = Math.atan(SENSOR_HALF_H * 16 / 9 / cam.focal);
       const edge = a => (cam.x + Math.sin(a) * 9).toFixed(2) + ' ' + (cam.z + Math.cos(a) * 9).toFixed(2);
       planView.setAttribute('d', 'M' + cam.x.toFixed(2) + ' ' + cam.z.toFixed(2) + ' L' + edge(yaw - half) + ' L' + edge(yaw + half) + 'Z');
@@ -814,13 +960,14 @@
       planCamera.setAttribute('aria-label', 'Camera, ' + reach(cam).toFixed(1) + ' feet from the subject.');
       planCamera.setAttribute('aria-pressed', String(selected === cam));
     }
+    const mark = item => item.kind === 'light' ? { x: item.x, z: item.z, height: item.height, rail: item.rail } : { x: item.x, z: item.z, height: item.height };
     let planDrag = null;
     const planPoint = event => new DOMPoint(event.clientX, event.clientY).matrixTransform(plan.getScreenCTM().inverse());
     plan.addEventListener('pointerdown', event => {
       const node = event.target.closest('.lv-plan-item');
-      if (!node || !movable(node.item)) return;
+      if (!node || !canSlide(node.item)) return;
       const item = node.item, point = planPoint(event);
-      planDrag = { item, dx: item.x - point.x, dz: item.z - point.y };
+      planDrag = { item, start: mark(item), dx: item.x - point.x, dz: item.z - point.y };
       plan.setPointerCapture(event.pointerId);
       plan.classList.add('dragging');
       if (selected !== item) select(item);
@@ -831,9 +978,12 @@
       place(planDrag.item, point.x + planDrag.dx, point.y + planDrag.dz);
       refresh(false);
     });
-    const endPlanDrag = () => {
-      if (planDrag) { snapLight(planDrag.item); refresh(true); }
+    const endPlanDrag = event => {
+      const item = planDrag?.item;
+      const cancel = event.type !== 'pointerup';
+      if (item && cancel) Object.assign(item, planDrag.start);
       planDrag = null; plan.classList.remove('dragging');
+      if (item) { if (!cancel) snapLight(item); refresh(true); }
     };
     plan.addEventListener('pointerup', endPlanDrag);
     plan.addEventListener('pointercancel', endPlanDrag);
@@ -843,15 +993,15 @@
     });
     plan.addEventListener('keydown', event => {
       const node = event.target.closest('.lv-plan-item');
-      if (node && movable(node.item)) moveKey(event, node.item);
+      if (node && canSlide(node.item)) moveKey(event, node.item);
     });
     /* Keyboard: arrow keys slide the selected item half a foot, Page Up / Page Down raise and lower it,
        Delete removes a light. Pointer users do all of this by grabbing the gear in the set. */
     const HEIGHTS = { light: [1.25, 10], camera: [3.5, 5.75] };
-    function canLift(item) { return item.kind !== 'light' || (allowHeight && item.mount !== 'grid'); }
+    function canLift(item) { return item === cam ? cameraAllows('height') : allowHeight && !item.pinned && item.mount !== 'grid'; }
     /* Settle a dragged light on the nearest lesson position, on the side of the subject it was dropped. */
     function snapLight(light) {
-      if (!snapMarks || light.kind !== 'light' || directionOf(light)) return;
+      if (!snapMarks || light.kind !== 'light' || snapMarks.includes(directionOf(light))) return;
       const zone = zoneOf(light), a = Math.abs(bearing(light));
       const around = ['front', 'angle', 'side', 'back'].filter(key => snapMarks.includes(key));
       const turn = { front: 0, angle: 45, side: 90, back: 180 };
@@ -880,18 +1030,18 @@
         return;
       }
       const step = { ArrowLeft: [-0.5, 0], ArrowRight: [0.5, 0], ArrowUp: [0, -0.5], ArrowDown: [0, 0.5] }[event.key];
-      if (!step || (snapMarks && item.kind === 'light')) return;   // snapped lights move with the position buttons
+      if (!step || !canSlide(item) || (snapMarks && item.kind === 'light')) return;   // snapped lights move with the position buttons
       event.preventDefault();
       place(item, item.x + step[0], item.z + step[1]);
       refresh(false);
     }
 
     /* ---------- Layout ---------- */
-    const setHint = kit.pinned ? el('p', { className: 'lv-set-hint', 'aria-hidden': 'true' },
-      el('b', { text: 'Drag empty space' }), ' to look around') : snapMarks ? el('p', { className: 'lv-set-hint', 'aria-hidden': 'true' },
-      el('b', { text: 'Drag the stand' }), ' or pick a place below · ', el('b', { text: 'drag empty space' }), ' to look around') : el('p', { className: 'lv-set-hint', 'aria-hidden': 'true' },
-      el('b', { text: 'Drag a stand' }), ' to move it · ', el('b', { text: 'drag a head' }), ' up or down for height · ',
-      el('b', { text: 'drag empty space' }), ' to look around');
+    const setHint = el('p', { className: 'lv-set-hint' }, lesson ?
+      (snapMarks ? 'Drag the light or choose a position below.' :
+        cameraTools && lesson.camera.move ? 'Drag the tripod or choose Near, Middle or Far.' :
+        'Drag empty space to look around.') :
+      'Drag a stand to move it, a head to lift it, or empty space to look around.');
     const liftTag = el('span', { className: 'lv-lift', hidden: true });
     let viewBeforeAbove = null;
     const aboveButton = el('button', { type: 'button', 'aria-pressed': 'false', onclick: () => {
@@ -900,8 +1050,8 @@
       aboveButton.setAttribute('aria-pressed', String(!!viewBeforeAbove));
       applyView();
     } }, 'From above');
-    const planInset = el('figure', { className: 'lv-plan-inset' }, plan);
-    const planButton = el('button', { type: 'button', 'aria-pressed': 'true', 'aria-label': 'Show the bird\'s-eye floor plan', onclick: () => {
+    const planInset = el('figure', { className: 'lv-plan-inset', hidden: true }, plan);
+    const planButton = el('button', { type: 'button', 'data-key': 'plan', 'aria-pressed': 'false', 'aria-label': 'Show the bird\'s-eye floor plan', onclick: () => {
       planInset.hidden = !planInset.hidden;
       planButton.setAttribute('aria-pressed', String(!planInset.hidden));
     } }, 'Plan');
@@ -911,30 +1061,29 @@
       el('button', { type: 'button', 'aria-label': 'Move the view back', onclick: () => { view.distance *= 1.18; applyView(); } }, '−'),
       aboveButton,
       el('button', { type: 'button', onclick: () => { viewBeforeAbove = null; aboveButton.setAttribute('aria-pressed', 'false'); Object.assign(view, VIEW_HOME); applyView(); } }, 'Reset view'));
-    /* Shot sizes: always available under the monitor, even in lessons that only teach lighting. */
+    /* Presets move and zoom together. Isolated camera exercises use the individual controls. */
     const shotOf = key => SHOTS.find(s => s[0] === key);
     function setShot(key) {
       const [, , dist, focal] = shotOf(key);
       Object.assign(cam, { x: 0, z: FACE.z + dist, height: CAMERA_HOME.height, focal, pan: 0, tilt: 0 });
       refresh(true);
     }
-    const shotButtons = SHOTS.map(([key, label]) => el('button', { type: 'button', 'data-shot': key, 'aria-pressed': 'false', onclick: () => setShot(key) }, label));
+    const shotButtons = SHOTS.map(([key, label, distance, focal]) => el('button', { type: 'button', 'data-shot': key,
+      title: 'Set tripod to ' + distance + ' ft and lens to ' + focal + ' mm', 'aria-pressed': 'false', onclick: () => setShot(key) }, label));
     const shotBar = el('div', { className: 'lv-seg lv-seg-sm lv-shots', role: 'group', 'aria-label': 'Shot size' }, shotButtons);
     function syncShots() {
       for (const button of shotButtons) {
         const [, , dist, focal] = shotOf(button.dataset.shot);
-        button.setAttribute('aria-pressed', String(Math.abs(cam.x) < .05 && Math.abs(reach(cam) - dist) < .05 && cam.focal === focal && !cam.pan && !cam.tilt));
+        button.setAttribute('aria-pressed', String(Math.abs(cam.x) < .05 && Math.abs(cam.z - FACE.z - dist) < .05 && Math.abs(cam.height - CAMERA_HOME.height) < .025 && cam.focal === focal && !cam.pan && !cam.tilt));
       }
     }
-    /* A stand-in photo can replace the 3D face on the monitor (lessons set monitorPhoto). */
-    const photo = el('img', { className: 'lv-photo', alt: '', hidden: true });
-    const photoTag = el('span', { className: 'lv-photo-tag', hidden: true, text: 'Stand-in photo' });
-
     /* Lesson goals: one step at a time, ticked off as the student works. */
-    const goals = lesson?.goals || [];
+    const goals = lesson?.roomGoals || lesson?.goals || [];
+    const TRIPOD = [[5, 'Near'], [7.5, 'Middle'], [11, 'Far']];
+    const atMark = distance => Math.abs(cam.x) < .1 && Math.abs(cam.z - FACE.z - distance) < .1;
     let goalIndex = 0, lastWhy = '';
-    const goalBar = el('section', { className: 'lv-goals', 'aria-label': 'Steps', hidden: !goals.length });
-    function renderGoals() {
+    const goalBar = el('section', { className: 'lv-goals', 'aria-label': 'Steps', 'aria-live': 'polite', 'aria-atomic': 'true', hidden: !goals.length });
+    function renderGoals(retry = false) {
       if (!goals.length) return;
       const done = goalIndex >= goals.length;
       goalBar.replaceChildren(
@@ -943,73 +1092,148 @@
           el('b', { className: 'lv-goal-text', text: done ? 'All steps complete.' : goals[goalIndex].text }),
           el('span', { className: 'lv-spacer' }),
           el('span', { className: 'lv-goal-dots', 'aria-hidden': 'true' }, goals.map((g, i) => el('i', { className: i < goalIndex ? 'is-done' : i === goalIndex ? 'is-now' : '' }))),
+          done ? el('a', { href: 'index.html', target: '_blank', rel: 'noopener', text: 'Explore the full studio' }) : null,
           el('button', { type: 'button', className: 'lv-quiet', onclick: () => { goalIndex = 0; lastWhy = ''; reset(); renderGoals(); } }, 'Start over')),
-        ...(lastWhy ? [el('p', { className: 'lv-goal-why', role: 'status' }, el('span', { 'aria-hidden': 'true', text: '✓ ' }), lastWhy)] : []));
+        ...(lastWhy ? [el('p', { className: 'lv-goal-why' }, retry ? null : el('span', { 'aria-hidden': 'true', text: '✓ ' }), lastWhy)] : []));
     }
-    function checkGoals() {
+    function checkGoals(take) {
       const goal = goals[goalIndex];
-      if (!goal) return;
-      let passed = false;
-      try { passed = !!goal.test(lessonState()); } catch { passed = false; }
-      if (!passed) return;
+      if (!goal || planDrag || drag?.item) return;
+      // The active lamp must actually be emitting light before an adjustment earns credit.
+      if (lightStudy && (!lights.length || (!kit.pinned && !power(lights[0])))) return;
+      if (lightStudy && kit.pinned && maxLights === 3 && goalIndex < 3 &&
+          lights.some(l => !power(l))) return;
+      if (lightStudy && kit.pinned && maxLights < 3 && lights.some(l => !power(l))) return;
+      if (!goal.test(lessonState(take))) {
+        if (take && interview && goalIndex === goals.length - 1) {
+          lastWhy = !take.full ? 'Let the take run for all 10 seconds.' : take.clipped ?
+            'Lower Master and try another take.' : 'Keep all three lights on, the face sharp and the collar mic open for the entire take.';
+          renderGoals(true);
+        }
+        return;
+      }
       lastWhy = goal.why || '';
       goalIndex++;
       renderGoals();
     }
-    /* The studio's state in the shape lesson goals expect (shared/studio-lessons.js). */
-    function lessonState() {
+    // Read the monitor projection, not a guessed percentage based on the slider.
+    // Heard channels belong to this take only. Changing a mic cannot reuse old audio.
+    function lessonState(take) {
       const byRole = {}, marks = [];
       for (const light of lights) {
         const role = roleFor(light);
-        // side: which half of the picture the light is on, as the camera sees it ('L' or 'R').
-        if (!byRole[role]) byRole[role] = { level: light.on ? light.level : 0, soft: light.soft, on: light.on, side: light.x < 0 ? 'L' : 'R' };
-        marks.push(role, zoneOf(light));
+        if (!byRole[role]) byRole[role] = { level: light.on ? light.level : 0, soft: light.soft, on: light.on };
+        if (power(light)) marks.push(role, zoneOf(light));
       }
-      const first = lights[0];
-      // The nearest of the five photographed directions, for stand-in photos.
-      let dir = first && zoneOf(first);
-      if (dir === 'angle') dir = Math.abs(bearing(first)) < 45 ? 'front' : 'side';
-      return { lights: byRole, marks, dir: first && first.on ? dir : null, zone: first && zoneOf(first), count: lights.length,
-        side: first ? (first.x < 0 ? 'L' : 'R') : null, firstOn: !!first?.on,
-        cam: { shot: shotName(), focal: cam.focal, dist: +reach(cam).toFixed(1), pan: cam.pan, tilt: cam.tilt } };
+      const point = FACE.clone().project(monitorCamera);
+      const camera = {
+        shot: shotName(), focal: cam.focal, pan: cam.pan, tilt: cam.tilt, grid: gridOn,
+        faceX: 50 + 50 * point.x, eyesY: 50 - 50 * point.y, manual: !cam.auto, sharp: blurMM() <= .02,
+        height: Math.abs(cam.height - FACE.y) < .15 ? 'eye' : cam.height < FACE.y ? 'low' : 'high',
+        mark: TRIPOD.find(([distance]) => atMark(distance))?.[1].toLowerCase()
+      };
+      const mix = mixer.snapshot();
+      const mics = Object.fromEntries([...placedMics].map(id => [id, { ...mix.channels[id], variant: placement[id] }]));
+      const solo = Object.values(mics).some(m => m.solo);
+      const open = Object.keys(mics).filter(id => soundOn && !mics[id].mute && (!solo || mics[id].solo) && mics[id].fader * mix.master > .05);
+      const heard = new Set();
+      for (const id of take?.heard || []) {
+        heard.add(id);
+        if (placement[id]) heard.add(id + '-' + placement[id]);
+      }
+      const boomInFrame = boomVisible();
+      const lit = ['key','fill','back'].every(role => lights.some(l => roleFor(l) === role && luxAtFace(l) > .04));
+      const framed = camera.sharp && camera.shot === 'Medium close-up' && camera.height === 'eye' &&
+        camera.faceX > 10 && camera.faceX < 90 && camera.eyesY > 5 && camera.eyesY < 90;
+      const ready = lit && framed && open.includes('lav') && placement.lav === 'collar' && !boomInFrame;
+      return { lights: byRole, marks, lit, framed, ready, cam: camera, takes: take ? 1 : 0,
+        sound: { mics, open, heard, boomInFrame, clipped: clipSeen, lastTake: take } };
     }
-    function syncPhoto() {
-      // monitorPhoto returns a media id, or { id, flip } when the photographed setup is the mirror image of the student's.
-      let pick = null;
-      if (photoOnly) { try { pick = lesson.monitorPhoto(lessonState()); } catch { pick = null; } }
-      const id = typeof pick === 'string' ? pick : pick?.id;
-      const record = id && window.TEXTBOOK_MEDIA?.[id];
-      photo.hidden = photoTag.hidden = !record;
-      if (!record) return;
-      const src = new URL(record.file, mediaBase).href;
-      if (photo.dataset.src !== src) { photo.src = src; photo.dataset.src = src; }
-      photo.alt = record.alt || '';
-      photo.classList.toggle('is-close', !photoOnly && shotName() === 'Close-up');
-      photo.classList.toggle('is-flip', !!pick?.flip);
+    function recordLessonProgress() {
+      if (interview && mixer.rolling() && takeReady && !lessonState().ready) takeReady = false;
+      checkGoals();
     }
 
+    /* Save plain settings only. Re-create the lights so that the two setups never share a rig. */
+    let saved = null, gridOn = false;
+    const grid = el('div', { className: 'lv-thirds', 'aria-hidden': 'true', hidden: true });
+    const gridButton = el('button', { type: 'button', className: 'lv-chip lv-chip-sm', 'data-key': 'grid',
+      'aria-pressed': 'false', onclick: () => setGrid(!gridOn) }, 'Thirds grid');
+    function setGrid(value) {
+      gridOn = value;
+      grid.hidden = !value;
+      gridButton.setAttribute('aria-pressed', String(value));
+      if (value) checkGoals();
+    }
+    const feedback = el('p', { className: 'lv-feedback', role: 'status' });
+    const comparison = el('span', { className: 'lv-note', role: 'status' });
+    const save = el('button', { type: 'button', className: 'lv-chip lv-chip-sm', 'data-key': 'save',
+      onclick: () => {
+        saved = capture();
+        swap.disabled = false;
+        comparison.textContent = 'Saved for this visit. Change one thing, then swap.';
+      } }, 'Save setup');
+    const swap = el('button', { type: 'button', className: 'lv-chip lv-chip-sm', 'data-key': 'swap', disabled: true,
+      onclick: () => {
+        if (!saved) return;
+        const destination = saved;
+        saved = capture();
+        restoreSetup(destination);
+        comparison.textContent = 'Swapped. Press again to go back.';
+      } }, icon('flip'), 'Swap setups');
+    function capture() {
+      const camera = Object.fromEntries(Object.keys(CAMERA_HOME).map(k => [k, cam[k]]));
+      const lamps = lights.map(({x,z,height,level,soft,on,pan,tilt,mount,rail,lowered}) =>
+        ({x,z,height,level,soft,on,pan,tilt,mount,rail,lowered:lowered?.slice()}));
+      return { camera, lamps, pick: selected === cam ? 'cam' : lights.indexOf(selected),
+        soundOn, mics: [...placedMics], placement: {...placement}, mix: mixer.snapshot(),
+        subject: requestedSubject, gridOn };
+    }
+    function restoreSetup(data) {
+      mixer.stop();
+      [...lights].forEach(removeLight);
+      Object.assign(cam, data.camera);
+      for (const lamp of data.lamps) {
+        const {x,z,height,level,soft,mount} = lamp;
+        Object.assign(addLight(x,z,height,level,soft,mount), lamp);
+      }
+      setGrid(data.gridOn);
+      soundOn = data.soundOn;
+      if (soundOn) loadMicrophones();
+      placedMics.clear();
+      data.mics.forEach(id => placedMics.add(id));
+      Object.assign(placement, data.placement);
+      selected = data.pick === 'cam' ? cam : lights[data.pick] || null;
+      updateSound();
+      mixer.restore(data.mix);
+      if (requestedSubject !== data.subject) chooseSubject(data.subject);
+      refresh(true);
+    }
     const app = el('main', { className: 'lv-app' + (opts.embed ? ' lv-embed' : '') + (lesson ? ' lv-lesson' : '') },
-      // In a lesson the step bar is the header: there is nothing else to show up there.
       lesson && opts.embed ? null : el('header', { className: 'lv-bar' },
-        el('div', { className: 'lv-title' }, el('h1', { text: lesson ? 'Studio' : 'Live Studio' }),
-          opts.embed ? null : el('a', { href: 'index.html', text: 'Production Studio' })),
-        opts.embed ? null : el('p', { className: 'lv-lede', text: 'Move the lights and camera. Watch the result on the monitor.' }),
+        el('div', { className: 'lv-title' }, el('h1', { text: 'Production Studio' }),
+          opts.embed ? null : el('a', { href: '../index.html', text: 'Textbook' })),
         el('span', { className: 'lv-spacer' }),
-        lesson?.monitorPhoto ? null : el('div', { className: 'lv-cast' }, el('span', { className: 'lv-label', text: 'Subject' }),
+        lesson ? null : el('div', { className: 'lv-cast' }, el('span', { className: 'lv-label', text: 'Subject' }),
           el('div', { className: 'lv-seg lv-seg-sm', role: 'group', 'aria-label': 'Subject' }, subjectButtons), subjectStatus),
         soundToggle,
-        goals.length ? null : el('button', { type: 'button', className: 'lv-quiet', onclick: reset }, icon('reset'), 'Reset')),
-      goalBar,
+        lesson ? null : [save, swap],
+        goals.length ? null : el('button', { type: 'button', className: 'lv-quiet', 'data-key': 'reset', onclick: reset }, icon('reset'), 'Reset'),
+        lesson ? null : comparison),
+      goals.length ? goalBar : null,
       el('div', { className: 'lv-work' },
-        el('div', { className: 'lv-set' }, setCanvas, tags, liftTag,
-          el('span', { className: 'lv-pane-tag', 'aria-hidden': 'true', text: 'Studio floor' }), viewBar, setHint, planInset),
-        el('div', { className: 'lv-monitor' }, monitorCanvas, photo, photoOnly ? null : shot, photoTag, photoOnly ? null : shotBar,
-          el('span', { className: 'lv-pane-tag lv-monitor-tag', 'aria-hidden': 'true', text: 'Camera monitor' }))),
+        el('div', { className: 'lv-pane' },
+          el('div', { className: 'lv-pane-head' }, el('span', { className: 'lv-pane-tag', text: 'Studio floor' }), viewBar),
+          el('div', { className: 'lv-set' }, setCanvas, tags, liftTag, planInset), setHint),
+        el('div', { className: 'lv-pane' },
+          el('div', { className: 'lv-pane-head' }, el('span', { className: 'lv-pane-tag lv-monitor-tag', text: 'Camera monitor' }),
+            shot, cameraAllows('grid') ? gridButton : null),
+          el('div', { className: 'lv-monitor' }, monitorCanvas, grid),
+          el('div', { className: 'lv-monitor-foot' }, cameraAllows('shots') ? shotBar : null, feedback))),
       el('div', { className: 'lv-dock' }, rail, controls, micPanel),
       notice, announcer);
     host.replaceChildren(app);
     renderGoals();
-    setTimeout(() => setHint.classList.add('is-gone'), 8000);
     updateSound();
     const setContext = setCanvas.getContext('2d'), monitorContext = monitorCanvas.getContext('2d');
 
@@ -1019,7 +1243,7 @@
     function cardText(item) {
       if (item === cam) return shotName() + ' · ' + cam.focal + ' mm';
       if (!item.on) return 'Switched off';
-      const where = describe(item).split(',')[0];
+      const where = describe(item).split(',')[0].replace('to studio ', '').replace(' of the subject', '').replace('Behind the subject', 'Behind');
       return where + (allowDimmer ? ' · ' + item.level + '%' : '');
     }
     function railCard(item) {
@@ -1029,26 +1253,43 @@
       const card = el('div', { className: 'lv-card' + (selected === item ? ' is-selected' : '') + (!isCam && !item.on ? ' is-off' : '') + (item.fixed ? ' is-fixed' : ''),
         style: isCam ? null : '--c:' + lightColor(item) },
         el('button', { type: 'button', className: 'lv-card-pick', 'data-key': 'pick-' + (isCam ? 'camera' : item.id),
-          'aria-pressed': String(selected === item), disabled: !can(item), onclick: () => select(item) },
+          'aria-pressed': String(selected === item), disabled: !can(item), onclick: () => select(item),
+          onkeydown: event => {
+            if (!movable(item) || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown'].includes(event.key)) return;
+            if (item !== selected) select(item);
+            moveKey(event, item);
+          } },
           isCam ? el('span', { className: 'lv-badge lv-badge-cam' }, icon('camera')) : lightBadge(item),
           el('span', { className: 'lv-card-text' }, el('b', { text: isCam ? 'Camera' : lightName(item) + (item.fixed ? ' (set)' : '') }), sub)));
-      if (!isCam) card.append(el('button', { type: 'button', className: 'lv-card-power', role: 'switch', 'data-key': 'power-' + item.id,
+      if (!isCam && !item.fixed) card.append(el('button', { type: 'button', className: 'lv-card-power', role: 'switch', 'data-key': 'power-' + item.id,
         'aria-checked': String(item.on), 'aria-label': lightName(item) + ' power', title: item.on ? 'Switch off' : 'Switch on',
         onclick: () => { item.on = !item.on; refresh(true); } }, icon('power')));
       return card;
     }
     function syncCards() {
-      for (const [item, sub] of cardSubs) sub.textContent = cardText(item);
+      for (const [item, sub] of cardSubs) {
+        sub.textContent = cardText(item);
+        if (item.kind !== 'light') continue;
+        const card = sub.closest('.lv-card'), toggle = card?.querySelector('.lv-card-power');
+        card?.classList.toggle('is-off', !power(item));
+        if (toggle) {
+          toggle.setAttribute('aria-checked', String(item.on));
+          toggle.title = item.on ? 'Switch off' : 'Switch on';
+        }
+      }
     }
     function renderRail() {
       cardSubs.clear();
       const rows = [];
-      if (allow.has('camera')) rows.push(railCard(cam));
+      if (allow.has('camera') && !cameraTools) rows.push(railCard(cam));
       if (allow.has('light')) {
         rows.push(...lights.map(railCard));
-        if (lights.length < maxLights) rows.push(el('button', { type: 'button', className: 'lv-card-add', 'data-key': 'add', onclick: addNext }, icon('plus'), 'Add a light'));
+        if (lights.length < maxLights) rows.push(el('button', { type: 'button', className: 'lv-card-add', 'data-key': 'add', onclick: addNext },
+          icon('plus'), kit.pinned ? ['Add key light', 'Add fill light', 'Add back light'][lights.length] : 'Add a light'));
       }
-      const foot = allow.has('light') && showSetups ? el('div', { className: 'lv-rail-foot' }, el('span', { className: 'lv-label', text: 'Start from' }), setups) : null;
+      if (soundOn && !soundStudy) rows.push(el('button', { type: 'button', className: 'lv-chip lv-sound-open',
+        'data-key': 'open-mix', 'aria-pressed': String(!selected), onclick: () => select(null) }, icon('mic'), 'Microphones and mixer'));
+      const foot = allow.has('light') && showSetups ? el('div', { className: 'lv-rail-foot' }, setups) : null;
       rail.hidden = !rows.length;
       rail.replaceChildren(el('div', { className: 'lv-rail-cards' }, rows), ...(foot ? [foot] : []));
     }
@@ -1057,12 +1298,19 @@
     let syncers = [];
     function slider(key, label, min, max, step, get, format, onInput) {
       const out = el('output', { text: format(get()) });
-      const input = el('input', { type: 'range', min, max, step, value: get(), 'data-key': key });
+      const input = el('input', { type: 'range', min, max, step, value: get(), 'aria-label': label, 'data-key': key });
       const paint = () => {
         input.style.setProperty('--p', clamp((+input.value - min) / (max - min), 0, 1) * 100 + '%');
         input.setAttribute('aria-valuetext', out.textContent);
       };
-      input.addEventListener('input', () => { out.textContent = format(+input.value); paint(); onInput(+input.value); refresh(false); });
+      input.addEventListener('input', () => {
+        out.textContent = format(+input.value);
+        paint();
+        onInput(+input.value);
+        // Keep pointer capture while a dimmer or aim change causes two lights to trade roles.
+        refresh(false, true);
+      });
+      input.addEventListener('change', () => refresh(false));
       syncers.push(() => {
         if (document.activeElement !== input) { input.value = get(); out.textContent = format(+input.value); }
         paint();
@@ -1084,7 +1332,22 @@
     }
     function renderLightControls(light) {
       const sub = el('p', { className: 'lv-insp-sub' });
-      syncers.push(() => { sub.textContent = describe(light) + (light.on ? '' : ' · switched off'); });
+      const job = ROLE_JOBS[roleFor(light)];
+      syncers.push(() => {
+        const distance = distanceToFace(light).toFixed(1);
+        const relative = Math.round(luxAtFace(light) * 36 / KEY_CANDELA * 100);
+        sub.textContent = !power(light) ? (light.on ? 'Dimmer is at zero.' : 'Switched off. Use the power button to turn it on.') :
+          (job || describe(light)) + (lightStudy ? '' : ' · ' + distance + ' ft from face');
+        sub.title = relative + '% estimated direct light before shadows. A bare lamp at full power, 6 ft away, reads 100%.';
+      });
+      const resetAim = el('button', { type: 'button', className: 'lv-chip lv-chip-sm', 'data-key': 'reset-aim',
+        onclick: () => { light.pan = light.tilt = 0; refresh(false); } }, icon('center'), 'Aim at face');
+      syncers.push(() => { resetAim.disabled = !light.pan && !light.tilt; });
+      const degrees = v => (v > 0 ? '+' : '') + v + '°';
+      const aimGroup = lesson ? null : group('Aim',
+        slider('light-pan', 'Pan', -60, 60, 1, () => light.pan, degrees, v => { light.pan = v; }),
+        slider('light-tilt', 'Tilt', -60, 60, 1, () => light.tilt, degrees, v => { light.tilt = v; }),
+        groupRow(resetAim));
       const flip = el('button', { type: 'button', className: 'lv-chip lv-chip-sm', 'data-key': 'flip', onclick: () => { place(light, -light.x, light.z); refresh(true); } },
         icon('flip'), 'Other side');
       syncers.push(() => { flip.disabled = Math.abs(light.x) < .3; });
@@ -1092,47 +1355,61 @@
       const directionMenu = el('select', { className: 'lv-select', 'data-key': 'direction', 'aria-label': 'Jump to a position',
         onchange: () => { applyDirection(light, directionMenu.value); refresh(true); } },
         el('option', { value: '', disabled: true, text: 'Custom' }),
-        Object.entries(DIRECTIONS).map(([key, [label]]) => el('option', { value: key, text: key === 'angle' ? '45° (key)' : label })));
+        Object.entries(DIRECTIONS).map(([key, [label]]) => el('option', { value: key, text: label })));
       syncers.push(() => { if (document.activeElement !== directionMenu) directionMenu.value = directionOf(light) || ''; });
       // Snap lessons show their few positions as buttons: one press, one place, one picture.
       const directionPicker = snapMarks ? seg('place', 'Light position', snapMarks.map(key => [key, key === 'angle' ? '45°' : DIRECTIONS[key][0]]),
         key => directionOf(light) === key, key => applyDirection(light, key)) : directionMenu;
-      const power = light.pinned ? seg('power', 'Power', [[true, 'On'], [false, 'Off']], v => light.on === v, v => { light.on = v; }) : null;
-      const job = light.pinned ? ROLE_JOBS[roleFor(light)] : null;
       const dims = allowDimmer && (!kit.dimmerRoles || kit.dimmerRoles.includes(roleFor(light)));
-      const lightGroup = allowSoft || dims || power ? group('Light',
-        power,
-        dims ? slider('dimmer', 'Dimmer', 0, 100, 5, () => light.level, v => v + '%', v => { light.level = v; light.lowered = null; }) : null,
-        allowSoft ? seg('soft', 'Light quality', [[false, 'Bare · hard'], [true, 'Softbox · soft']], v => light.soft === v, v => { light.soft = v; }) : null) : null;
+      const lightGroup = allowSoft || dims ? group('Output',
+        dims ? slider('dimmer', 'Dimmer', 0, 100, 5, () => light.level, v => v + '%', v => { light.level = v; light.lowered = null; if (v > 0) light.on = true; }) : null,
+        allowSoft ? seg('soft', 'Light quality', [[false, 'Bare · hard'], [true, 'Softbox · soft']], v => light.soft === v, v => { light.soft = v; if (!light.pinned) place(light, light.x, light.z); }) : null) : null;
       controls.append(
         inspectorHead(lightBadge(light, 'lv-badge-lg'), lightName(light), sub,
           allowRemove ? el('button', { type: 'button', className: 'lv-quiet', 'data-key': 'remove', onclick: () => { removeLight(light); refresh(true); } }, 'Remove') : null),
-        ...(job ? [el('p', { className: 'lv-job', text: job })] : []),
         el('div', { className: 'lv-groups' },
           light.pinned ? null : group('Position',
             groupRow(directionPicker, flip),
             !allowHeight ? null : light.mount === 'grid' ? el('p', { className: 'lv-hint', text: 'Hung from the grid. Pick another position to put it back on a stand.' }) :
               slider('height', 'Height', ...HEIGHTS.light, .05, () => light.height, v => v.toFixed(1) + ' ft', v => setHeight(light, v))),
-          lightGroup));
+          lightGroup, aimGroup));
     }
     function renderCameraControls() {
       const sub = el('p', { className: 'lv-insp-sub' });
-      syncers.push(() => { sub.textContent = 'Lumix G97 on a tripod · ' + reach(cam).toFixed(1) + ' ft away, ' + cam.height.toFixed(1) + ' ft high'; });
+      syncers.push(() => { sub.textContent = 'Lumix G97 · lens ' + monitorCamera.position.distanceTo(FACE).toFixed(1) +
+        ' ft from face · ' + monitorCamera.position.y.toFixed(1) + ' ft high'; });
+      const faceFocus = el('button', { type: 'button', className: 'lv-chip', 'data-key': 'focus-face',
+        onclick: () => { cam.auto = true; refresh(false); } }, 'Focus on face');
+      const focusStatus = el('span', { className: 'lv-hint' });
+      syncers.push(() => {
+        faceFocus.setAttribute('aria-pressed', String(cam.auto));
+        focusStatus.textContent = cam.auto ? 'Auto · follows the face' : 'Manual · holds this distance';
+      });
       const center = el('button', { type: 'button', className: 'lv-chip lv-chip-sm', 'data-key': 'center', onclick: () => { cam.pan = cam.tilt = 0; refresh(true); } },
-        icon('center'), 'Centre');
+        icon('center'), 'Center');
       syncers.push(() => { center.disabled = !cam.pan && !cam.tilt; });
+      const heightOnly = cameraTools?.length === 1 && cameraAllows('height');
+      const lens = cameraAllows('zoom') ? group('Lens and tripod',
+        slider('zoom', 'Zoom', 12, 60, 1, () => cam.focal, v => v + ' mm', v => { cam.focal = v; }),
+        !cameraTools ? seg('focal', 'Zoom presets', [[12, 'Wide'], [25, 'Normal'], [60, 'Tele']], v => cam.focal === v, v => { cam.focal = v; }) : null,
+        groupRow(el('span', {className: 'lv-label', text: 'Tripod'}),
+          seg('tripod', 'Move tripod without zooming', TRIPOD, atMark, v => place(cam, 0, FACE.z + v))),
+        cameraTools ? el('p', { className: 'lv-hint', text: 'Zoom changes the lens. Near, Middle and Far move the camera.' }) : null) : null;
+      const focus = cameraAllows('focus') ? group('Focus',
+        slider('focus', 'Focus distance', 1, 18, .05, () => cam.focus, v => v.toFixed(2) + ' ft',
+          v => { cam.auto = false; cam.focus = v; }),
+        groupRow(faceFocus), focusStatus) : null;
+      const aim = cameraAllows('pan') || cameraAllows('height') ? group(heightOnly ? 'Tripod height' : cameraTools ? 'Aim' : 'Height and aim',
+        cameraAllows('height') ? slider('cam-height', 'Height', ...HEIGHTS.camera, .05, () => cam.height, v => v.toFixed(1) + ' ft', v => setHeight(cam, v)) : null,
+        heightOnly ? seg('angle', 'Camera height', [[3.5, 'Low'], [4.7, 'Eye level'], [5.75, 'High']],
+          v => Math.abs(cam.height - v) < .025, v => setHeight(cam, v)) : null,
+        cameraAllows('pan') ? slider('pan', 'Pan', -25, 25, 1, () => cam.pan, v => !v ? '0°' : Math.abs(v) + '° ' + (v < 0 ? 'left' : 'right'), v => { cam.pan = v; }) : null,
+        cameraAllows('tilt') ? slider('tilt', 'Tilt', -15, 15, 1, () => cam.tilt, v => !v ? '0°' : Math.abs(v) + '° ' + (v < 0 ? 'down' : 'up'), v => { cam.tilt = v; }) : null) : null;
       controls.append(
         inspectorHead(el('span', { className: 'lv-badge lv-badge-lg lv-badge-cam' }, icon('camera')), 'Camera', sub,
-          el('button', { type: 'button', className: 'lv-quiet', 'data-key': 'cam-reset', onclick: () => { Object.assign(cam, CAMERA_HOME); refresh(true); } }, 'Reset')),
-        el('div', { className: 'lv-groups' },
-          group('Lens',
-            slider('zoom', 'Zoom', 12, 60, 1, () => cam.focal, v => v + ' mm', v => { cam.focal = v; }),
-            seg('focal', 'Zoom presets', [[12, 'Wide'], [25, 'Normal'], [60, 'Tele']], v => cam.focal === v, v => { cam.focal = v; })),
-          group('Height and aim',
-            slider('cam-height', 'Height', ...HEIGHTS.camera, .05, () => cam.height, v => v.toFixed(1) + ' ft', v => setHeight(cam, v)),
-            slider('pan', 'Pan', -25, 25, 1, () => cam.pan, v => (v > 0 ? '+' : '') + v + '°', v => { cam.pan = v; }),
-            slider('tilt', 'Tilt', -15, 15, 1, () => cam.tilt, v => (v > 0 ? '+' : '') + v + '°', v => { cam.tilt = v; }),
-            groupRow(center))));
+          cameraAllows('pan') ? center : null,
+          cameraTools ? null : el('button', { type: 'button', className: 'lv-quiet', 'data-key': 'cam-reset', onclick: () => { Object.assign(cam, CAMERA_HOME); refresh(true); } }, 'Reset camera')),
+        el('div', { className: 'lv-groups' }, lens, focus, aim));
     }
     function renderControls() {
       const active = document.activeElement;
@@ -1142,26 +1419,92 @@
       controls.replaceChildren();
       controls.dataset.dept = deptOf(selected);
       controls.hidden = !selected;
+      micPanel.hidden = !soundOn || !!selected;
       if (selected?.kind === 'light') renderLightControls(selected);
       else if (selected) renderCameraControls();
       syncers.push(syncCards);
-      if (focusKey) app.querySelector('[data-key="' + focusKey + '"]')?.focus();
+      if (focusKey) app.querySelector('[data-key="' + focusKey + '"]')?.focus({ preventScroll: true });
+    }
+    // Thin-lens approximation. Sample an f/3.5 aperture without blurring the entire frame.
+    // A point on the focus plane stays on the same pixel in every off-axis view.
+    const focusDepth = () => -FACE.clone().applyMatrix4(monitorCamera.matrixWorldInverse).z;
+    function blurMM() {
+      const depth = Math.max(.1, focusDepth());
+      return Math.abs(cam.focal * cam.focal * (depth - cam.focus) / (3.5 * depth * (cam.focus * 304.8 - cam.focal)));
+    }
+    const lensCamera = new T.PerspectiveCamera();
+    function apertureView(dx, dy) {
+      lensCamera.copy(monitorCamera, false);
+      lensCamera.translateX(dx);
+      lensCamera.translateY(dy);
+      const projection = lensCamera.projectionMatrix;
+      projection.elements[8] -= projection.elements[0] * dx / cam.focus;
+      projection.elements[9] -= projection.elements[5] * dy / cam.focus;
+      lensCamera.projectionMatrixInverse.copy(projection).invert();
+      lensCamera.updateMatrixWorld();
+      return lensCamera;
+    }
+    function boomVisible() {
+      if (!soundOn || !placedMics.has('boom') || !microphoneKit?.shotgun) return false;
+      const mic = microphoneKit.shotgun;
+      mic.updateWorldMatrix(true, true);
+      const projection = new T.Matrix4().multiplyMatrices(monitorCamera.projectionMatrix, monitorCamera.matrixWorldInverse);
+      const frustum = new T.Frustum().setFromProjectionMatrix(projection);
+      if (!frustum.intersectsBox(new T.Box3().setFromObject(mic, true))) return false;
+      // A tilted mic's bounding box can extend into the image while the barrel itself clears it.
+      const vertex = new T.Vector3();
+      let inside = false;
+      mic.traverse(mesh => {
+        if (!mesh.isMesh || inside) return;
+        const attr = mesh.geometry.attributes.position;
+        for (let i = 0; i < attr.count; i++) {
+          vertex.fromBufferAttribute(attr, i).applyMatrix4(mesh.matrixWorld);
+          if (frustum.containsPoint(vertex)) { inside = true; break; }
+        }
+      });
+      return inside;
+    }
+    function checkFrame() {
+      const issues = [];
+      if (shotName() === 'Face out of frame') issues.push('Face out of frame. Choose Center to bring it back.');
+      else if (!cam.auto && blurMM() > .02 && !(interview && goalIndex === 0)) issues.push(cameraTools ? 'Face looks soft. Adjust focus distance.' : 'Face looks soft. Adjust focus or choose Focus on face.');
+      if (boomVisible() && !fixedMix) issues.push(placement.boom === 'close' ?
+        'Boom in frame. Raise it or tighten the shot.' : 'Boom still in frame. Tighten the shot or switch to a lavalier.');
+      if (allow.has('light') && !lightStudy) {
+        const lit = lights.filter(l => luxAtFace(l) > .04);
+        if (!lit.length) issues.push(lights.length ? 'Check light power, dimmer and aim.' : 'Add a light to see the face.');
+        else if (lit.every(l => Math.abs(bearing(l)) > 105 && zoneOf(l) !== 'top')) issues.push('Only back light reaches the subject. Add a key for detail on the face.');
+      }
+      feedback.textContent = issues[0] || '';
+      feedback.hidden = !issues.length;
     }
     function shotName() {
-      const frameHeight = 2 * monitorCamera.position.distanceTo(FACE) * Math.tan(T.MathUtils.degToRad(monitorCamera.fov / 2));
+      monitorCamera.updateMatrixWorld();
+      const point = FACE.clone().project(monitorCamera);
+      if (Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || Math.abs(point.z) > 1) return 'Face out of frame';
+      const depth = -FACE.clone().applyMatrix4(monitorCamera.matrixWorldInverse).z;
+      const frameHeight = 2 * depth * Math.tan(T.MathUtils.degToRad(monitorCamera.fov / 2));
       return frameHeight > 5.2 ? 'Wide shot' : frameHeight > 3.1 ? 'Medium shot' : frameHeight > 1.9 ? 'Medium close-up' : frameHeight > 1 ? 'Close-up' : 'Extreme close-up';
     }
     function select(item) {
+      if (item && !selected && soundOn) mixer.stop();
       selected = can(item) ? item : null;
       announcer.textContent = !selected ? '' : selected.kind === 'light' ? lightName(selected) + ' selected. ' + describe(selected) + '.' : 'Camera selected.';
       refresh(true);
     }
     /* Apply the state to the scene. `rebuild` also redraws the rail and the controls. */
-    function refresh(rebuild) {
-      if (computeRoles()) rebuild = true;      // a light changed job (for example it moved behind the subject): rename it everywhere
+    function refresh(rebuild, adjusting = false) {
+      if (!adjusting && computeRoles()) rebuild = true;      // a light changed job (for example it moved behind the subject): rename it everywhere
       lights.forEach(updateLight);
-      bounce.intensity = BOUNCE * lights.reduce((sum, light) => sum + luxAtFace(light), 0);
+      // Bounced energy follows lamp output, with a bounded local contribution. Moving a
+      // softbox close to the subject must not wash out the entire studio.
+      bounce.intensity = BOUNCE * lights.reduce((sum, light) =>
+        sum + .55 * Math.min(10, luxAtFace(light)) + .45 * outputAtFull(light) * power(light) / 32, 0);
+      updateGuide();
       updateCamera();
+      monitorCamera.updateMatrixWorld();
+      if (cam.auto) cam.focus = clamp(focusDepth(), 1, 18);
+      if (soundOn && placedMics.has('camera')) syncMix();
       const at = selected ? (selected.kind === 'light' ? [selected.x, selected.z] : [cam.x, cam.z]) : null;
       ring.visible = !!at;
       if (at) {
@@ -1172,36 +1515,59 @@
       for (const sync of syncers) sync();
       for (const button of setups.children) button.setAttribute('aria-pressed', String(isSetup(+button.dataset.count)));
       updatePlan();
-      shot.textContent = shotName() + ' · ' + cam.focal + ' mm';
+      shot.textContent = shotName() + ' · ' + cam.focal + ' mm' +
+        (cameraTools?.includes('focus') ? (blurMM() > .02 ? ' · Soft' : ' · Sharp') : '');
       syncShots();
-      syncPhoto();
-      checkGoals();
-      dirty = true;
+      if (!adjusting) recordLessonProgress();
+      checkFrame();
+      shadowsDirty = dirty = true;
     }
     /* True while the lights still stand exactly where a setup put them. */
     function isSetup(count) {
       return lights.length === count && lights.every((light, i) => {
-        const [x, z, height, , soft] = SPOTS[i];
-        return light.mount === 'floor' && light.x === x && light.z === z && light.height === height && light.soft === soft;
+        const [x, z, height, level, soft] = SPOTS[i];
+        return light.on && light.level === level && !light.pan && !light.tilt && light.mount === 'floor' && light.x === x && light.z === z && light.height === height && light.soft === soft;
       });
     }
     function reset() {
       [...lights].forEach(removeLight);
-      audio.pause();
+      mixer.reset();
       placedMics.clear();
-      listening = '';
+      Object.assign(placement, MIC_HOME);
       soundOn = startSound;
-      if (soundOn) loadMicrophones();
-      updateSound();
+      clipSeen = takeReady = false;
+      if (soundOn) {
+        const preset = lesson?.sound?.start;
+        const ids = fixedMix ? availableMics : preset?.mics || ['lav'];
+        ids.forEach(id => placedMics.add(id));
+        if (fixedMix) mixer.restore({ channels: Object.fromEntries(ids.map((id, i) => [id, { mute: i > 0 }])) });
+        loadMicrophones();
+      }
+      setGrid(false);
+      saved = null;
+      swap.disabled = true;
+      comparison.textContent = '';
+      if (requestedSubject !== DEFAULT_SUBJECT) chooseSubject(DEFAULT_SUBJECT);
+      viewBeforeAbove = null;
+      aboveButton.setAttribute('aria-pressed', 'false');
+      Object.assign(view, VIEW_HOME);
+      applyView();
+      planInset.hidden = true;
+      planButton.setAttribute('aria-pressed', 'false');
       Object.assign(cam, CAMERA_HOME);
+      updateSound();
       if (lesson) { startLesson(); return; }
-      const first = addLight(-4.2, 4.2, 6.5, 100, true);
-      select(allow.has('light') ? first : cam);
+      const first = addLight(...SPOTS[0]);
+      // Begin with an interview key and a gentler fill. Keep one stand free to try a back light.
+      if (!opts.dept || !allow.has('light') || soundOn) addLight(...SPOTS[1]);
+      select(soundOn ? null : allow.has('light') ? first : cam);
     }
     /* A lesson's starting lights: named directions (front, side, top, under, back) or jobs (key, fill, back),
        each with optional { soft, level }. Lights listed in kit.fixed are already set and cannot be moved. */
     function startLesson() {
-      const start = kit.start || {}, fixed = kit.fixed || [];
+      const { distance = 6.67, ...camera } = lesson.roomCamera || {};
+      Object.assign(cam, { z: FACE.z + distance }, lightStudy ? { focal: 36 } : {}, camera);
+      const start = kit.start || {}, fixed = kit.fixed || (allow.has('light') ? [] : ['key','fill']);
       const keys = [...new Set([...fixed, ...Object.keys(start)])];
       let first = null;
       for (const key of keys) {
@@ -1250,7 +1616,7 @@
       z = clamp(z, ROOM.z0 + 1, ROOM.z1 - 1.5);
       if (item.mount === 'grid') { snapToGrid(item, x, z); return; }
       const away = Math.hypot(x, z - FACE.z);
-      const least = item.kind === 'light' ? (item.height < 2.36 ? .60 : 1.9) : 3;
+      const least = item.kind === 'light' ? (item.height < 2.36 ? .60 : item.soft ? 2.85 : 1.9) : 3;
       if (away < .002) z = FACE.z + least;
       else if (away < least) { x *= least / away; z = FACE.z + (z - FACE.z) * least / away; }
       item.x = x;
@@ -1269,7 +1635,7 @@
     /* Grabbing the top of a stand (the lamp head, or the camera on the tripod) lifts it; grabbing lower slides it. */
     function grabsHead(item, point) {
       if (!canLift(item) || viewBeforeAbove) return false;          // from straight above there is no up or down
-      return point.y >= Math.max(item.height - (item.kind === 'light' ? 1.0 : .75), item.height * .6);
+      return !canSlide(item) || point.y >= Math.max(item.height - (item.kind === 'light' ? 1.0 : .75), item.height * .6);
     }
     const liftPlane = new T.Plane();
     function liftPoint(event, item) {
@@ -1287,7 +1653,6 @@
       liftTag.style.top = (1 - p.y) * 50 + '%';
     }
     setCanvas.addEventListener('pointerdown', event => {
-      setHint.classList.add('is-gone');
       pointerRay(event);
       const hit = ray.intersectObjects(handles(), false)[0];
       if (!hit) {      // empty space: look around the room
@@ -1302,14 +1667,14 @@
       if (grabsHead(item, hit.point)) {
         const point = liftPoint(event, item);
         if (!point) return;
-        drag = { item, lift: true, dy: item.height - point.y };
+        drag = { item, start: mark(item), lift: true, dy: item.height - point.y };
         setCanvas.classList.add('lifting');
         showLift(item);
-      } else {
+      } else if (canSlide(item)) {
         const point = floorPoint(event);
         if (!point) return;
-        drag = { item, dx: item.x - point.x, dz: item.z - point.z };
-      }
+        drag = { item, start: mark(item), dx: item.x - point.x, dz: item.z - point.z };
+      } else return;
       setCanvas.setPointerCapture(event.pointerId);
       setCanvas.classList.add('dragging');
     });
@@ -1348,13 +1713,22 @@
       view.distance *= Math.exp(event.deltaY * 0.01);
       applyView();
     }, { passive: false });
-    const endDrag = () => {
-      if (drag?.item && !drag.lift && snapMarks) { snapLight(drag.item); refresh(true); }
+    const endDrag = event => {
+      const item = drag?.item;
+      const cancel = event.type !== 'pointerup';
+      if (cancel && item) Object.assign(item, drag.start);
+      if (cancel && drag?.orbit) { view.turn = drag.turn; view.lift = drag.lift; applyView(); }
       drag = null; setCanvas.classList.remove('dragging', 'lifting'); showLift(null);
+      if (item) { if (!cancel) snapLight(item); refresh(true); }
     };
     setCanvas.addEventListener('pointerleave', () => { if (!drag) setHover(null); });
     setCanvas.addEventListener('pointerup', endDrag);
     setCanvas.addEventListener('pointercancel', endDrag);
+    window.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (drag) endDrag(event);
+      if (planDrag) endPlanDrag(event);
+    });
     // Keyboard: arrow keys move the selected item half a foot.
     setCanvas.tabIndex = 0;
     setCanvas.addEventListener('keydown', event => {
@@ -1378,33 +1752,55 @@
       renderer.render(scene, camera);
       context.drawImage(renderer.domElement, 0, 0, w, h);
     }
+    // Spread aperture refinement over idle frames. Never block a drag with a burst of renders.
+    let pass = 0;
+    const samples = 14;
     function frame() {
       requestAnimationFrame(frame);
-      if (!dirty || !setCanvas.clientWidth) return;
+      if (!setCanvas.clientWidth) return;
+      if (!dirty) {
+        // A focused lens still softens a distant background. Skip imperceptible
+        // subpixel blur on wide lenses, especially on slower classroom GPUs.
+        const total = cam.auto ? 6 : samples;
+        if (pass >= total || (cam.auto && cam.focal < 32)) return;
+        const r = cam.focal / (2 * 3.5 * 304.8) * Math.sqrt((pass + .5) / total);
+        const angle = pass++ * 2.39996323;
+        renderer.render(scene, apertureView(r * Math.cos(angle), r * Math.sin(angle)));
+        monitorContext.globalAlpha = 1 / (pass + 1);
+        monitorContext.drawImage(renderer.domElement, 0, 0, monitorCanvas.width, monitorCanvas.height);
+        monitorContext.globalAlpha = 1;
+        return;
+      }
+      pass = 0;
       dirty = false;
-      renderer.shadowMap.needsUpdate = true;
+      renderer.shadowMap.needsUpdate = shadowsDirty;
+      shadowsDirty = false;
       draw(setCanvas, setContext, setCamera, 1);      // the set view is exposed a little brighter so the room reads
       updateTags();
       draw(monitorCanvas, monitorContext, monitorCamera, MONITOR_EXPOSURE);
     }
-    /* Tags float over the gear in the set view: a numbered amber tag per light (matching
-       the rail) and a blue camera tag, so the two departments read apart at a glance. */
+    /* The floor labels and the equipment list select the same controls. */
     function placeTag(tag, point) {
       const p = point.project(setCamera);
-      tag.hidden = p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1;
-      tag.style.left = (p.x + 1) * 50 + '%';
-      tag.style.top = (1 - p.y) * 50 + '%';
+      tag.hidden = Math.abs(p.z) > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1;
+      tag.style.left = clamp((p.x + 1) * 50, 8, 92) + '%';
+      tag.style.top = clamp((1 - p.y) * 50, 8, 92) + '%';
     }
     function updateTags() {
       while (lightTags.children.length > lights.length) lightTags.lastChild.remove();
       lights.forEach((light, i) => {
-        const tag = lightTags.children[i] || lightTags.appendChild(el('span'));
-        tag.textContent = lightLetter(light);
+        let tag = lightTags.children[i];
+        if (!tag) {
+          tag = lightTags.appendChild(el('button', { type: 'button', tabindex: '-1', onclick: () => { if (lights[i]) select(lights[i]); } }));
+        }
+        tag.title = 'Select ' + lightName(light).toLowerCase();
+        tag.textContent = lightName(light).replace(' light', '');
         tag.style.setProperty('--c', lightColor(light));
-        placeTag(tag, new T.Vector3(light.x, light.height + (light.mount === 'grid' ? -1.7 : 1.6), light.z));
+        placeTag(tag, new T.Vector3(light.x, light.height + (light.mount === 'grid' ? -1.7 : 1.65), light.z));
+        if (!can(light) || (lightStudy && maxLights === 1)) tag.hidden = true;
       });
       placeTag(camTag, new T.Vector3(cam.x, cam.height + 1.25, cam.z));
-      if (!allow.has('camera')) camTag.hidden = true;
+      if (!allow.has('camera') || cameraTools) camTag.hidden = true;
       paintTags();
     }
     function paintTags() {
@@ -1427,6 +1823,7 @@
       scene.add(subject);
       models.subject = model;
       activeSubject = key;
+      updateSound();
       for (const button of subjectButtons) {
         button.setAttribute('aria-pressed', String(button.dataset.subject === key));
       }
@@ -1434,6 +1831,7 @@
     }
 
     async function chooseSubject(key) {
+      requestedSubject = key;
       const request = ++subjectRequest;
       const name = SUBJECTS[key];
       subjectStatus.textContent = '';
@@ -1447,6 +1845,7 @@
         subjectStatus.textContent = '';
       } catch (error) {
         if (request !== subjectRequest) return;
+        requestedSubject = activeSubject || DEFAULT_SUBJECT;
         subjectStatus.textContent = 'Could not load ' + name + '. Select again to retry.';
         console.warn('Live Studio model unavailable: ' + key, error);
       }
@@ -1458,6 +1857,7 @@
       if (key === 'light') {
         for (const { fixture } of lights) attachFixtureModel(fixture);
       } else if (key === 'microphones') {
+        if (failures.includes(key)) failures.splice(failures.indexOf(key), 1);
         microphoneKit = modelsAPI.microphones(model, FACE);
         scene.add(...Object.values(microphoneKit.kit));
       }
@@ -1476,7 +1876,7 @@
         microphoneRequest = modelsAPI.load('microphones', modelBase)
           .then(model => applyModel('microphones', model))
           .catch(error => {
-            failures.push('microphones');
+            if (!failures.includes('microphones')) failures.push('microphones');
             microphoneRequest = null;
             console.warn('Live Studio model unavailable: microphones', error);
             updateSound();
@@ -1486,14 +1886,11 @@
     }
     async function loadModels() {
       for (const key of ['subject', 'tripod', 'camera', 'light']) {
-        // Photo lessons keep the plain built-in figure on the set: the monitor shows the photographed person,
-        // so a detailed 3D face here would read as a second, different subject.
-        if (key === 'subject' && photoOnly) continue;
         try {
           const asset = key === 'subject' ? DEFAULT_SUBJECT : key;
           const model = await modelsAPI.load(asset, modelBase, key);
           if (key !== 'subject') applyModel(key, model);
-          else if (!activeSubject) showSubject(asset, model);
+          else if (!activeSubject && requestedSubject === asset) showSubject(asset, model);
         }
         catch (error) {
           console.warn('Live Studio model unavailable: ' + key, error);
@@ -1509,8 +1906,9 @@
     reset();
     requestAnimationFrame(frame);
     const ready = loadModels();
-    return { state: () => ({ lights, cam, selected, soundOn, microphones: [...placedMics] }),
-      scene, refresh, addLight, select, applyDirection, setup, luxAtFace, renderer, ready, views: { setCamera, monitorCamera } };
+    return { state: () => ({ lights, cam, selected, soundOn, microphones: [...placedMics], placement: {...placement},
+        mix: mixer.snapshot(), gridOn, subject: activeSubject, boomVisible: boomVisible() }),
+      scene, refresh, addLight, select, applyDirection, setup, luxAtFace, renderer, ready, views: { setCamera, monitorCamera, apertureView } };
   }
 
   window.LiveStudio = { mount };

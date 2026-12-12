@@ -13,7 +13,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "An editor’s note says “bad cut.” Which note gives a repeatable fix?",
+      "Which revision note would help another editor fix the jump in this log?",
       "At 4 s cover the hand jump with the book detail",
       "Make the whole scene nicer",
       "A time, visible problem and replacement make the note actionable.",
@@ -63,14 +63,14 @@ Textbook.postTopic({
   ],
   "remember": [
     "Cover a [[jump cut|jump-cut]] with a shot that adds evidence.",
-    "Check [[relevance|relevance]] against the words still playing.",
+    "Check that the shot covering a [[jump cut|jump-cut]] matches the spoken words.",
     "Use a [[revision note|revision-note]] with a time, a problem and a specific change."
   ],
   "objectives": [
     "Diagnose three timeline problems by their evidence.",
     "Repair the cut, transition and cover shot in a short edit."
   ],
-  "realCamera": "Swap a thirty-second cut with a partner. Give three time-stamped notes, each with a specific fix.",
+  "realCamera": "Swap short edits. Give one note with a time, a visible or audible problem and one fix. Replay that exact moment after revision.",
   "briefs": [
     [
       "At 2 s an interviewee jumps forward while saying one continuous phrase. Which fix could preserve the voice?",
@@ -107,5 +107,9 @@ Textbook.postTopic({
     "Common problems include a [[jump cut|jump-cut]], where the speaker seems to leap forward because a section was removed; a transition that interrupts continuous time; and B-roll that does not match the words, which is a problem of [[relevance|relevance]].",
     "Write a [[revision note|revision-note]] for each one: the time, what is wrong and the specific fix. “Bad cut” cannot be acted on. “At 0:04, cover the jump with the book close-up” can. After each fix, replay from a few seconds before the change, with sound."
   ],
-  "practiceTitle": "Repair the rough cut"
+  "practiceTitle": "Repair the rough cut",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Interview   /   locked camera</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">3.9 s   Hand rests on table</text><rect x=\"12\" y=\"77.3333\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">4.0 s   Hand suddenly overhead</text><rect x=\"12\" y=\"120.667\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">Audio   “I found it in this book.”</text></svg>",
+    "alt": "Interview   /   locked camera. 3.9 s   Hand rests on table. 4.0 s   Hand suddenly overhead. Audio   “I found it in this book.”."
+  }
 });

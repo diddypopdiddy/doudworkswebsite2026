@@ -13,7 +13,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "Why intercut a stopwatch with shoes pounding a track?",
+      "What idea does the returning stopwatch add to the running shoes?",
       "To suggest pressure to finish",
       "To prove the clock and shoes touch",
       "The viewer links time with effort.",
@@ -23,8 +23,8 @@ Textbook.postTopic({
           "The cut links time and effort."
         ],
         [
-          "To make the scene longer",
-          "Montage usually compresses time."
+          "To identify the fastest runner",
+          "We see a clock and shoes, but no other runner’s time."
         ]
       ]
     ],
@@ -63,14 +63,14 @@ Textbook.postTopic({
   ],
   "remember": [
     "[[Montage|montage]] can connect distant moments through one idea.",
-    "[[Juxtaposition|juxtaposition]] lets one image change how the next feels.",
+    "A [[montage|montage]] can compress weeks of training into seconds.",
     "A [[motif|motif]] that repeats can tie separate images together."
   ],
   "objectives": [
     "Explain an idea built across two images.",
     "Choose shots that compress training into a short sequence."
   ],
-  "realCamera": "Find a training sequence you already have access to. Name two shots and the idea they build together.",
+  "realCamera": "Cut a ticking clock against a hand erasing an answer. Show each shot alone, then together. Ask what idea the pair adds.",
   "briefs": [
     [
       "A documentary connects shrinking chalk marks, worn shoes and a finished race. What links them?",
@@ -103,9 +103,14 @@ Textbook.postTopic({
   "teachTitle": "Ideas built from shots",
   "teachIntro": "Two images together can say what neither says alone.",
   "teach": [
-    "After the Russian Revolution, Soviet filmmakers such as Sergei Eisenstein argued that editing could create ideas, not just show events. Cut marching boots next to a scattering crowd and the audience feels force and fear, even without a single line of dialogue. This kind of editing is called [[montage|montage]].",
+    "Marching boots fill one frame. People scatter in the next. The boots alone show movement. Put the shots together and we may think the crowd is running from danger. Soviet filmmakers such as Sergei Eisenstein explored how [[montage|montage]] could build an idea this way.",
     "Montage depends on [[juxtaposition|juxtaposition]]: the viewer connects each image to the next. A [[motif|motif]], such as a stopwatch that keeps returning, can repeat through the sequence and tie the images together.",
-    "Today you see montage in training sequences, “weeks later” moments and music videos. A few shots, such as a blank score sheet, sweaty shoes and a full score sheet, can show weeks of progress in ten seconds."
+    "Today you see montage in training sequences, “weeks later” moments and music videos. A few shots, such as a blank score sheet, sweaty shoes and a full score sheet, can show weeks of progress in ten seconds.",
+    "The short study here uses original illustrations. Point to the image that changes how you interpret the crowd."
   ],
-  "practiceTitle": "Build the idea"
+  "practiceTitle": "Build the idea",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Training film   /   shot order</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">1   Stopwatch starts</text><rect x=\"12\" y=\"77.3333\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">2   Shoes pound the track</text><rect x=\"12\" y=\"120.667\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">3   Stopwatch ticks toward zero</text></svg>",
+    "alt": "Training film   /   shot order. 1   Stopwatch starts. 2   Shoes pound the track. 3   Stopwatch ticks toward zero."
+  }
 });

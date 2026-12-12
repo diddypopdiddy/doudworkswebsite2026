@@ -2,7 +2,7 @@ window.TEXTBOOK_PROJECT = {
   "part": "sound-in-the-edit",
   "title": "Interview mix",
   "time": "About 3 class periods",
-  "brief": "<p>Mix a 45-second interview with location sound from B-roll, room tone and a licensed music bed. Duck the bed under the words and bring it back in a gap.</p><p>Deliver the mix with a note identifying the track, its source, permitted use and required credit. Mark one point where you checked a fade or a level change.</p>",
+  "brief": "<p>Use your Profile or approved class footage. Mix a 45-second interview with location sound from B-roll, room tone and a licensed music bed. Duck the bed under the words and bring it back in a gap.</p><p>Deliver the mix with a note identifying the track, its source, permitted use and required credit. Play it once. Ask a listener to repeat the key line, name a location sound and mark when the music comes back. Log the times.</p>",
   "requirements": [
     "Keep interview [[dialogue]] intelligible.",
     "Use [[room tone]] under an edit and include B-roll [[natural sound]].",
@@ -12,14 +12,8 @@ window.TEXTBOOK_PROJECT = {
     "Keep picture and sound in [[sync]].",
     "Include the music [[license]] and required credit."
   ],
-  "shotListColumns": [
-    "Time / track",
-    "Source or permission",
-    "Level, duck or fade",
-    "Listening check"
-  ],
-  "shotListRows": 8,
-  "storyboardFrames": 6,
+  "taskSheet": {"title": "Mix log", "columns": ["#", "Time / track", "Source or permission", "Level, duck or fade", "Listening check"], "rows": 8},
+  "storyboardFrames": 0,
   "checklist": [
     "Voice is clear.",
     "Levels stay steady.",

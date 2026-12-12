@@ -13,7 +13,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "A title looks fine full-screen but is tiny on a phone. Which check matters?",
+      "After enlarging the last line, which check would confirm the repair for this audience?",
       "View the export at actual phone size",
       "Zoom in on the desktop editor",
       "The smaller display is how this audience will watch.",
@@ -23,8 +23,8 @@ Textbook.postTopic({
           "Spelling does not change size."
         ],
         [
-          "Make the title longer",
-          "Longer text gets smaller."
+          "Check the title at full desktop size",
+          "The full-size preview already passed."
         ]
       ]
     ],
@@ -70,7 +70,7 @@ Textbook.postTopic({
     "Compare text at two real display sizes.",
     "Adjust lettering and judge it on a small preview."
   ],
-  "realCamera": "Watch a title on a phone at arm’s length. Change its size or shorten the words and test again.",
+  "realCamera": "Test your title from the back of the room and on a small screen. If it fails, shorten the line before shrinking the type.",
   "briefs": [
     [
       "A six-word banner breaks into unreadable strokes at phone size. Which change preserves the message?",
@@ -107,5 +107,9 @@ Textbook.postTopic({
     "Simple fonts read best on screens. A [[sans serif|sans-serif]] font, without the small finishing strokes on each letter, keeps shapes clear at small sizes. Decorative or thin fonts can blur together, so 1 and I or 0 and O start to look the same.",
     "If the words do not fit at a readable size, use fewer words rather than smaller letters. Then export a test and view it on a real phone, at arm’s length."
   ],
-  "practiceTitle": "Make it readable"
+  "practiceTitle": "Make it readable",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Audience   /   mobile viewers</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"60\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">Desktop preview   All words clear</text><rect x=\"12\" y=\"99\" width=\"332\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">Phone preview   Last line too small</text></svg>",
+    "alt": "Audience   /   mobile viewers. Desktop preview   All words clear. Phone preview   Last line too small."
+  }
 });

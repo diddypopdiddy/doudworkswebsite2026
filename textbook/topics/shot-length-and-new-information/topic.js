@@ -13,8 +13,8 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "A reaction changes from shock to a smile at the end. Which hold earns its time?",
-      "Keep the change to the smile",
+      "The audience needs to see a change of heart. Where should you trim this take?",
+      "Just after the smile registers",
       "Cut away before the expression shifts",
       "The change adds story information.",
       [
@@ -70,7 +70,7 @@ Textbook.postTopic({
     "Locate the last meaningful change in a shot.",
     "Trim a shot while keeping its important action."
   ],
-  "realCamera": "Film a hand opening a book. Make one cut before the title is readable and another after it.",
+  "realCamera": "Film a book opening. Trim until a new reader misses part of the title. Restore just enough frames for a second reader to finish.",
   "briefs": [
     [
       "In a five-second shot the key drops at 1 s and stops sliding at 3 s. Where can an action-focused version end?",
@@ -107,5 +107,9 @@ Textbook.postTopic({
     "Cut too soon and the viewer misses the point, such as a note that flashes by before anyone can read it. Hold too long and the audience gets bored and starts to drift. Watch the shot and find the last moment where something changes.",
     "There is one exception. Sometimes an extra hold is the point: an empty doorway can make the audience wait for someone to appear. If a hold adds suspense or feeling, keep it. If it adds nothing, trim it."
   ],
-  "practiceTitle": "Trim to the information"
+  "practiceTitle": "Trim to the information",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Reaction   /   frame log</text><rect x=\"12\" y=\"34\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">0.0 s</text><rect x=\"124\" y=\"34\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"131.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">1.0 s</text><rect x=\"236\" y=\"34\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"243.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">1.8 s</text><rect x=\"12\" y=\"99\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">Surprise</text><rect x=\"124\" y=\"99\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"131.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">Eyes widen</text><rect x=\"236\" y=\"99\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#e1d7f3\"/><text x=\"243.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">Smile</text></svg>",
+    "alt": "Reaction   /   frame log. 0.0 s → 1.0 s → 1.8 s. Surprise → Eyes widen → Smile."
+  }
 });

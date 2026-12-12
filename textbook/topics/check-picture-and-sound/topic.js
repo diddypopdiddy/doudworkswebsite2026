@@ -83,7 +83,7 @@
         {
           "type": "video-segments",
           "media": "p7-pretake-check",
-          "caption": "C1 practice stand-in. <strong>Sound transcript:</strong> 0:00–0:19, no speech. 0:19–0:24, steady fan hum. At 0:19.25–0:20.7 the speaker says, “The note fell out of the book.” At 0:24.25–0:25.7 the speaker repeats the same line without the fan. The final seconds are quiet.",
+          "caption": "Simulated camera test. <strong>Sound transcript:</strong> 0:00–0:19, no speech. 0:19–0:24, steady fan hum. At 0:19.25–0:20.7 the speaker says, “The note fell out of the book.” At 0:24.25–0:25.7 the speaker repeats the same line without the fan. The final seconds are quiet.",
           "pauses": [
             {
               "at": 10,
@@ -225,6 +225,6 @@
     "Replay a [[test shot]] for focus, exposure and frame edges.",
     "Listen to a recorded line during the [[sound check]]."
   ],
-  "realCamera": "Before a short phone shot, check the frame, focus and exposure aloud. Record a test line, replay it and name one adjustment."
+  "realCamera": "Record a test line and listen on headphones. Pause on the face. Check the eyes for sharpness and listen for fan noise. Fix one problem and retest."
 });
 })();

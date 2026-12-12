@@ -42,7 +42,22 @@
             object.castShadow = !material.transparent && !material.transmission
               && !['Light_Emitter', 'Softbox_Face'].includes(material.name);
             object.receiveShadow = !material.transparent;
-            if (material.name === 'Skin' && material.isMeshPhysicalMaterial) skin.add(material);
+            // Each cast member has different material names, but the head and eye nodes are shared.
+            if (kind === 'subject' && object.name === 'Subject_Head' && material.isMeshStandardMaterial) {
+              if (material.name !== 'Skin') material.userData.studioSkinCalibrated = true;
+              skin.add(material);
+            }
+            if (kind === 'subject' && object.name === 'Subject_Eyes' && material.name !== 'Eyes') {
+              portraitEyes(material);
+            }
+            if (kind === 'subject' && /eyebrow|eyelashes/i.test(material.name) && material.map) {
+              // The painted hairs have partial coverage. A hard alpha cutoff turns these into black bars.
+              material.alphaTest = .01;
+              material.transparent = true;
+              material.depthWrite = false;
+              material.forceSinglePass = true;
+              object.castShadow = false;
+            }
             if (material.name === 'Cornea') catchLight(material);
             if (material.userData.studioEyeglassLens) {
               catchLight(material, .11, .14);
@@ -61,6 +76,7 @@
             // The first portrait atlas needs an exposure lift. New portraits carry calibrated skin color.
             if (!material.userData.studioSkinCalibrated) material.color.setRGB(1.8, 2.0, 2.15);
             scatter(material);
+            if (!material.isMeshPhysicalMaterial) continue;
             material.sheen = .14;
             material.sheenColor.setRGB(.30, .107, .064);
             material.sheenRoughness = .69;
@@ -74,6 +90,18 @@
     requests.set(address, request);
     request.catch(() => requests.delete(address));
     return request;
+  }
+  function portraitEyes(material) {
+    // Keep the iris detail. Soften the red cast in the brown texture without tinting the whites.
+    // A smoother surface lets the actual lamps create a small moving catchlight.
+    material.roughness = .26;
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+        #include <map_fragment>
+        float irisRed = max( diffuseColor.r - diffuseColor.g, 0.0 );
+        diffuseColor.rgb += irisRed * vec3( -0.48, 0.18, 0.13 );`);
+    };
+    material.customProgramCacheKey = () => 'studio-portrait-eyes';
   }
   /* Skin is not a hard surface. Light enters, spreads a little under the surface and comes back out, red
      travelling furthest. So the edge of a shadow on a face is soft and slightly warm instead of a clean
@@ -209,20 +237,25 @@
     mount.add(body);
     const rig = scaled(assembly);
     rig.traverse(o => o.layers.set(setLayer));
+    // The lens sits a little to one side of the tripod pivot. Center the actual
+    // optical axis before applying the operator's pan and tilt.
+    const offset = tilt.worldToLocal(optical.getWorldPosition(new T.Vector3())).multiplyScalar(METRE);
 
     function update(camera, target, view) {
       const socketToLens = optical.position.y + lens.position.y;
       pan.position.y = camera.height / METRE - mount.position.y - tilt.position.y - socketToLens;
       column.position.y = pan.position.y - .75;
       const diff = target.clone().sub(new T.Vector3(camera.x, camera.height, camera.z));
-      pan.rotation.y = Math.atan2(diff.x, diff.z) + T.MathUtils.degToRad(camera.pan);
-      tilt.rotation.x = -Math.atan2(diff.y, Math.hypot(diff.x, diff.z)) - T.MathUtils.degToRad(camera.tilt);
+      const distance = Math.hypot(diff.x, diff.z);
+      const forward = Math.sqrt(distance ** 2 - offset.x ** 2);
+      const rise = diff.y + offset.y;
+      pan.rotation.y = Math.atan2(diff.x, diff.z) - Math.asin(offset.x / distance) - T.MathUtils.degToRad(camera.pan);
+      tilt.rotation.x = Math.asin(offset.y / Math.hypot(rise, forward)) - Math.atan2(rise, forward) - T.MathUtils.degToRad(camera.tilt);
       lens.scale.z = 1 + (camera.focal - 12) / 48 * .47;
       const pos = optical.getWorldPosition(new T.Vector3());
       const direction = optical.getWorldQuaternion(new T.Quaternion());
       view.position.copy(pos);
-      if (camera.pan || camera.tilt) view.lookAt(pos.clone().add(new T.Vector3(0, 0, 1).applyQuaternion(direction)));
-      else view.lookAt(target);
+      view.lookAt(pos.clone().add(new T.Vector3(0, 0, 1).applyQuaternion(direction)));
     }
 
     function attachMic(mic) {
@@ -250,20 +283,47 @@
     };
     const aim = face.clone().divideScalar(METRE);
     const kit = {};
-    const lav = m('Lav_Mic', .047, 1.215, .086);
-    const cord = m('Lav_Cable', .047, 1.208, .092);
-    cord.scale.y = .44;
+    const lav = part(model, 'Lav_Mic');
+    const cord = part(model, 'Lav_Cable');
     kit.lav = scaled(lav, cord, m('Lav_Pack', .14, .84, -.036));
     const base = m('CStand_Base', -1.24, 0, .92);
-    const riser = m('CStand_Riser', -1.24, 1.04, .92);
-    const pivot = new T.Vector3(-1.24, 2.10, .92);
-    const tip = new T.Vector3(-.05, 1.98, .24);
-    const boom = m('Boom_Arm', ...pivot.toArray());
-    aimForward(boom, pivot, tip);
-    boom.scale.z = pivot.distanceTo(tip) / 2.24;
-    const shotgun = m('Shotgun_Mic', tip.x, tip.y - .145, tip.z);
-    aimForward(shotgun, shotgun.position, aim);
+    const riser = part(model, 'CStand_Riser');
+    const boom = part(model, 'Boom_Arm');
+    const shotgun = part(model, 'Shotgun_Mic');
     kit.boom = scaled(base, riser, boom, shotgun);
+
+    // Front of each shirt at the clip, in metres. The mic extends 49 mm above the clip.
+    const shirts = {
+      subject_amara: [.107, .124],
+      subject_ellis: [.093, .145],
+      subject_taylor: [.068, .151],
+      subject_maya: [.066, .133]
+    };
+    function position(options = {}) {
+      const low = options.lav === 'low';
+      const shirt = shirts[options.subject] || shirts.subject_amara;
+      lav.position.set(.04, low ? 1.04 : 1.20, shirt[low ? 1 : 0]);
+      lav.rotation.x = low ? 0 : -.43;
+      cord.position.copy(lav.position);
+      cord.position.z += .006;
+      cord.scale.y = (lav.position.y - .86) / .8;
+
+      // Telescope the riser from the fixed foot. The arm ends at the shotgun's mounting screw.
+      const high = options.boom === 'high';
+      boom.position.copy(base.position);
+      boom.position.y = high ? 2.47 : 2.04;
+      riser.position.copy(boom.position);
+      riser.position.y -= 1.06;
+      shotgun.position.set(0, high ? 2.36 : 1.94, high ? .65 : .40);
+      aimForward(boom, boom.position, shotgun.position);
+      boom.scale.z = boom.position.distanceTo(shotgun.position) / 2.24;
+      // Hang the mic upside down. Its barrel is 15 cm off the mount, aimed at the mouth.
+      const drop = shotgun.position.y - (aim.y - .07);
+      const reach = shotgun.position.z - aim.z;
+      const tilt = Math.atan2(drop, reach) - Math.asin(.15 / Math.hypot(drop, reach));
+      shotgun.rotation.set(tilt, Math.PI, Math.PI, 'YXZ');
+    }
+    position();
     const table = 2.05 / METRE;
     kit.desk = scaled(m('Desk_Mic', .65, table, .65));
     kit.desk.children[0].rotation.y = -2.1;
@@ -277,7 +337,7 @@
       item.name = soundItems[key].name;
       item.visible = false;
     }
-    return { kit, camera: () => part(model, 'Camera_Shotgun') };
+    return { kit, camera: () => part(model, 'Camera_Shotgun'), position, shotgun };
   }
 
   window.StudioModels = { load, scaled, lightFixture, cameraFixture, microphones, soundItems };

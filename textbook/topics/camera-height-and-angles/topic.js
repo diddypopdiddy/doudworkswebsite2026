@@ -87,6 +87,6 @@
       'A [[bird’s-eye view|birds-eye-view]] shows a layout; a [[Dutch angle|dutch-angle]] feels uneasy.',
       'Choose the angle on purpose, for a reason.'
     ],
-    realCamera: 'Photograph a friend five ways without changing the zoom: eye level, high angle, low angle, straight down and tilted. Which one changes how they seem the most?'
+    realCamera: 'Film a seated friend at eye level, from above and from below. Keep the face the same size in all three views. Show a partner the shots without naming the angles. What do they infer about the person in each one? Which background details changed?'
   });
 })();

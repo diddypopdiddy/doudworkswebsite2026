@@ -36,7 +36,7 @@
         'Score one shot three ways',
         'Musical pulse changes how quickly the same pictured action seems to move.',
         H.text(
-          'Enable the player’s sound. The book shot repeats with an energetic pulse, a gentle line and a sparse low cue.',
+          'Enable sound. Imagine first that the reader is late, then that the note is a secret. Choose a cue for each version. Point to a beat or a gap that changes how the same action feels.',
         ),
         {
           type: 'video-segments',

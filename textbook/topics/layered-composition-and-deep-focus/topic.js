@@ -28,7 +28,7 @@
     sections: [
       {
         title: 'Three layers',
-        intro: 'Every shot has things near, in the middle and far away.',
+        intro: 'Look for three distances in the same picture.',
         blocks: [
           { type: 'text', html: '<p>The [[foreground]] is closest to the camera. The [[middle ground]] is in between. The [[background]] is farthest away. Putting something in each layer makes a flat screen feel deep.</p>' },
           { type: 'hotspots', media: deep, alt: 'A library scene with a mug, a person and shelves.', prompt: 'Tap each number to find a layer.', points: [
@@ -42,7 +42,7 @@
         title: 'Deep focus in film history',
         intro: 'In the 1930s and 1940s, filmmakers pushed for more layers in one shot.',
         blocks: [
-          { type: 'text', html: '<p>Early film lenses could only keep a thin slice sharp. In the late 1930s and 1940s, cinematographers used brighter lights, faster film and wide-angle lenses with small apertures to get [[deep focus]]: the foreground, middle ground and background all sharp at once.</p><p>The best-known example is <em>Citizen Kane</em> (1941), shot by Gregg Toland. In one famous shot, a boy plays in the snow far outside a window while the adults in the foreground decide his future. Viewers see both at once, with no cut.</p>' },
+          { type: 'text', html: '<p>In the late 1930s and 1940s, cinematographers used brighter lights, faster film and wide-angle lenses with small apertures to get [[deep focus]]: the foreground, middle ground and background all sharp at once.</p><p>The best-known example is <em>Citizen Kane</em> (1941), shot by Gregg Toland. In one famous shot, a boy plays in the snow far outside a window while the adults in the foreground decide his future. Viewers see both at once, with no cut.</p>' },
           { type: 'figure-row', items: [
             { media: shallow, alt: 'Only the person sharp.', caption: '<strong>Shallow.</strong> One layer matters.' },
             { media: deep, alt: 'All three layers sharp.', caption: '<strong>Deep focus.</strong> Every layer can tell part of the story.' }
@@ -55,18 +55,19 @@
         intro: 'Deep focus works best when something happens in more than one layer.',
         blocks: [
           { type: 'text', html: '<p>A layered shot can show a person reading in the middle ground while someone sneaks in through the background door. Viewers notice both, and the scene builds tension without a single cut. That is why deep focus needs careful staging: every layer must earn its place.</p>' },
-          { type: 'video-segments', media: 'p3-layered', label: 'Layered shot', caption: 'Foreground, middle ground and background, all acting at once.' },
-          { type: 'quick-check', media: deep, alt: 'The library scene with all layers sharp.', q: 'In this shot, which layer is the person in?', options: ['Middle ground', { text: 'Foreground', clue: 'The mug is closer to the camera.' }, { text: 'Background', clue: 'The shelves are farther away.' }], answer: 0, explain: 'The person sits between the mug and the shelves.' }
+          { type: 'figure', media: 'still-room-wide', alt: 'A seated reader in a computer classroom. A table reaches toward the camera. A door is visible across the room.', caption: 'A frame from <em>The Note</em>. Trace the table edge from the closest corner toward the reader. Find a third layer beyond the reader.' },
+          { type: 'quick-check', q: 'Which order runs from closest to farthest in this classroom?', options: ['Reader, door, near edge of the table', 'Door, reader, near edge of the table', 'Near edge of the table, reader, door'], answer: 2, explain: 'The table reaches toward us. The reader sits behind it. Someone could enter through the distant door before the reader noticed.' },
+          { type: 'callout', kind: 'consider', html: 'Imagine a hand taking a key from the near edge of the table while someone enters at the door. If only the reader stays sharp, what might the audience miss? Sketch the three actions in a single frame.' }
         ]
       }
     ],
     check: [
-      { media: deep, alt: 'Library scene, all sharp.', q: 'What is the mug in this shot?', options: ['The foreground', { text: 'The background', clue: 'It is the closest thing to the camera.' }, { text: 'The middle ground', clue: 'The person is in the middle.' }], answer: 0, explain: 'The foreground is closest to the camera.' },
+      { media: 'still-room-sit', alt: 'The reader lowers into a chair at the table. A closed door stands across the classroom.', q: 'A partner enters through the door behind the reader. In which layer does this new action begin?', options: ['Foreground', 'Background', 'Middle ground'], answer: 1, explain: 'The door is beyond both the table and the reader.' },
       { q: 'What does deep focus mean?', options: ['The foreground, middle ground and background are all sharp', { text: 'Only the subject is sharp', clue: 'That is shallow depth of field.' }, { text: 'The camera moves forward', clue: 'Deep focus is about sharpness, not movement.' }], answer: 0, explain: 'Every layer is in focus at once.' },
-      { q: 'Why did filmmakers in the 1940s want deep focus?', options: ['To show several layers of action in one shot', { text: 'To hide the background', clue: 'Deep focus shows it.' }, { text: 'Because cameras could only do deep focus', clue: 'Early lenses kept only a thin slice sharp.' }], answer: 0, explain: 'Viewers could watch more than one thing without a cut.' }
+      { q: 'Why did filmmakers in the 1940s want deep focus?', options: ['To show several layers of action in one shot', { text: 'To hide the background', clue: 'Deep focus shows it.' }, { text: 'Because cameras could only do deep focus', clue: 'Filmmakers could also choose to isolate one layer.' }], answer: 0, explain: 'Viewers could watch more than one thing without a cut.' }
     ],
     remember: [
-      'Every shot has a [[foreground]], a [[middle ground]] and a [[background]].',
+      'A layered shot can use the [[foreground]], [[middle ground]] and [[background]].',
       '[[Deep focus]] keeps all three sharp at once.',
       'Layered shots work best when more than one layer has something happening.'
     ],

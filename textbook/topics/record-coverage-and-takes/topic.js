@@ -161,18 +161,18 @@
   ],
   "check": [
     {
-      "q": "On the card, what do S04 T01 and S04 T02 mean?",
+      "q": "The crew repeats the close-up once more. What goes on the next slate?",
       "options": [
         {
-          "text": "Two unrelated shot numbers",
-          "clue": "Read which field repeats."
+          "text": "S10 T01",
+          "clue": "The framing stays the same. Which field counts attempts?"
         },
-        "Two attempts at the master setup"
+        "S09 T03"
       ],
       "answer": 1,
-      "explain": "Both entries keep S04 and change the take number.",
-      "svg": D.editCards("The Note  •  card inventory", [["Shot list: 6 setups", "S04 master", "S05 medium", "S06 detail ..."], ["Card: 14 clips", "S04 T01, S04 T02", "S05 T01, S05 T02", "S06 T01, S06 T02 ..."]]),
-      "alt": "Both entries keep S04 and change the take number."
+      "explain": "The hand close-up stays shot 09. After two attempts, the next take is 03.",
+      "svg": D.editCards("Concert · camera log", [["S09 T01", "Hands on keys", "Focus soft"], ["S09 T02", "Hands on keys", "Bench creaks"]]),
+      "alt": "Shot 09 take 01 shows hands on keys with soft focus. Shot 09 take 02 repeats the hands and records a creaking bench."
     },
     {
       "q": "You have one clean take and film a second clean one with identical framing. What have you gained?",
@@ -204,6 +204,6 @@
     "Get a [[safety take]] while the setup is ready.",
     "Plan [[coverage]] and relevant [[B-roll]] for the editor."
   ],
-  "realCamera": "Record a simple action three times. Show the same shot number and a different take number before each attempt."
+  "realCamera": "Record one action three times. Keep the shot number and change the take number. Log the filenames. Have a partner find your pick without help."
 });
 })();

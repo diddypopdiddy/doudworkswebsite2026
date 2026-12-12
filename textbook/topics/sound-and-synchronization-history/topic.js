@@ -16,7 +16,7 @@
     frames: frames,
     captions: ['Early screening diagram', 'Sound-on-disc screening diagram'],
     hook: [
-      'In A, where do the audience’s musical cues come from?',
+      'In this theater, where do the audience’s musical cues come from?',
       ['The musician in the theater', 'A recorded voice inside the picture'],
       0,
       'The pianist performs live. A [[silent film]] could have music at the screening.',
@@ -27,32 +27,48 @@
     ],
     teachTitle: 'Who made the sound in the room?',
     intro: 'Compare a live player with a linked recording.',
-    teach:
-      ["Early films are called [[silent film|silent-film]], but audiences rarely sat in silence. A pianist, an organist or even a full orchestra played live in the theatre, matching the music to the action. Written cards called intertitles showed important words.","Inventors tried for decades to add recorded voices. One early method played a sound disc on a separate player beside the projector. If the disc started a little late, or the film skipped a frame, the voices drifted away from the lips. Audiences laughed at the wrong moments.","The fix was [[sound on film|sound-on-film]]: printing the soundtrack as a thin stripe right beside the pictures on the same strip of film. Picture and sound could no longer drift apart. <i>The Jazz Singer</i> (1927) helped make [[synchronized sound]] popular, and within a few years most studios had stopped making silent films."],
+    teach: [
+      'A [[silent film]] could sound different every night. A pianist or orchestra might play live as the picture ran. Cards called intertitles showed dialogue or story details.',
+      'In the 1890s W. K. L. Dickson played violin into a recording horn. A camera captured the picture and a cylinder recorded the sound. How could someone playing them back make a bow stroke match the note?',
+      'For <i>The Jazz Singer</i> (1927), a disc player linked to the projector supplied [[synchronized sound]], including songs and some speech. Start the disc late and the voice stays late. Run it a little too slowly and the delay grows. That growing gap is called drift.',
+      'With [[sound on film|sound-on-film]], a strip beside the pictures carries the soundtrack. Picture and sound travel through the projector at the same rate.',
+    ],
     activities: [
       H.section(
-        'Two early sound experiments',
-        'Inventors tried several ways to keep a recording with its moving image.',
-        H.text(
-          'Dickson played violin into a recording horn in the 1890s. The Jazz Singer (1927) included synchronized songs and speech using discs.',
-        ),
+        'Match a clap to the picture',
+        'Use the instant the hands touch as your reference.',
         {
-          type: 'video-segments',
-          media: 'archive-dickson',
-          pauses: [{ at: 1, prompt: 'How could the filmmaker check that bow and music agree?' }],
+          type: 'video-segments', media: 'p8-sync-clap', label: 'Illustrated clap',
+          segments: [{ label: 'Clap', from: 0, to: 4 }], pauses: [],
+          caption: 'Turn on sound and replay. The hands meet and the click sounds at 2 seconds.',
         },
-        H.text(
-          'The Jazz Singer paired a disc with its projector. Much of the film still used silent-film storytelling.',
-        ),
+        H.text('Now imagine starting a separate recording half a second late. Read the two rows below.'),
         {
-          type: 'video-segments',
-          media: 'archive-jazz',
-          pauses: [{ at: 2, prompt: 'What would drift look like when the performer sings?' }],
+          type: 'quick-check',
+          ...H.q({
+            svg: T.draw.editTimeline({ title: 'Same clap, separate playback', length: 4, lanes: [
+              { name: 'Eye', clips: [['Hands meet', 2, 3.5]] },
+              { name: 'Ear', clips: [['Click', 2.5, 4]] },
+            ], marks: [['2 s', 2], ['2.5 s', 2.5]] }),
+            alt: 'The hands meet at 2 seconds. The click starts at 2.5 seconds.',
+          }, 'Keep the picture fixed. What change puts the clap back in sync?',
+          'Start the recording half a second earlier', 'Start the recording half a second later',
+          'The click already comes after the hands touch.',
+          'Move the click from 2.5 seconds to 2 seconds so both events start together.'),
+        },
+        {
+          type: 'quick-check',
+          ...H.q(null, 'The first clap matches. The next click is a little late and the third is even later. What should you check?',
+            'Whether the sound player runs too slowly', 'Whether the recording started late',
+            'Did the gap stay the same or grow?',
+            'A late start alone would shift all three clicks by the same amount. A growing gap points to playback speed.'),
         },
       ),
     ],
     rounds: [],
     questions: [
+      [null, 'Which example shows drift?', 'The voice falls farther behind the lips with each line',
+        'Every line starts exactly one second late', 'Does the delay change?', 'Drift grows as the two players run at different rates.'],
       [
         1,
         'If the disc starts late, what will the audience notice?',
@@ -83,7 +99,7 @@
       '[[Synchronized sound]] matches a recorded event to its picture.',
       '[[Sound-on-film|sound-on-film]] carries audio on the film strip.',
     ],
-    realCamera: 'Watch a silent scene with and without music. Name one action that feels different.',
+    realCamera: 'Film two claps several seconds apart. Replay the start and end. Do the clicks match both times?',
     sketch: 'Sketch a live screening and a synchronized screening.',
     frameLabels: ['Before', 'After'],
     realCameraTitle: 'Try it',
@@ -102,7 +118,7 @@
       {
         type: 'callout',
         kind: 'history',
-        html: '<a href="https://www.loc.gov/item/00694117/">Library of Congress film record</a> · <a href="https://www.loc.gov/static/programs/national-film-preservation-board/documents/jazz_singer.pdf">The Jazz Singer program essay</a>',
+        html: '<a href="https://www.loc.gov/item/00694117">Library of Congress film record</a> · <a href="https://www.loc.gov/static/programs/national-film-preservation-board/documents/jazz_singer.pdf">The Jazz Singer program essay</a>',
       },
     ],
     hookMedia: frames[0],

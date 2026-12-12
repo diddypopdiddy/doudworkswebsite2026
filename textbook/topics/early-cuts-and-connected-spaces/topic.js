@@ -16,10 +16,10 @@
     bigIdea: 'Early filmmakers learned that two shots can feel like one place.',
     hook: {
       sequence: [T.seg('pd-lumiere-factory', 1.6, 13.0)],
-      question: 'This is one of the first films ever shown, from 1895. How many cuts does it have?',
+      question: 'Watch the factory gate in this 1895 film. How many cuts do you see?',
       options: ['None', 'One', 'Five'],
       answer: 0,
-      reveal: 'None. The camera was set up once and left running until the film ran out. Within a few years, filmmakers discovered what a cut could do.'
+      reveal: 'None. The workers move, but the gate stays in the same place in the frame. We watch one continuous shot.'
     },
     notes: {
       sketch: 'Sketch two shots of different places that viewers would read as connected. Draw arrows to show how a person moves from one to the next.',
@@ -35,9 +35,9 @@
     sections: [
       {
         title: 'One shot, one place',
-        intro: 'The first films were a single shot each.',
+        intro: 'Many early films showed a single view.',
         blocks: [
-          { type: 'text', html: '<p>In 1895, Louis and Auguste Lumière filmed workers leaving their factory in Lyon, France. The camera never moved and there was no [[cut]]. Most films of the 1890s were like this: one shot, one place, about a minute long.</p><p>Around 1900, filmmakers began joining shots of <em>different</em> places. They discovered something surprising: viewers understood the places were next to each other, even though they were filmed separately.</p>' },
+          { type: 'text', html: '<p>In 1895, Louis and Auguste Lumière filmed workers leaving their factory in Lyon, France. The camera never moved and there was no [[cut]]. The workers provide the motion.</p><p>By 1899, filmmakers were joining shots of <em>different</em> places. A person walking out of one shot and into the next can make the two locations feel connected.</p>' },
           { type: 'video-segments', media: 'pd-lumiere-factory', label: 'Workers Leaving the Lumière Factory, 1895', pauses: [ { at: 18, prompt: 'Has the camera moved yet? Has there been a cut?' } ] },
           { type: 'figure', svg: connected, alt: 'Shot 1 inside: a person walks toward a door on screen right. Cut. Shot 2 outside: the same person enters from screen left beside a tree.', caption: 'Out of one shot on screen right, into the next from screen left. Viewers read the two places as joined.' }
         ]
@@ -49,7 +49,7 @@
           { type: 'text', html: '<p>Edwin S. Porter’s <em>The Great Train Robbery</em> cuts from a telegraph office to a water tower to a moving train. Each [[cut]] takes us to a new [[location]], but the story keeps flowing because people leave one place and turn up at the next. Each pair of shots works as a [[connected space]].</p>' },
           { type: 'video-segments', media: 'pd-great-train-robbery', label: 'The Great Train Robbery, 1903', segments: [ { label: 'Office to water tower', from: 100, to: 128 } ],
             pauses: [ { at: 108.6, prompt: 'The robbers just left through the door, and the office is empty. Where do you think they’ll be next?' }, { at: 117, prompt: 'A new place. What tells you it connects to the office?' } ] },
-          { type: 'callout', kind: 'consider', html: 'Audiences in 1903 had never seen a film jump between places. Why do you think they could follow it anyway?' }
+          { type: 'callout', kind: 'consider', html: 'What connects the office to the water tower? Name who leaves the first place and who appears in the next.' }
         ]
       },
       {
@@ -74,28 +74,28 @@
         title: 'The same moment, twice',
         intro: 'Early filmmakers were still working out how to show time across cuts.',
         blocks: [
-          { type: 'text', html: '<p>In <em>Life of an American Fireman</em> (1903), a firefighter rescues a mother and child. The film shows the whole rescue from <strong>inside</strong> the room, then shows the whole rescue <strong>again</strong> from outside. The same minutes happen twice.</p><p>Later editors solved this by cutting back and forth between inside and outside while the rescue happened once. That way of joining shots so time, space and action flow without a break is called [[continuity editing]].</p>' },
+          { type: 'text', html: '<p>In <em>Life of an American Fireman</em> (1903), a firefighter rescues a mother and child. The film shows the whole rescue from <strong>inside</strong> the room, then shows the whole rescue <strong>again</strong> from outside. The same minutes happen twice.</p><p>Imagine cutting between inside and outside so the rescue unfolds just once. That way of joining shots so time, space and action flow without a break is called [[continuity editing]].</p>' },
           { type: 'video-segments', media: 'pd-american-fireman', label: 'Life of an American Fireman, 1903', segments: [ { label: 'Inside the room', from: 228, to: 318 }, { label: 'Outside the house', from: 318, to: 416 } ],
             pauses: [ { at: 300, prompt: 'The rescue is happening inside. Remember this moment.' }, { at: 340, prompt: 'Now we’re outside. Has time moved forward, or are we seeing the same rescue again?' } ] }
         ]
       },
       {
         title: 'Why it still matters',
-        intro: 'The rules in this part grew out of these discoveries.',
+        intro: 'How can you help a viewer follow someone across a cut?',
         blocks: [
           { type: 'text', html: '<p>Keeping [[screen direction]], letting people [[exit the frame|exit-the-frame]] and enter the next one, and [[cutting on action]] are all ways to make [[continuity editing]] invisible. Every one of them helps viewers believe two separate shots are one connected space and one continuous moment.</p>' },
-          { type: 'callout', kind: 'history', html: 'In 1905, <em>Rescued by Rover</em> used the same idea across a whole chase: the dog leaves every shot before the next place appears.', link: { href: '../exits-and-entrances/index.html', label: 'See it in 6.04 →' } }
+          { type: 'callout', kind: 'history', html: 'In 1905, <em>Rescued by Rover</em> connected locations along a chase. Follow the dog from one shot into the next.', link: { href: '../exits-and-entrances/index.html', label: 'See it in 6.04 →' } }
         ]
       }
     ],
     check: [
-      { media: { id: 'pd-lumiere-factory', t: 12 }, q: 'This 1895 film is one shot from one camera that never moves. What did filmmakers discover a few years later?', options: [
-        'Shots of different places, cut together, can feel connected.',
-        { text: 'Cameras could record sound.', clue: 'Synced sound came much later.' },
-        { text: 'Films should only ever be one shot.', clue: 'They discovered the opposite.' }
-      ], answer: 0, explain: 'Viewers read two places as side by side.' },
+      { media: { id: 'pd-lumiere-factory', t: 12 }, q: 'What can a filmmaker do by cutting between two locations?', options: [
+        'Make separate places feel connected.',
+        { text: 'Record sound with the camera.', clue: 'The cut joins two views.' },
+        { text: 'Keep the whole film in one shot.', clue: 'A cut ends one shot and starts another.' }
+      ], answer: 0, explain: 'A shared action can link two places in the viewer’s mind.' },
       { svg: connected, alt: 'Shot 1 inside, person exits screen right. Shot 2 outside, person enters screen left.', q: 'Shot 1: a person exits screen right. Shot 2: they enter from screen left in a new place. Viewers understand…', options: [
-        'The two places are next to each other.',
+        'The walk continues into the next place.',
         { text: 'The person is lost.', clue: 'The direction carries on smoothly.' },
         { text: 'Years have passed.', clue: 'Nothing suggests a time jump.' }
       ], answer: 0, explain: 'That is a connected space.' },

@@ -215,6 +215,6 @@
     "A [[shot list]] names the action, framing and purpose.",
     "Carry the [[shot number]] from the [[storyboard]] to the slate."
   ],
-  "realCamera": "Draw four panels for a 15-second scene. Number each and write its size, angle, action and purpose."
+  "realCamera": "Shorten the lunch pitch. Try table (4 s), scrolling (4), glance (4), phone down (6), conversation (6), request (6). You saved 15 seconds. Draw six panels and match each number to a shot-list row with size, angle, action and purpose."
 });
 })();

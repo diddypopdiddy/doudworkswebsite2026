@@ -103,7 +103,7 @@
           tasks: [
             { text: "Double-click **Project** on the desktop to open it.", check: s => s.opened("Desktop > Project"), hint: "Point at the yellow Project folder and click twice quickly.", target: "desk:Project" },
             { text: "Close the Project window with the **X** in its top-right corner.", check: s => s.closed("Desktop > Project"), target: ["close:Project", { at: "desk:Project", say: "Open Project first, then close it." }] },
-            { text: "Select both MP4 files together. Click one, then hold **Ctrl** and click the other.", check: s => s.did("select-toggle") && s.selection.length === 2 && s.selection.every(x => /\.mp4$/i.test(x.name)), hint: "On a Mac, hold Command instead of Ctrl.",
+            { text: "Select both MP4 files together. Ctrl-click the second file, or use the arrows to select the first and Shift+arrow to extend the selection.", check: s => s.selection.length === 2 && s.selection.every(x => /\.mp4$/i.test(x.name)), hint: "On a Mac, hold Command instead of Ctrl.",
               target: s => {
                 const one = s.selectedNames.length === 1 && /\.mp4$/i.test(s.selectedNames[0]) ? s.selectedNames[0] : null;
                 if (!one) return { at: "desk:S04_master.mp4", say: "Click S04_master.mp4 once." };
@@ -120,18 +120,18 @@
   ],
   "check": [
     {
-      "q": "Which item will a rename command act on here?",
+      "q": "You press Enter once. Which take opens?",
       "options": [
-        "Project",
+        "Jump_02.mp4",
         {
-          "text": "Both MP4 files",
-          "clue": "Count the highlighted rows."
+          "text": "Jump_01.mp4",
+          "clue": "Look for the shaded row, even if it comes second."
         }
       ],
       "answer": 0,
-      "explain": "Only Project has the highlight.",
-      "svg": selectedPic,
-      "alt": "Only Project has the highlight."
+      "explain": "Enter opens the selected take. The highlight is on Jump_02.mp4.",
+      "svg": D.win11({"crop": [4, 4, 226, 111], "windows": [{"x": 8, "y": 8, "w": 218, "h": 102, "title": "Practice", "path": ["Documents", "Practice"], "cmd": false, "cols": [], "items": [{"name": "Jump_01.mp4"}, {"name": "Jump_02.mp4", "sel": true}, {"name": "Jump_03.mp4"}]}]}),
+      "alt": "Practice lists Jump_01.mp4, Jump_02.mp4 and Jump_03.mp4. The middle row is highlighted."
     },
     {
       "q": "How can you open the selected folder with the keyboard?",
@@ -164,6 +164,6 @@
     "[[Close]] the [[window]] when you finish."
   ],
   "realCameraTitle": "Try it on your computer",
-  "realCamera": "Open and close three practice items with the mouse. Repeat with Enter and the close-window shortcut for your computer."
+  "realCamera": "Open one class practice clip. Close its player and find the file again. Select it with the arrow keys and press Enter to replay it."
 });
 })();

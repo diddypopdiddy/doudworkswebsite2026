@@ -13,20 +13,21 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "At what time does the picture change in this diagram?",
-      "4 seconds",
+      "How long does the band play before we see it?",
       "3 seconds",
-      "Read the boundary on the picture row.",
+      "2 seconds",
+      "Music starts at 2 seconds. The band appears at 5. The lead is 5 − 2 = 3 seconds.",
       [
         [
-          "7 seconds",
-          "Seven is the end of the diagram."
+          "5 seconds",
+          "That is the picture change."
         ],
         [
-          "0 seconds",
-          "Read the boundary between the two picture clips."
+          "6 seconds",
+          "That includes music after the band appears."
         ]
-      ]
+      ],
+      "That is the start of the music."
     ],
     [
       "A gym cheer should pull us out of a quiet classroom. Which change does that?",
@@ -70,7 +71,7 @@ Textbook.postTopic({
     "Read the incoming audio offset on a timeline.",
     "Make a voice lead into a picture cut."
   ],
-  "realCamera": "Record a quiet doorway and a friend speaking inside. Start the voice under the doorway shot.",
+  "realCamera": "Record a doorway and a speaker inside. Start the voice under the door shot. Ask which words a listener hears before seeing the speaker.",
   "notes": {
     "sketch": "Draw the picture and sound boundary for a hallway-to-reader cut. Mark each boundary in seconds.",
     "frames": 2,
@@ -87,5 +88,9 @@ Textbook.postTopic({
     "A [[J-cut|j-cut]] lets the sound of the next shot start before its picture. You hear the Reader speaking while the hallway is still on screen, and then the picture catches up. On the timeline the shape looks like the letter J: the lower audio clip reaches back under the picture before it.",
     "The time between the sound change and the picture change is the [[audio lead|audio-lead]]. A short lead of half a second to two seconds pulls the viewer into the next scene. Too long, and viewers start wondering where the voice is coming from."
   ],
-  "practiceTitle": "Lead with the sound"
+  "practiceTitle": "Lead with the sound",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" font-weight=\"600\" font-size=\"14\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"22\">Rough cut   /   seconds</text><path d=\"M72 46v112\" stroke=\"#708082\"/><text x=\"72\" y=\"41\" text-anchor=\"middle\">0</text><path d=\"M106 46v112\" stroke=\"#708082\"/><text x=\"106\" y=\"41\" text-anchor=\"middle\">1</text><path d=\"M141 46v112\" stroke=\"#708082\"/><text x=\"141\" y=\"41\" text-anchor=\"middle\">2</text><path d=\"M176 46v112\" stroke=\"#708082\"/><text x=\"176\" y=\"41\" text-anchor=\"middle\">3</text><path d=\"M210 46v112\" stroke=\"#708082\"/><text x=\"210\" y=\"41\" text-anchor=\"middle\">4</text><path d=\"M244 46v112\" stroke=\"#708082\"/><text x=\"244\" y=\"41\" text-anchor=\"middle\">5</text><path d=\"M279 46v112\" stroke=\"#708082\"/><text x=\"279\" y=\"41\" text-anchor=\"middle\">6</text><path d=\"M314 46v112\" stroke=\"#708082\"/><text x=\"314\" y=\"41\" text-anchor=\"middle\">7</text><path d=\"M348 46v112\" stroke=\"#708082\"/><text x=\"348\" y=\"41\" text-anchor=\"middle\">8</text><text x=\"8\" y=\"80\">Picture</text><rect x=\"72\" y=\"55\" width=\"172\" height=\"42\" fill=\"#c8e1f1\" stroke=\"#263c48\"/><text x=\"158.0\" y=\"81\" text-anchor=\"middle\">Hall</text><rect x=\"244\" y=\"55\" width=\"104\" height=\"42\" fill=\"#f9dfb8\" stroke=\"#263c48\"/><text x=\"296.0\" y=\"81\" text-anchor=\"middle\">Band</text><text x=\"8\" y=\"133\">Sound</text><rect x=\"72\" y=\"108\" width=\"69\" height=\"42\" fill=\"#c4e4d9\" stroke=\"#263c48\"/><text x=\"106.5\" y=\"134\" text-anchor=\"middle\">Room</text><rect x=\"141\" y=\"108\" width=\"207\" height=\"42\" fill=\"#f9dfb8\" stroke=\"#263c48\"/><text x=\"244.5\" y=\"134\" text-anchor=\"middle\">Music</text></svg>",
+    "alt": "8 seconds. Picture changes from Hall to Band at 5 seconds. Sound changes from Room to Music at 2 seconds."
+  }
 });

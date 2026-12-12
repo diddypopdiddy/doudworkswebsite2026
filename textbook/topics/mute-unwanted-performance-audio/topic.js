@@ -5,7 +5,7 @@
   const diag = (rows) => H.art('diagram', rows, rows.map((pair) => pair.join(': ')).join('. '));
   const frames = [
     diag([
-      ['A1 camera', 'Traffic and voice'],
+      ['A1 camera', 'Traffic and music'],
       ['A2 performance', 'Clean score'],
     ]),
     diag([
@@ -21,7 +21,7 @@
       'Which recording has street noise competing with the performance?',
       ['A', 'B'],
       0,
-      'A contains location noise. [[Solo]] identifies a track and [[mute]] removes it from playback without deleting it.',
+      'The same keyboard line plays twice. An engine swells around the fourth second in A. [[Solo]] identifies a track and [[mute]] removes it from playback without deleting it.',
     ],
     objectives: [
       'Use solo to identify the scratch track.',
@@ -68,30 +68,30 @@
     realCamera: 'Mute camera audio under a performance. Solo each track briefly to verify the sources.',
     sketch: 'Label which track is a reference and which is delivered.',
     frameLabels: ['Before', 'After'],
-    hookMedia: H.audioHook(['p5-noise-traffic', 'A'], ['p9-score-pulse', 'B']),
+    hookMedia: H.audioHook(['p9-street', 'A'], ['p9-music-bed', 'B']),
     practice: [
       {
         type: 'editor-exercise',
         level: 2,
-        media: ['p8-sync-clap', 'p5-noise-traffic', 'p9-score-pulse'],
+        media: ['p8-sync-clap', 'p9-street', 'p9-music-bed'],
         timeline: {
           video: 1,
           audio: 2,
           clips: [
             { media: 'p8-sync-clap', track: 'V1', start: 0, duration: 5, volume: 1 },
             {
-              media: 'p5-noise-traffic',
+              media: 'p9-street',
               track: 'A1',
               start: 0,
-              duration: 4,
+              duration: 5,
               volume: 1,
-              name: 'Camera crowd',
+              name: 'Camera traffic',
             },
             {
-              media: 'p9-score-pulse',
+              media: 'p9-music-bed',
               track: 'A2',
               start: 0,
-              duration: 4,
+              duration: 5,
               volume: 1,
               name: 'Clean performance',
             },
@@ -106,7 +106,17 @@
               text: 'Solo A1 to identify its unwanted sound.',
               hint: 'Use S in the A1 track header.',
               target: { at: 'solo:A1', say: 'Click <b>S</b> on A1, then play.' },
-              check: (api) => api.tracks().some((t) => t.name === 'A1' && t.solo),
+              check: (api) => api.tracks().some((t) => t.name === 'A1' && t.solo) && !api.tracks().some(t => t.name === 'A2' && t.solo),
+              sticky: true,
+            },
+            {
+              text: 'Release A1 Solo. Solo A2 and listen for the same music without the passing engine.',
+              hint: 'Only the Solo button on A2 should be on.',
+              target: (api) => api.tracks().some(t => t.name === 'A1' && t.solo)
+                ? { at: 'solo:A1', say: 'Release Solo on A1.' }
+                : { at: 'solo:A2', say: 'Click S on A2 and play the music.' },
+              check: (api) => api.tracks().some(t => t.name === 'A2' && t.solo) &&
+                !api.tracks().some(t => t.name === 'A1' && t.solo),
               sticky: true,
             },
             {
@@ -117,7 +127,7 @@
                 api.tracks().some((t) => t.name === 'A1' && t.muted) &&
                 api.tracks().some((t) => t.name === 'A2' && !t.muted) &&
                 api.tracks().every((t) => !t.solo) &&
-                api.clips('A2').some((c) => c.media === 'p9-score-pulse' && !c.disabled && c.volume > 0),
+                api.clips('A2').some((c) => c.media === 'p9-music-bed' && H.audibleClip(api, c) && c.start === 0 && c.duration >= 5),
             },
           ],
         },

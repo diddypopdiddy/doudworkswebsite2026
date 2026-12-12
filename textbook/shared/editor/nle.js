@@ -15,6 +15,8 @@
   var SVGNS = 'http://www.w3.org/2000/svg';
   var BASE_TC = 3600; // timeline starts at 01:00:00:00, like Resolve
   var UID = 0;
+  var DEFAULT_TRACK_HEIGHT = 68;
+  var MIN_TRACK_HEIGHT = 30, MAX_TRACK_HEIGHT = 160; // Also accepted in version 1 timeline files.
   function uid(p) { return p + (++UID).toString(36) + Math.random().toString(36).slice(2, 5); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
@@ -122,6 +124,7 @@
     var b = el('button', { type: 'button', class: 'nle-ib' + (cls ? ' ' + cls : ''), title: title, 'aria-label': title });
     b.append(icon(name));
     if (onclick) b.addEventListener('click', onclick);
+    else b.disabled = true;
     return b;
   }
 
@@ -237,17 +240,6 @@
   }
   function baseName(src) { return decodeURIComponent(String(src || '').split('/').pop().split('?')[0]) || 'Clip'; }
 
-  function pseudoWave(seed, n) {
-    var out = [], x = 0;
-    for (var i = 0; i < seed.length; i++) x = (x * 31 + seed.charCodeAt(i)) >>> 0;
-    for (var j = 0; j < n; j++) {
-      x = (x * 1103515245 + 12345) >>> 0;
-      var r = (x >>> 8) / 16777216;
-      out.push(0.25 + 0.6 * r * (0.6 + 0.4 * Math.sin(j / 7)));
-    }
-    return out;
-  }
-
   /* ================================================================== Editor */
   function Editor(root, opts) {
     opts = opts || {};
@@ -283,6 +275,7 @@
     this.headerW = 196;
     this.layout = Object.assign({ left: 0.32, pool: 0.5, viewer: 0.5 }, opts.layout || {});
     this.targetV = 0;
+    this.targetA = 0;
     this.libCat = this.level === 2 ? 'atrans' : (opts.libraryStart || 'titles');
     this.favs = [];
     this.poolView = opts.poolView || 'list';
@@ -304,7 +297,11 @@
     this._loadTimeline(opts.timeline);
     this.initial = this._snapshot();
     this.changed();
-    requestAnimationFrame(function () { self.zoomToFit(); self._layoutViewer(); });
+    requestAnimationFrame(function () {
+      if (self.opts.startZoom) self.setZoom(self.opts.startZoom);
+      else self.zoomToFit();
+      self._layoutViewer();
+    });
   }
 
   var P = Editor.prototype;
@@ -321,8 +318,14 @@
   };
   P.vTracks = function () { return this.tracks.filter(function (t) { return t.type === 'video'; }); };
   P.aTracks = function () { return this.tracks.filter(function (t) { return t.type === 'audio'; }); };
-  P.addTrack = function (type, atTop) {
-    var tr = { id: uid('t'), type: type, name: '', locked: false, enabled: true, muted: false, solo: false, h: type === 'video' ? 58 : 50, clips: [] };
+  P._sharedHeight = function (tracks) {
+    if (!tracks.length) return DEFAULT_TRACK_HEIGHT;
+    return tracks.every(function (tr) { return tr.h === tracks[0].h; }) ? tracks[0].h : null;
+  };
+  P.addTrack = function (type) {
+    var sameType = type === 'video' ? this.vTracks() : this.aTracks();
+    var height = this._sharedHeight(sameType.length ? sameType : this.tracks) || DEFAULT_TRACK_HEIGHT;
+    var tr = { id: uid('t'), type: type, name: '', locked: false, enabled: true, muted: false, solo: false, h: height, clips: [] };
     this.tracks.push(tr);
     return tr;
   };
@@ -353,6 +356,17 @@
     if (!c.link) return [c];
     return this.allClips().filter(function (x) { return x.link === c.link; });
   };
+  // A one-sided edit may entirely remove the partner, or create a right
+  // fragment with no partner. Don't present a lone piece as linked.
+  P._clearOrphanLinks = function () {
+    var counts = new Map();
+    this.tracks.forEach(function (tr) {
+      tr.clips.forEach(function (c) { if (c.link) counts.set(c.link, (counts.get(c.link) || 0) + 1); });
+    });
+    this.tracks.forEach(function (tr) {
+      if (!tr.locked) tr.clips.forEach(function (c) { if (counts.get(c.link) === 1) c.link = null; });
+    });
+  };
 
   P.makeClip = function (kind, extra) {
     return Object.assign({
@@ -365,7 +379,10 @@
     if (p.type === 'media') {
       var m = p.media;
       var d = (m.kind === 'video' || m.kind === 'audio') && m.duration ? m.duration : this.still;
-      return this.makeClip(m.kind, { mediaId: m.id, name: m.name, dur: this.fr(d) });
+      var start = p.range ? this.fr(p.range.start) : 0;
+      var end = this.fr(p.range ? p.range.end : d);
+      if (!(start >= 0 && end > start && end <= this.fr(d))) return null;
+      return this.makeClip(m.kind, { mediaId: m.id, name: m.name, srcIn: start, dur: this.fr(end - start) });
     }
     if (p.type === 'title') return this.makeClip('title', { key: p.key, name: TITLES[p.key].name, props: clone(TITLES[p.key].props) });
     if (p.type === 'generator') return this.makeClip('generator', { key: p.key, name: GENERATORS[p.key].name, props: clone(GENERATORS[p.key].props || {}) });
@@ -375,7 +392,7 @@
   P.cloneClip = function (c) { var n = clone(c); n.id = uid('c'); return n; };
 
   /** Clear [a,b) on a track (overwrite edit). Clips in `exclude` (Set of ids) are untouched. */
-  P.overwriteRange = function (tr, a, b, exclude) {
+  P.overwriteRange = function (tr, a, b, exclude, links) {
     var out = [], E = this.EPS, self = this;
     tr.clips.forEach(function (c) {
       if (exclude && exclude.has(c.id)) { out.push(c); return; }
@@ -383,7 +400,8 @@
       if (e <= a + E || s >= b - E) { out.push(c); return; }
       if (s >= a - E && e <= b + E) { self.sel.delete(c.id); return; }
       if (s < a && e > b) {
-        var r = self.cloneClip(c); r.start = b; r.srcIn = c.srcIn + (b - s); r.dur = e - b; r.tIn = null; r.link = null;
+        var r = self.cloneClip(c); r.start = b; r.srcIn = c.srcIn + (b - s); r.dur = e - b; r.tIn = null;
+        r.link = links && c.link ? (links[c.link] || (links[c.link] = uid('L'))) : null;
         c.dur = a - s; c.tOut = null; out.push(c, r); return;
       }
       if (s < a) { c.dur = a - s; c.tOut = null; out.push(c); return; }
@@ -394,7 +412,7 @@
   };
   P.splitClip = function (c, t, newLink) {
     var tr = this.trackOf(c);
-    if (!tr || t <= c.start + this.EPS || t >= this.end(c) - this.EPS) return null;
+    if (!tr || tr.locked || t <= c.start + this.EPS || t >= this.end(c) - this.EPS) return null;
     var r = this.cloneClip(c);
     r.start = t; r.srcIn = c.srcIn + (t - c.start); r.dur = this.end(c) - t; r.tIn = null; r.tOut = c.tOut;
     r.link = c.link ? (newLink || null) : null;
@@ -402,8 +420,8 @@
     tr.clips.push(r); this.sortTrack(tr);
     return r;
   };
-  P.splitMany = function (clips, t) {
-    var map = {}, self = this, made = [];
+  P.splitMany = function (clips, t, links) {
+    var map = links || Object.create(null), self = this, made = [];
     clips.forEach(function (c) {
       var nl = c.link ? (map[c.link] || (map[c.link] = uid('L'))) : null;
       var r = self.splitClip(c, t, nl);
@@ -422,10 +440,20 @@
       peaks: def.peaks || null, peakRate: def.peakRate || 50
     };
     this.media.push(m);
+    // Activity editors use new media objects but can reuse a decoded pool
+    // thumbnail and metadata for the same bundled file in Explore.
+    if (this.opts.activity && def.preview && def.preview.src === m.src && def.preview.ready && !def.preview.offline) {
+      m.width = def.preview.width;
+      m.height = def.preview.height;
+      m.thumb = def.preview.thumb;
+      m.ready = true;
+      this.renderPool();
+      return m;
+    }
     var redraw = function () { self.renderPool(); self.renderTimeline(); self.renderViewer(); };
     if (m.kind === 'image') {
       var img = new Image();
-      img.onload = function () { m.width = img.naturalWidth; m.height = img.naturalHeight; m.thumb = m.src; redraw(); };
+      img.onload = function () { m.ready = true; m.width = img.naturalWidth; m.height = img.naturalHeight; m.thumb = m.src; redraw(); };
       img.onerror = function () { m.offline = true; redraw(); };
       img.src = m.src;
     } else if (m.kind === 'video') {
@@ -433,7 +461,7 @@
       v.muted = true; v.preload = 'auto'; v.playsInline = true;
       v.onloadedmetadata = function () {
         if (!def.duration) m.duration = self.fr(v.duration);
-        m.width = v.videoWidth; m.height = v.videoHeight;
+        m.ready = true; m.width = v.videoWidth; m.height = v.videoHeight;
         try { v.currentTime = Math.min(0.5, v.duration / 3); } catch (e) { /* ignore */ }
         redraw();
       };
@@ -450,7 +478,7 @@
     } else if (m.kind === 'audio') {
       var a = document.createElement('audio');
       a.preload = 'metadata';
-      a.onloadedmetadata = function () { if (!def.duration) m.duration = self.fr(a.duration); redraw(); };
+      a.onloadedmetadata = function () { m.ready = true; if (!def.duration) m.duration = self.fr(a.duration); redraw(); };
       a.onerror = function () { m.offline = true; redraw(); };
       a.src = m.src;
     }
@@ -523,20 +551,40 @@
 
   /* --------------------------------------------------------- undo/redo */
   P._snapshot = function () {
-    return JSON.stringify({ tracks: this.tracks, markers: this.markers, inPt: this.inPt, outPt: this.outPt });
+    var state = { tracks: this.tracks, markers: this.markers, inPt: this.inPt, outPt: this.outPt };
+    if (this.mixer) {
+      var mix = this.mixer.getState();
+      if (Object.keys(mix).length) state.mix = mix;
+    }
+    return JSON.stringify(state);
   };
   P._restore = function (s) {
     var d = JSON.parse(s);
+    // A reopened file may reuse IDs for a different source.
+    this.stop();
+    this.layerCache.forEach(function (node) { node.remove(); });
+    this.layerCache.clear();
+    this.audioCache.clear();
     this.tracks = d.tracks; this.markers = d.markers; this.inPt = d.inPt; this.outPt = d.outPt;
+    if (this.mixer) this.mixer.loadState(d.mix || {});
     var ids = new Set(this.allClips().map(function (c) { return c.id; }));
     this.sel.forEach(function (id) { if (!ids.has(id)) this.sel.delete(id); }, this);
-    this.selTrans = null; this.selGap = null;
+    this.selTrans = null; this.selGap = null; this.selMarker = null; this._inspDirty = false;
     this.targetV = Math.min(this.targetV, this.vTracks().length - 1);
+    this.targetA = Math.max(0, Math.min(this.targetA, this.aTracks().length - 1));
   };
-  P.saveUndo = function () {
-    this.undoStack.push(this._snapshot());
+  P.saveUndo = function (before) {
+    this.undoStack.push(typeof before === 'string' ? before : this._snapshot());
     if (this.undoStack.length > 150) this.undoStack.shift();
     this.redoStack = [];
+    this._syncHistory();
+  };
+  P._syncHistory = function () {
+    var active = this.root && document.activeElement;
+    if (active && ((active === this.ui.undoBtn && !this.undoStack.length) ||
+                   (active === this.ui.redoBtn && !this.redoStack.length))) this.root.focus({ preventScroll: true });
+    if (this.ui.undoBtn) this.ui.undoBtn.disabled = !this.undoStack.length;
+    if (this.ui.redoBtn) this.ui.redoBtn.disabled = !this.redoStack.length;
   };
   P.undo = function () {
     if (!this.undoStack.length) { this.toast('Nothing to undo'); return; }
@@ -552,6 +600,7 @@
   };
   P.reset = function () {
     this.stop();
+    if (this.mixer) this.setMasterMute(false);
     this._restore(this.initial);
     this.undoStack = []; this.redoStack = [];
     this.sel.clear(); this.playhead = 0; this.taskDone = false; this._stuck = {};
@@ -564,6 +613,8 @@
 
   P.changed = function (o) {
     o = o || {};
+    this._syncHistory();
+    if (this.mixer) this.mixer.sync();
     this.renderTimeline();
     this.renderViewer();
     if (o.inspector !== false) this.renderInspector();
@@ -622,9 +673,23 @@
 
     // focus + keyboard
     this._on(root, 'pointerdown', function (e) {
-      if (!e.target.closest('input,textarea,select')) root.focus({ preventScroll: true });
-      if (!e.target.closest('.nle-menu')) self.hideMenu();
+      if (e.target.closest('.nle-source, .nle-add-track, .nle-menu')) return;
+      if (!e.target.closest('input,textarea,select')) {
+        // Selection rebuilds clip rows on pointerdown. The subsequent default
+        // focus action on a detached node would send the next shortcut to body.
+        if (!e.target.isConnected && e.cancelable) e.preventDefault();
+        root.focus({ preventScroll: true });
+      }
+      self.hideMenu();
     });
+    if (this.ui.addTrack) {
+      this._on(document, 'pointerdown', function (e) {
+        if (self._addingTrack && !self.ui.menu.contains(e.target) && !self.ui.addTrack.contains(e.target)) self.hideMenu();
+      }, true);
+      this._on(this.ui.menu, 'focusout', function (e) {
+        if (self._addingTrack && e.relatedTarget && !self.ui.menu.contains(e.relatedTarget) && e.relatedTarget !== self.ui.addTrack) self.hideMenu();
+      });
+    }
     this._on(root, 'keydown', function (e) { self._onKey(e); });
     this._on(root, 'contextmenu', function (e) { if (!e.target.closest('input,textarea')) e.preventDefault(); });
 
@@ -640,7 +705,9 @@
   };
   P._on = function (t, ev, fn, o) { t.addEventListener(ev, fn, o); this._listeners.push([t, ev, fn, o]); };
   P.destroy = function () {
+    if (this._cancelMarquee) this._cancelMarquee();
     this.stop();
+    if (this.mixer) this.mixer.destroy();
     this._listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
     if (this._ro) this._ro.disconnect();
     this.root.textContent = '';
@@ -723,6 +790,88 @@
   };
 
   /* ------------------------------------------------------------ media pool */
+  // Source marks are local to this preview. Only the chosen clip and its
+  // source range enter the timeline, so a later drag still uses the whole take.
+  P.previewSource = function (id) {
+    var m = this.mediaById(id || this.poolSel);
+    if (!m) { this.toast('Choose a video or audio clip in the Media Pool first.'); return false; }
+    var self = this;
+    if (m.kind === 'image' || !m.duration) { this.toast('Select a video or audio clip to preview.'); return false; }
+    if (m.offline) { this.toast(m.name + ' is offline. Check the source file.'); return; }
+    this.stop();
+    var dialog = el('dialog', { class: 'nle-source', 'aria-label': 'Source preview' });
+    var player = el(m.kind, { controls: true, playsinline: true, preload: 'metadata', src: m.src, 'aria-label': m.name });
+    var total = Math.round(m.duration * this.fps), first = 0, last = total, audition = false;
+    var frame = function () { return clamp(Math.round(player.currentTime * self.fps), 0, total - 1); };
+    var time = function (n) { return tc(n / self.fps, self.fps, 0); };
+    var clock = el('span'), range = el('span', { role: 'status' });
+    var update = function () {
+      clock.textContent = 'Source ' + time(frame());
+      range.textContent = 'In ' + time(first) + '   Out ' + time(last - 1) + '   Duration ' + time(last - first);
+    };
+    var go = function (n) {
+      audition = false; player.pause();
+      player.currentTime = clamp(n, 0, total - 1) / self.fps;
+      update();
+    };
+    var mark = function (edge) {
+      player.pause(); audition = false;
+      if (edge === 'in') { first = frame(); if (first >= last) last = total; }
+      else { last = frame() + 1; if (last <= first) first = 0; }
+      update();
+    };
+    var preview = function () {
+      if (!player.paused) { player.pause(); return; }
+      go(first); audition = true;
+      var tick = function () {
+        if (!audition || !dialog.open) return;
+        if (player.currentTime >= last / self.fps) { go(last - 1); return; }
+        update();
+        if (!player.paused) requestAnimationFrame(tick);
+      };
+      player.play().then(tick).catch(function (err) {
+        if (err.name !== 'AbortError') range.textContent = 'Cannot play this source. Check the media file.';
+      });
+    };
+    var button = function (text, fn) { return el('button', { type: 'button', text: text, onclick: fn }); };
+    var row = function () { return el('div', { class: 'nle-source-row' }, Array.from(arguments)); };
+    var audio = m.kind === 'audio', tracks = audio ? this.aTracks() : this.vTracks();
+    var destination = el('select', { 'aria-label': 'Source destination track' }, tracks.map(function (tr, i) {
+      return el('option', { value: i, text: self.trackLabel(tr) + (tr.locked ? ' (locked)' : ''), selected: i === (audio ? self.targetA : self.targetV) });
+    }));
+    var place = function (op) {
+      if (audio) self.targetA = +destination.value; else self.targetV = +destination.value;
+      if (self.editOp(op, { type: 'media', media: m, range: { start: first / self.fps, end: last / self.fps } })) dialog.close();
+      else range.textContent = self.ui.toast.textContent;
+    };
+    dialog.append(
+      row(el('strong', { text: m.name }), button('Close', function () { dialog.close(); })),
+      player, row(clock, range),
+      row(button('−1 frame', function () { go(frame() - 1); }), button('+1 frame', function () { go(frame() + 1); }),
+        button('Mark In (I)', function () { mark('in'); }), button('Mark Out (O)', function () { mark('out'); }),
+        button('Clear marks', function () { first = 0; last = total; update(); }), button('Play range', preview)),
+      el('p', { text: 'Mark the first and last frames to keep. Append adds to the track end.' +
+        (this.level > 1 ? ' Insert and Overwrite start at the timeline playhead.' : '') }),
+      row(el('span', { text: 'Timeline ' + tc(this.playhead, this.fps) }), destination,
+        button('Append', function () { place('append'); }),
+        this.level > 1 ? button('Insert', function () { place('insert'); }) : null,
+        this.level > 1 ? button('Overwrite', function () { place('overwrite'); }) : null));
+    dialog.addEventListener('keydown', function (event) {
+      event.stopPropagation();
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      var key = event.key.toLowerCase();
+      if (key === 'i' || key === 'o') { event.preventDefault(); mark(key === 'i' ? 'in' : 'out'); }
+    });
+    player.addEventListener('timeupdate', update);
+    player.addEventListener('seeked', update);
+    player.addEventListener('error', function () { range.textContent = 'Unable to load this source. Check the media file.'; });
+    dialog.addEventListener('close', function () {
+      player.pause(); player.removeAttribute('src'); player.load(); dialog.remove();
+    });
+    this.root.append(dialog);
+    update(); dialog.showModal();
+  };
+
   P._buildPool = function () {
     var self = this;
     var p = el('section', { class: 'nle-panel nle-pool', 'aria-label': 'Media Pool' });
@@ -733,7 +882,7 @@
     this.ui.poolSearch = el('input', { class: 'nle-search', type: 'search', placeholder: 'Search clips', hidden: true, oninput: function () { self.poolFilter = this.value.toLowerCase(); self.renderPool(); } });
     var tb = el('div', { class: 'nle-ptb' },
       ibtn('panel', 'Show bins', function () { p.classList.toggle('bins'); }),
-      ibtn('back', 'Back', null, 'dim'), ibtn('fwd', 'Forward', null, 'dim'),
+      el('button', { type: 'button', class: 'nle-preview-btn', text: 'Preview', title: 'Preview source and mark In and Out', onclick: function () { self.previewSource(); } }),
       this.allow.import ? ibtn('importm', 'Import media (or drop files here)', function () { self.fileInput.click(); }) : null,
       el('span', { class: 'nle-ptb-title', text: 'Master' }),
       this.ui.poolViewBtn,
@@ -776,13 +925,14 @@
       self.poolSel = m.id; self.renderPool();
       var pl = { type: 'media', media: m };
       self.showMenu(e.clientX, e.clientY, [
+        { label: 'Preview source…', disabled: m.kind === 'image', action: function () { self.previewSource(m.id); } },
         { label: 'Insert at Playhead', sc: 'F9', action: function () { self.editOp('insert', pl); } },
         { label: 'Overwrite at Playhead', sc: 'F10', action: function () { self.editOp('overwrite', pl); } },
         { label: 'Place on Top', sc: 'F12', action: function () { self.editOp('top', pl); } },
         { label: 'Append at End', sc: '⇧F12', action: function () { self.editOp('append', pl); } },
         { sep: true },
         { label: 'Rename…', action: function () { var n = prompt('Clip name', m.name); if (n) { m.name = n; self.renderPool(); } } },
-        { label: 'Remove from Media Pool', action: function () { self.removeMedia(m); } }
+        { label: 'Remove from Media Pool', disabled: !self.allow.import, action: function () { self.removeMedia(m); } }
       ]);
     });
     return p;
@@ -960,7 +1110,7 @@
     if (isClipPayload(pl)) { this.editOp('top', pl); return; }
     var self = this;
     if (pl.type === 'filter') {
-      var targets = this._selClips().filter(function (c) { return c.kind !== 'audio'; });
+      var targets = this._selClips().filter(function (c) { return c.kind !== 'audio' && !self.trackOf(c).locked; });
       if (!targets.length) { this.toast('Select a clip first, or drag the filter onto a clip'); return; }
       this.saveUndo();
       targets.forEach(function (c) { self._addFilter(c, pl.key); });
@@ -978,6 +1128,7 @@
         });
       });
       if (!best) { this.toast('Add a clip to the timeline first'); return; }
+      if (self.trackOf(best.clip).locked) { this.toast('Unlock this track first.'); return; }
       this.saveUndo();
       this._addTransition(best.clip, best.edge, pl.key);
       this.changed();
@@ -994,19 +1145,18 @@
         return { label: f === 'fit' ? 'Fit' : (f * 100) + '%', checked: self.fit === f, action: function () { self.fit = f; self.ui.fitBtn.firstChild.textContent = f === 'fit' ? 'Fit' : (f * 100) + '%'; self._layoutViewer(); } };
       }));
     } }, 'Fit', icon('down'));
-    this.ui.durTC = el('span', { class: 'nle-tc', title: 'Timeline duration' });
+    this.ui.durTC = el('span', { class: 'nle-tc nle-duration', title: 'Timeline duration' });
     this.ui.curTC = el('span', { class: 'nle-tc', title: 'Playhead position' });
     this.ui.inspBtn = ibtn('inspector', 'Inspector', function () { self.toggleInspector(); }, this.inspectorOpen ? 'on' : '');
     var tb = el('div', { class: 'nle-ptb' },
-      ibtn('image', 'Viewer', null, 'dim'), ibtn('safe', 'Safe area guides', function (e) { self.safeArea = !self.safeArea; e.currentTarget.classList.toggle('on', self.safeArea); self.ui.safe.hidden = !self.safeArea; }),
-      ibtn('film', 'Timeline viewer', null, 'dim'),
+      ibtn('safe', 'Safe area guides', function (e) { self.safeArea = !self.safeArea; e.currentTarget.classList.toggle('on', self.safeArea); self.ui.safe.hidden = !self.safeArea; }),
       el('span', { class: 'nle-vsep' }), this.ui.fitBtn, el('span', { class: 'nle-vsep' }), this.ui.durTC,
       el('span', { class: 'nle-sp' }),
-      el('button', { type: 'button', class: 'nle-dd nle-tlname', title: 'Timeline' }, this.timelineName, icon('down')),
+      el('span', { class: 'nle-tlname nle-ell', title: 'Timeline' }, this.timelineName),
       el('span', { class: 'nle-sp' }),
       this.ui.curTC, el('span', { class: 'nle-vsep' }),
-      ibtn('undo', 'Undo (Ctrl/⌘+Z)', function () { self.undo(); }),
-      ibtn('redo', 'Redo (Ctrl/⌘+Shift+Z)', function () { self.redo(); }),
+      this.ui.undoBtn = ibtn('undo', 'Undo (Ctrl/⌘+Z)', function () { self.undo(); }),
+      this.ui.redoBtn = ibtn('redo', 'Redo (Ctrl/⌘+Shift+Z)', function () { self.redo(); }),
       el('span', { class: 'nle-vsep' }),
       ibtn('fullscreen', 'Full screen editor', function () { self.toggleFullscreen(); }),
       this.level > 1 ? this.ui.inspBtn : null);
@@ -1030,14 +1180,12 @@
       var r = self.ui.scrub.getBoundingClientRect();
       var go = function (ev) { var d = Math.max(self.duration(), 1); self.setPlayhead(self.fr(clamp((ev.clientX - r.left - 8) / (r.width - 16), 0, 1) * d)); };
       self.stop(); go(e);
-      var up = function () { window.removeEventListener('pointermove', go); window.removeEventListener('pointerup', up); };
-      window.addEventListener('pointermove', go); window.addEventListener('pointerup', up);
+      self._drag(go, function () { self._ensureVisible(); });
     });
 
     this.ui.playBtn = ibtn('play', 'Play / Pause (Space)', function () { self.togglePlay(); }, 'big');
-    this.ui.loopBtn = ibtn('loop', 'Loop playback', function () { self.loop = !self.loop; self.ui.loopBtn.classList.toggle('on', self.loop); });
+    this.ui.loopBtn = ibtn('loop', 'Loop playback', function () { self.loop = !self.loop; self.ui.loopBtn.setAttribute('aria-pressed', String(self.loop)); self.ui.loopBtn.classList.toggle('on', self.loop); });
     var tr = el('div', { class: 'nle-transport' },
-      el('div', { class: 'nle-tp-l' }, ibtn('safe', 'Safe area guides', function () { self.ui.frame.parentNode && self.ui.frame && tb.querySelectorAll('.nle-ib')[1].click(); }), ibtn('down', 'Viewer options', null, 'dim sm')),
       el('div', { class: 'nle-tp-jog' }, ibtn('back', 'Previous frame (←)', function () { self.stepFrames(-1); }, 'sm'), el('span', { class: 'nle-jogdot' }), ibtn('fwd', 'Next frame (→)', function () { self.stepFrames(1); }, 'sm')),
       el('div', { class: 'nle-tp-c' },
         ibtn('tostart', 'Go to start (Home)', function () { self.stop(); self.setPlayhead(0); }),
@@ -1048,7 +1196,8 @@
         this.ui.loopBtn),
       el('div', { class: 'nle-tp-r' },
         ibtn('markin', 'Mark In (I)', function () { self.markIn(); }),
-        ibtn('markout', 'Mark Out (O)', function () { self.markOut(); })));
+        ibtn('markout', 'Mark Out (O)', function () { self.markOut(); }),
+        ibtn('close', 'Clear In and Out (Alt+X)', function () { self.clearMarks(); })));
     v.append(tb, this.ui.canvas, this.ui.scrub, tr);
     return v;
   };
@@ -1124,6 +1273,9 @@
   P.renderViewer = function () {
     if (!this.ui.frame) return;
     var self = this, t = this.playhead, frame = this.ui.frame, used = new Set(), z = 1;
+    // The end time is exclusive. Park on the final picture after Append
+    // without changing the next edit point or playing the last audio frame.
+    if (this.opts.resolveMode && !this.playing && t > 0 && Math.abs(t - this.duration()) < this.EPS) t = this.fr(t - 1 / this.fps);
     var any = this.allClips().length > 0;
     frame.classList.toggle('has', any);
     this.vTracks().forEach(function (tr) {
@@ -1151,7 +1303,7 @@
     if (c.kind === 'image') content = el('img', { class: 'nle-media', src: m ? m.src : '', alt: '', draggable: 'false' });
     else if (c.kind === 'video') {
       content = el('video', { class: 'nle-media', src: m ? m.src : '', preload: 'auto', playsinline: true });
-      content.muted = !!(m && m.hasAudio);
+      content.muted = !!this.opts.pictureOnly || !!(m && m.hasAudio);
       outer._video = content;
     } else if (c.kind === 'title') content = this._makeTitle(c);
     else if (c.kind === 'generator') content = el('div', { class: 'nle-gen' });
@@ -1220,18 +1372,32 @@
       var r = clamp(this.rate, 0.25, 8);
       if (v.playbackRate !== r) v.playbackRate = r;
       if (v.paused) { try { v.currentTime = st; } catch (e) { } var pp = v.play(); if (pp && pp.catch) pp.catch(function () { }); }
-      else if (Math.abs(v.currentTime - st) > 0.25) { try { v.currentTime = st; } catch (e) { } }
+      else if (!v.seeking && Math.abs(v.currentTime - st) > Math.max(.09, r / 15)) { try { v.currentTime = st; } catch (e) { } }
     } else {
       if (!v.paused) v.pause();
       if (Math.abs(v.currentTime - st) > 0.5 / this.fps) { try { v.currentTime = st; } catch (e) { } }
     }
   };
+  P.setMasterMute = function (mute) {
+    this.masterMute = !!mute;
+    var button = this.ui.volBtn;
+    if (button) {
+      button.setAttribute('aria-pressed', String(this.masterMute));
+      button.replaceChildren(icon(this.masterMute ? 'muted' : 'volume'));
+      button.classList.toggle('on', this.masterMute);
+    }
+    if (this.mixer) this.mixer.sync();
+    this._syncAudio();
+  };
   P._syncAudio = function () {
-    var self = this, t = this.playhead, used = new Set();
+    var self = this, t = this.playhead, used = new Set(), peak = 0;
+    var master = this.masterMute ? 0 : this.mixer ? this.mixer.getGain('master') : 1;
+    var levels = this.mixer && this.mixer.isOpen() ? new Map() : null;
     var solo = this.aTracks().some(function (tr) { return tr.solo; });
     var playingFwd = this.playing && this.rate > 0;
     if (playingFwd) this.aTracks().forEach(function (tr) {
-      if (tr.muted || (solo && !tr.solo)) return;
+      if (!tr.enabled || tr.muted || (solo && !tr.solo)) return;
+      var gain = self.mixer ? self.mixer.getGain(tr.id) : 1;
       self._activeAt(tr, t).forEach(function (L) {
         var c = L.clip, m = self.mediaById(c.mediaId);
         if (!m || m.offline) return;
@@ -1239,16 +1405,38 @@
         if (!a) { a = new Audio(m.src); a.preload = 'auto'; self.audioCache.set(c.id, a); }
         used.add(c.id);
         var g = L.fx.opacity == null ? 1 : L.fx.opacity;
-        a.volume = clamp(c.volume * g * (self.masterMute ? 0 : 1), 0, 1);
-        var r = clamp(self.rate, 0.25, 4);
+        var level = clamp(c.volume * g * gain, 0, 1);
+        a.volume = level * master;
+        var r = clamp(self.rate, 0.25, 8);
+        if (m.peaks && !a.paused) {
+          var sample = level * (m.peaks[Math.floor(L.st * m.peakRate)] || 0);
+          peak += sample * master;
+          if (levels) levels.set(tr.id, (levels.get(tr.id) || 0) + sample);
+        }
         if (a.playbackRate !== r) a.playbackRate = r;
-        if (a.paused) { try { a.currentTime = L.st; } catch (e) { } var pp = a.play(); if (pp && pp.catch) pp.catch(function () { }); }
-        else if (Math.abs(a.currentTime - L.st) > 0.3) { try { a.currentTime = L.st; } catch (e) { } }
+        if (a.paused && !a._rejected) {
+          try { a.currentTime = L.st; } catch (e) { }
+          var pp = a.play();
+          if (pp && pp.catch) pp.catch(function (error) {
+            if (error.name === 'AbortError' || !self.playing || self.audioCache.get(c.id) !== a) return;
+            a._rejected = true;
+            self.toast('Could not play ' + m.name + '. Pause and press Play to retry.');
+          });
+        } else if (!a.seeking && Math.abs(a.currentTime - L.st) > Math.max(.09, r / 15)) {
+          try { a.currentTime = L.st; } catch (e) { }
+        }
       });
     });
-    this.audioCache.forEach(function (a, id) { if (!used.has(id) && !a.paused) a.pause(); });
+    if (this.ui.meter) this.ui.meter.style.setProperty('--peak', Math.round(100 * Math.min(1, peak)) + '%');
+    if (levels) { levels.set('master', peak); this.mixer.updateMeters(levels); }
+    this.audioCache.forEach(function (a, id) {
+      if (used.has(id)) return;
+      if (!a.paused) a.pause();
+      a._rejected = false;
+      if (!self.clipById(id)) self.audioCache.delete(id);
+    });
     // video elements carry their own sound when the media has no separate audio clip
-    this.layerCache.forEach(function (node) { if (node._video) node._video.volume = self.masterMute ? 0 : 1; });
+    this.layerCache.forEach(function (node) { if (node._video) node._video.volume = master; });
   };
 
   /* ------------------------------------------------------------- inspector */
@@ -1269,13 +1457,13 @@
   };
   P._slider = function (label, val, min, max, step, onInput, fmt) {
     var self = this;
-    var num = el('input', { type: 'number', class: 'nle-num', min: min, max: max, step: step, value: +(+val).toFixed(3) });
-    var rng = el('input', { type: 'range', class: 'nle-range', min: min, max: max, step: step, value: val });
+    var num = el('input', { type: 'number', class: 'nle-num', 'aria-label': label + ' value', min: min, max: max, step: step, value: +(+val).toFixed(3) });
+    var rng = el('input', { type: 'range', class: 'nle-range', 'aria-label': label, min: min, max: max, step: step, value: val });
     var handler = this._inspInput(onInput);
     rng.addEventListener('input', function () { num.value = +(+rng.value).toFixed(3); handler(+rng.value); });
-    num.addEventListener('input', function () { if (num.value === '') return; rng.value = num.value; handler(+num.value); });
+    num.addEventListener('input', function () { if (num.value === '') return; rng.value = num.value; handler(clamp(+num.value,min,max)); });
     var end = function () { self._inspDirty = false; };
-    rng.addEventListener('change', end); num.addEventListener('change', end);
+    rng.addEventListener('change', end); num.addEventListener('change', function () { num.value = rng.value; end(); });
     var row = el('label', { class: 'nle-field' }, el('span', { class: 'nle-flabel', text: label }), rng, num);
     row.addEventListener('dblclick', function (e) { if (e.target === row.firstChild) { rng.value = rng.defaultValue; rng.dispatchEvent(new Event('input')); end(); } });
     return row;
@@ -1284,6 +1472,7 @@
     return el('div', { class: 'nle-isec' }, el('div', { class: 'nle-isec-h' }, el('span', { text: title }), extra || null), kids);
   };
   P.renderInspector = function () {
+    this._inspDirty = false;
     if (!this.ui.inspBody || !this.inspectorOpen) return;
     var self = this, b = this.ui.inspBody;
     b.textContent = '';
@@ -1291,9 +1480,10 @@
     var clips = this._selClips();
     var c = tsel || (clips.length ? clips[0] : null);
     if (!c) { b.append(el('div', { class: 'nle-empty', text: 'Select a clip or transition in the timeline to see its settings here.' })); return; }
+    if (this.trackOf(c).locked) { b.append(el('div', { class: 'nle-insp-note', text: 'Unlock this track to change its settings.' })); return; }
     if (clips.length > 1 && !tsel) b.append(el('div', { class: 'nle-insp-note', text: clips.length + ' clips selected — showing the first.' }));
 
-    var nameIn = el('input', { class: 'nle-text', value: c.name });
+    var nameIn = el('input', { class: 'nle-text', 'aria-label': 'Clip name', value: c.name });
     nameIn.addEventListener('input', this._inspInput(function () { c.name = nameIn.value; }));
     nameIn.addEventListener('change', function () { self._inspDirty = false; });
     b.append(el('div', { class: 'nle-insp-head' },
@@ -1353,8 +1543,13 @@
         if (!rows2.length) rows2.push(el('div', { class: 'nle-insp-note', text: c.kind === 'adjustment' ? 'Drag filters from Effects › Filters onto this adjustment clip — they affect every track below it.' : 'Drag a filter from Effects › Filters onto this clip.' }));
         b.append(self._section('Filters', rows2));
       }
-      if (k === 'audio' && (c.kind === 'audio' || c.kind === 'video')) {
-        b.append(self._section('Audio', [self._slider('Volume', c.volume, 0, 1, 0.01, function (v) { c.volume = v; })]));
+      if (k === 'audio') {
+        var sound = c.kind === 'audio' ? c : c.kind === 'video' && self.linked(c).find(function (x) { return x.kind === 'audio'; });
+        if (sound && !self.trackOf(sound).locked) {
+          b.append(self._section(sound === c ? 'Audio' : 'Linked audio', [
+            self._slider('Volume', sound.volume, 0, 1, 0.01, function (v) { sound.volume = v; })
+          ]));
+        }
       }
       if (k === 'trans') {
         var tr = self.trackOf(c), ttype = tr ? tr.type : 'video';
@@ -1379,6 +1574,78 @@
   };
 
   /* ============================================================== TIMELINE */
+  P._showTrack = function (tr) {
+    // Only scroll inside the timeline. Leave the playhead, target and page in place.
+    var sc = this.ui.tlScroll, lane = this.laneEls && this.laneEls.get(tr.id);
+    if (!lane) return;
+    var top = lane.offsetTop - this.ui.ruler.offsetHeight;
+    var bottom = lane.offsetTop + lane.offsetHeight - sc.clientHeight;
+    sc.scrollTop = Math.min(top, Math.max(bottom, sc.scrollTop));
+  };
+  P._addEmptyTrack = function (type) {
+    if (!this.allow.addTracks) return;
+    this.saveUndo();
+    var tr = this.addTrack(type);
+    this.changed();
+    this._showTrack(tr);
+    this.toast('Added ' + this.trackLabel(tr));
+  };
+  P.setTrackHeight = function (tracks, height, continuing) {
+    if (!tracks.length || !Number.isFinite(height)) return false;
+    var next = clamp(Math.round(height), MIN_TRACK_HEIGHT, MAX_TRACK_HEIGHT);
+    if (tracks.every(function (tr) { return tr.h === next; })) return false;
+    if (!continuing) this.saveUndo();
+    tracks.forEach(function (tr) { tr.h = next; });
+    this.renderTimeline();
+    if (tracks.length === 1) this._showTrack(tracks[0]);
+    this._scheduleChecks();
+    return true;
+  };
+  P._trackTools = function () {
+    var self = this, resizing = false;
+    function endResize() { resizing = false; }
+    var slider = this.ui.trackHeight = el('input', {
+      type: 'range', class: 'nle-height', min: MIN_TRACK_HEIGHT, max: MAX_TRACK_HEIGHT, step: 1,
+      value: DEFAULT_TRACK_HEIGHT, 'aria-label': 'Track height',
+      title: 'Resize all tracks. Drag the bottom of a track header to resize just that track.',
+      oninput: function () {
+        // One undo entry for a whole drag, even when the browser sends many input events.
+        if (self.setTrackHeight(self.tracks, Number(this.value), resizing)) resizing = true;
+      },
+      onchange: endResize, onpointerup: endResize, onpointercancel: endResize, onblur: endResize
+    });
+    this.ui.heightValue = el('span', { class: 'nle-height-value', 'aria-hidden': 'true' });
+    if (this.allow.addTracks) {
+      var add = this.ui.addTrack = el('button', { type: 'button', class: 'nle-add-track',
+        title: 'Add track', 'aria-label': 'Add track', 'aria-expanded': 'false',
+        onclick: function () {
+          if (self._addingTrack) { self.hideMenu(); return; }
+          var r = add.getBoundingClientRect();
+          self.showMenu(r.left, r.bottom + 4, ['Video', 'Audio'].map(function (label) {
+            return { label: label, action: function () {
+              self._addEmptyTrack(label.toLowerCase());
+              add.focus({ preventScroll: true });
+            } };
+          }));
+          self._addingTrack = true;
+          add.setAttribute('aria-expanded', 'true');
+          self.ui.menu.children[0].focus({ preventScroll: true });
+        }
+      }, icon('plain_plus'));
+    }
+    return el('div', { class: 'nle-track-tools', role: 'group', 'aria-label': 'Tracks' },
+      this.ui.addTrack, el('label', {}, 'Track height', slider, this.ui.heightValue));
+  };
+  P._syncHeights = function () {
+    var slider = this.ui.trackHeight, height = this._sharedHeight(this.tracks);
+    slider.disabled = !this.tracks.length;
+    // A mixed timeline stays intact until the student moves the common slider.
+    slider.value = String(height == null ? Math.round(this.tracks.reduce(function (n, tr) {
+      return n + tr.h;
+    }, 0) / this.tracks.length) : height);
+    this.ui.heightValue.textContent = height == null ? 'Mixed' : height + ' px';
+    slider.setAttribute('aria-valuetext', height == null ? 'Mixed heights. Adjust to resize all tracks.' : height + ' pixels');
+  };
   P._buildTimeline = function () {
     var self = this;
     var p = el('section', { class: 'nle-panel nle-tlp', 'aria-label': 'Timeline' });
@@ -1389,43 +1656,61 @@
     };
     this.ui.tools = tools;
     this.ui.snapBtn = ibtn('magnet', 'Snapping (N)', function () { self.snap = !self.snap; self._syncToolbar(); });
-    this.ui.linkBtn = ibtn('link', 'Linked selection', function () { self.linkedSel = !self.linkedSel; self._syncToolbar(); });
+    this.ui.linkBtn = ibtn('link', this.opts.resolveMode ? 'Linked selection (Ctrl/⌘+Shift+L)' : 'Linked selection', function () { self.toggleLinkedSelection(); });
     this.ui.lockBtn = ibtn('lock', 'Position lock', function () { self.posLock = !self.posLock; self._syncToolbar(); });
-    this.ui.zoomR = el('input', { type: 'range', class: 'nle-zoomr', min: 0, max: 1000, value: 300, title: 'Timeline zoom', oninput: function () { self.setZoom(self._zoomFromSlider(+this.value)); } });
-    this.ui.volBtn = ibtn('volume', 'Mute timeline audio', function () { self.masterMute = !self.masterMute; self.ui.volBtn.replaceChildren(icon(self.masterMute ? 'muted' : 'volume')); self.ui.volBtn.classList.toggle('on', self.masterMute); self._syncAudio(); });
-    var tb = el('div', { class: 'nle-tltb' },
-      el('div', { class: 'nle-tlg' },
-        this.allow.addTracks ? ibtn('plain_plus', 'Add track', function (e) { var r = e.currentTarget.getBoundingClientRect(); self._addTrackMenu(r.left, r.bottom); }) : null,
-        ibtn('audio', 'Toggle audio waveforms', function () { self.root.classList.toggle('nle-nowave'); })),
-      el('span', { class: 'nle-sp' }),
+    this.ui.zoomR = el('input', { type: 'range', class: 'nle-zoomr', min: 0, max: 1000, value: 300, title: 'Timeline zoom', 'aria-label': 'Timeline zoom', oninput: function () { self.setZoom(self._zoomFromSlider(+this.value)); } });
+    this.ui.volBtn = ibtn('volume', 'Mute timeline audio', function () { self.setMasterMute(!self.masterMute); });
+    this.ui.volBtn.setAttribute('aria-pressed', String(this.masterMute));
+    var sizes = el('div', { class: 'nle-tltb nle-sizing', role: 'group', 'aria-label': 'Track height and timeline zoom' },
+      this._trackTools(),
+      el('div', { class: 'nle-tlg nle-zoom-tools' },
+        ibtn('zoomt', 'Zoom to fit (Shift+Z)', function () { self.zoomToFit(); }),
+        ibtn('minus', 'Zoom out (−)', function () { self.setZoom(self.zoom / 1.5); }),
+        this.ui.zoomR,
+        ibtn('plus', 'Zoom in (=)', function () { self.setZoom(self.zoom * 1.5); })));
+    var tb = el('div', { class: 'nle-tltb nle-edit-tools', role: 'group', 'aria-label': 'Timeline tools' },
       el('div', { class: 'nle-tlg' }, toolBtn('select', 'pointer', 'Selection mode (A)'), this.level > 1 ? toolBtn('trim', 'trimtool', 'Trim edit mode (T) — ripple trims and slips') : null, this.level > 1 ? toolBtn('blade', 'blade', 'Blade edit mode (B)') : null),
-      el('span', { class: 'nle-tsep' }),
       this.level > 1 ? el('div', { class: 'nle-tlg' },
         ibtn('insert', 'Insert clip at playhead (F9)', function () { self.editFromPool('insert'); }),
         ibtn('overwrite', 'Overwrite clip at playhead (F10)', function () { self.editFromPool('overwrite'); }),
         ibtn('replace', 'Replace clip at playhead (F11)', function () { self.editFromPool('replace'); })) : null,
-      el('span', { class: 'nle-tsep' }),
       el('div', { class: 'nle-tlg' }, this.ui.snapBtn, this.level > 1 ? this.ui.linkBtn : null, this.level > 1 ? this.ui.lockBtn : null),
-      el('span', { class: 'nle-tsep' }),
       el('div', { class: 'nle-tlg' },
-        ibtn('flag', 'Flag selected clips', function () { self.toggleFlag(); }, 'blue'), ibtn('down', 'Flag color', null, 'dim sm'),
-        ibtn('marker', 'Add marker at playhead (M)', function () { self.addMarker(); }, 'blue'), ibtn('down', 'Marker color', null, 'dim sm')),
-      el('span', { class: 'nle-tsep' }),
+        ibtn('flag', 'Flag selected clips', function () { self.toggleFlag(); }, 'blue'),
+        ibtn('marker', 'Add marker at playhead (M)', function () { self.addMarker(); }, 'blue')),
       el('div', { class: 'nle-tlg' },
-        ibtn('zoomt', 'Zoom to fit (Shift+Z)', function () { self.zoomToFit(); }), ibtn('down', 'Zoom options', null, 'dim sm'),
-        ibtn('minus', 'Zoom out (−)', function () { self.setZoom(self.zoom / 1.5); }, 'sm'),
-        this.ui.zoomR,
-        ibtn('plus', 'Zoom in (=)', function () { self.setZoom(self.zoom * 1.5); }, 'sm')),
-      el('span', { class: 'nle-sp' }),
-      el('div', { class: 'nle-tlg' }, this.ui.volBtn, el('span', { class: 'nle-meter' }, el('i'), el('i'))));
+        ibtn('audio', 'Toggle audio waveforms', function (e) { e.currentTarget.setAttribute('aria-pressed', String(!self.root.classList.toggle('nle-nowave'))); }),
+        this.ui.volBtn, this.ui.meter = el('span', { class: 'nle-meter', title: 'Approximate level from available waveform samples' }, el('i'))));
 
-    this.ui.tlScroll = el('div', { class: 'nle-tl-scroll' });
+    this.ui.tlScroll = el('div', { class: 'nle-tl-scroll', tabindex: 0, 'aria-label': 'Timeline tracks. Left and right step frames. Up and down jump between edits.' });
     this.ui.tlInner = el('div', { class: 'nle-tl-inner' });
     this.ui.tlScroll.append(this.ui.tlInner);
-    p.append(tb, this.ui.tlScroll);
+    p.append(sizes, tb, this.ui.tlScroll);
 
     var inner = this.ui.tlInner;
     inner.addEventListener('pointerdown', function (e) { self._tlDown(e); });
+    inner.addEventListener('click', function (e) {
+      // Enter, Space and assistive technologies synthesize a click without
+      // firing the pointerdown path. Restore focus after rebuilding the row.
+      if (e.detail !== 0) return;
+      var act = e.target.closest('button[data-act]'), row = act && act.closest('.nle-th');
+      if (!row) return;
+      var trackId = row.dataset.track, action = act.dataset.act;
+      self._headerAct(e, act);
+      var next = inner.querySelector('.nle-th[data-track="' + trackId + '"] button[data-act="' + action + '"]');
+      if (next) next.focus({ preventScroll: true });
+    });
+    inner.addEventListener('keydown', function (e) {
+      var grip = e.target.closest('.nle-th-rs');
+      if (!grip) return;
+      var tr = self.trackById(grip.closest('.nle-th').dataset.track);
+      var keys = { ArrowUp: tr.h + 8, ArrowRight: tr.h + 8, ArrowDown: tr.h - 8, ArrowLeft: tr.h - 8,
+        Home: MIN_TRACK_HEIGHT, End: MAX_TRACK_HEIGHT, PageUp: tr.h + 24, PageDown: tr.h - 24 };
+      if (!Number.isFinite(keys[e.key])) return;
+      e.preventDefault();
+      e.stopPropagation();
+      self.setTrackHeight([tr], keys[e.key]);
+    });
     inner.addEventListener('pointermove', function (e) { self._tlHover(e); });
     inner.addEventListener('pointerleave', function () { if (self.ui.bladeLine) self.ui.bladeLine.hidden = true; });
     inner.addEventListener('contextmenu', function (e) { self._tlContext(e); });
@@ -1446,9 +1731,23 @@
   P._zoomFromSlider = function (v) { return 3 * Math.pow(800 / 3, v / 1000); };
   P._sliderFromZoom = function (z) { return Math.round(1000 * Math.log(z / 3) / Math.log(800 / 3)); };
   P.setTool = function (t) { this.tool = t; this._syncToolbar(); this.renderTimeline(); };
+  P.toggleLinkedSelection = function () {
+    this.linkedSel = !this.linkedSel;
+    // Avoid leaving both sides highlighted after suspending linked selection.
+    if (this.opts.resolveMode) {
+      this.clearSel();
+      this.renderTimeline();
+      this.renderInspector();
+    }
+    this._syncToolbar();
+  };
   P._syncToolbar = function () {
     var self = this;
     Object.keys(this.ui.tools).forEach(function (k) { self.ui.tools[k].classList.toggle('on', self.tool === k); });
+    Object.keys(this.ui.tools).forEach(function (k) { self.ui.tools[k].setAttribute('aria-pressed', String(self.tool === k)); });
+    this.ui.snapBtn.setAttribute('aria-pressed', String(this.snap));
+    this.ui.linkBtn.setAttribute('aria-pressed', String(this.linkedSel));
+    this.ui.lockBtn.setAttribute('aria-pressed', String(this.posLock));
     this.ui.snapBtn.classList.toggle('on', this.snap);
     this.ui.linkBtn.classList.toggle('on', this.linkedSel);
     this.ui.lockBtn.classList.toggle('on', this.posLock);
@@ -1487,47 +1786,65 @@
     if (src.locked || dst.type !== src.type) return false;
     var n = this.fr(seconds), delta = n - c.start, self = this;
     var group = this.linkedSel ? this.linked(c) : [c];
-    if (group.some(function (x) { return self.trackOf(x).locked || x.start + delta < 0; })) return false;
+    if (this.posLock || group.some(function (x) { return self.trackOf(x).locked || x.start + delta < -self.EPS; })) return false;
+    if (src === dst && Math.abs(delta) < this.EPS) return true;
+    var links = Object.create(null);
     this.saveUndo();
     group.forEach(function (x) {
       var old = self.trackOf(x), tr = x === c ? dst : old;
       old.clips = old.clips.filter(function (clip) { return clip !== x; });
       x.start = self.fr(x.start + delta);
-      self.overwriteRange(tr, x.start, self.end(x));
+      self.overwriteRange(tr, x.start, self.end(x), null, links);
       tr.clips.push(x);
       self.sortTrack(tr);
     });
+    this._clearOrphanLinks();
     this.changed();
     return true;
   };
+  P.nudgeSelection = function (frames) {
+    var sel = this._selClips(), self = this, delta = frames / this.fps;
+    if (!sel.length || !frames) return false;
+    if (this.posLock || sel.some(function (c) { return self.trackOf(c).locked || c.start + delta < -self.EPS; })) {
+      this.toast('Check position lock, track locks and the start of the timeline.');
+      return false;
+    }
+    this.stop();
+    this.saveUndo();
+    sel.forEach(function (c) { c.start = self.fr(c.start + delta); });
+    this._commitMove(sel);
+    this.changed();
+    return true;
+  };
+  P._commitMove = function (clips) {
+    var self = this, links = Object.create(null), ids = new Set(clips.map(function (c) { return c.id; }));
+    clips.forEach(function (c) {
+      self.overwriteRange(self.trackOf(c), c.start, self.end(c), ids, links);
+    });
+    this._clearOrphanLinks();
+  };
   P.trimClipTo = function (id, edge, sourceTime) {
-    var c = this.clipById(id), self = this;
-    if (!c || !Number.isFinite(sourceTime) || sourceTime < 0) return false;
+    var c = this.clipById(id);
+    if (!c || !Number.isFinite(sourceTime) || sourceTime < 0 || (edge !== 'l' && edge !== 'r')) return false;
     var ripple = this.tool === 'trim', group = this.linkedSel ? this.linked(c) : [c];
     var d = this.fr(sourceTime - c.srcIn - (edge === 'r' ? c.dur : 0));
-    var targets = group.map(function (x) { return { clip: x, track: self.trackOf(x), limits: self._trimLimits(x, edge, ripple) }; });
-    if (targets.some(function (x) { return x.track.locked || d < x.limits.min - self.EPS || d > x.limits.max + self.EPS; })) return false;
+    var plan = this._trimPlan(c, group, edge, ripple);
+    if (!plan || d < plan.min - this.EPS || d > plan.max + this.EPS) return false;
+    if (Math.abs(d) < this.EPS) return true;
     this.saveUndo();
-    targets.forEach(function (x) {
-      var clip = x.clip, oldEnd = self.end(clip);
-      if (ripple) x.track.clips.forEach(function (y) { if (y !== clip && y.start >= oldEnd - self.EPS) y.start += edge === 'r' ? d : -d; });
-      if (edge === 'r') clip.dur += d;
-      else { clip.srcIn += d; clip.dur -= d; if (!ripple) clip.start += d; }
-      self.sortTrack(x.track);
-    });
+    plan.apply(d);
     this.changed();
     return true;
   };
   P.setSelectionLink = function (ids, linked) {
     var clips = ids.map(this.clipById.bind(this)).filter(Boolean), self = this;
-    if (linked ? clips.length !== 2 || clips[0].kind === clips[1].kind : !clips.length) return false;
-    if (clips.some(function (c) { return self.trackOf(c).locked; })) return false;
+    if (linked ? clips.length !== 2 || clips.filter(function (x) { return x.kind === 'audio'; }).length !== 1 : !clips.length) return false;
+    if (clips.some(function (c) { return self.linked(c).some(function (x) { return self.trackOf(x).locked; }); })) return false;
     this.saveUndo();
+    clips.forEach(function (c) { self.linked(c).forEach(function (x) { x.link = null; }); });
     if (linked) {
       var groupId = uid('L');
       clips.forEach(function (c) { c.link = groupId; });
-    } else {
-      clips.forEach(function (c) { self.linked(c).forEach(function (x) { x.link = null; }); });
     }
     this.changed();
     return true;
@@ -1542,6 +1859,10 @@
   P.renderTimeline = function () {
     var self = this, inner = this.ui.tlInner;
     if (!inner) return;
+    var focused = document.activeElement;
+    var header = focused && inner.contains(focused) && focused.closest('.nle-th[data-track]');
+    this._syncHeights();
+    this.headerW = this.ui.tlScroll.clientWidth <= 640 ? 140 : 188;
     var H = this.headerW, z = this.zoom;
     var contentDur = Math.max(this.duration() + 30, (this.laneWidth() + 50) / z);
     var W = Math.ceil(contentDur * z);
@@ -1590,28 +1911,37 @@
     this.ui.snapLine = el('div', { class: 'nle-snapline', hidden: true });
     this.ui.bladeLine = el('div', { class: 'nle-bladeline', hidden: true });
     inner.append(this.ui.playLine, this.ui.snapLine, this.ui.bladeLine);
+    if (header && focused.dataset.act) {
+      var next = inner.querySelector('.nle-th[data-track="' + header.dataset.track + '"] [data-act="' + focused.dataset.act + '"]');
+      if (next) next.focus({ preventScroll: true });
+    }
     this._updatePlayheadUI();
     this._drawSnap();
     this._updateTimecodes();
+    // Media metadata can rebuild the timeline while the pointer is stationary.
+    if (this._redrawMarquee) this._redrawMarquee();
   };
 
   P._trackRow = function (tr, W) {
     var self = this, label = this.trackLabel(tr), isV = tr.type === 'video';
     var vIdx = this.vTracks().indexOf(tr);
     var count = tr.clips.length;
-    var hdr = el('div', { class: 'nle-th' + (tr.locked ? ' locked' : ''), 'data-track': tr.id, style: { height: tr.h + 'px' } },
+    var destination = isV ? vIdx === this.targetV : this.aTracks().indexOf(tr) === this.targetA;
+    var hdr = el('div', { class: 'nle-th' + (tr.locked ? ' locked' : '') + (tr.h < 64 ? ' compact' : '') + (tr.h < 38 ? ' slim' : ''), 'data-track': tr.id, style: { height: tr.h + 'px' } },
       el('div', { class: 'nle-th-top' },
-        el('button', { type: 'button', class: 'nle-th-id' + (isV && vIdx === this.targetV ? ' target' : ''), title: isV ? 'Destination track for Insert / Overwrite edits' : label, 'data-act': 'target', text: label }),
-        el('span', { class: 'nle-th-name nle-ell', title: 'Double-click to rename', text: this.trackName(tr) }),
+        el('button', { type: 'button', class: 'nle-th-id' + (destination ? ' target' : ''), title: 'Destination track for Insert / Overwrite edits', 'aria-label': 'Target ' + label, 'aria-pressed': String(destination), 'data-act': 'target', text: label }),
+        el('span', { class: 'nle-th-name nle-ell', title: this.trackName(tr) + ' · Double-click to rename', text: this.trackName(tr) }),
         isV ? null : el('span', { class: 'nle-th-ch', text: '2.0' })),
       el('div', { class: 'nle-th-btm' },
         el('span', { class: 'nle-th-count', text: count + (count === 1 ? ' Clip' : ' Clips') }),
         el('span', { class: 'nle-sp' }),
-        el('button', { type: 'button', class: 'nle-tbn' + (tr.locked ? ' on' : ''), 'data-act': 'lock', title: tr.locked ? 'Unlock track' : 'Lock track' }, icon(tr.locked ? 'lock' : 'unlock')),
-        isV ? el('button', { type: 'button', class: 'nle-tbn' + (tr.enabled ? '' : ' off'), 'data-act': 'enable', title: tr.enabled ? 'Disable video track' : 'Enable video track' }, icon('monitor')) : null,
-        isV ? null : el('button', { type: 'button', class: 'nle-tbn txt' + (tr.solo ? ' solo' : ''), 'data-act': 'solo', title: 'Solo', text: 'S' }),
-        isV ? null : el('button', { type: 'button', class: 'nle-tbn txt' + (tr.muted ? ' mute' : ''), 'data-act': 'mute', title: 'Mute', text: 'M' })),
-      el('div', { class: 'nle-th-rs', 'data-act': 'resize', title: 'Drag to change track height' }));
+        el('button', { type: 'button', class: 'nle-tbn' + (tr.locked ? ' on' : ''), 'data-act': 'lock', 'aria-label': 'Lock ' + label, 'aria-pressed': String(tr.locked), title: tr.locked ? 'Unlock track' : 'Lock track' }, icon(tr.locked ? 'lock' : 'unlock')),
+        isV ? el('button', { type: 'button', class: 'nle-tbn' + (tr.enabled ? '' : ' off'), 'data-act': 'enable', 'aria-label': 'Enable ' + label, 'aria-pressed': String(tr.enabled), title: tr.enabled ? 'Disable video track' : 'Enable video track' }, icon('monitor')) : null,
+        isV ? null : el('button', { type: 'button', class: 'nle-tbn txt' + (tr.solo ? ' solo' : ''), 'data-act': 'solo', 'aria-label': 'Solo ' + label, 'aria-pressed': String(tr.solo), title: 'Solo', text: 'S' }),
+        isV ? null : el('button', { type: 'button', class: 'nle-tbn txt' + (tr.muted ? ' mute' : ''), 'data-act': 'mute', 'aria-label': 'Mute ' + label, 'aria-pressed': String(tr.muted), title: 'Mute', text: 'M' })),
+      el('div', { class: 'nle-th-rs', 'data-act': 'resize', role: 'slider', tabindex: 0, 'aria-orientation': 'vertical',
+        'aria-label': label + ' track height', 'aria-valuemin': MIN_TRACK_HEIGHT, 'aria-valuemax': MAX_TRACK_HEIGHT,
+        'aria-valuenow': tr.h, 'aria-valuetext': tr.h + ' pixels', title: 'Drag to resize ' + label + ' or use the up and down arrows' }));
     var lane = el('div', { class: 'nle-lane ' + (isV ? 'v' : 'a') + (tr.locked ? ' locked' : '') + (isV && !tr.enabled ? ' disabled' : ''), 'data-track': tr.id, style: { width: W + 'px', height: tr.h + 'px' } });
     this.laneEls.set(tr.id, lane);
     var z = this.zoom;
@@ -1678,9 +2008,11 @@
       peaks = [];
       for (var i = 0; i < cols; i++) {
         var t = c.srcIn + (i / cols) * c.dur;
-        peaks.push(m.peaks[Math.min(m.peaks.length - 1, Math.floor(t * m.peakRate))] || 0);
+        var amplitude = m.peaks[Math.min(m.peaks.length - 1, Math.floor(t * m.peakRate))] || 0;
+        // Expand quiet waveforms visually. Playback and meters use raw peaks.
+        peaks.push(this.opts.resolveMode ? Math.sqrt(amplitude) : amplitude);
       }
-    } else peaks = pseudoWave((m ? m.id : c.id) + Math.round(c.srcIn * 10), cols);
+    } else return el('span', { class: 'nle-wave nle-wave-unavailable', text: 'No waveform', title: 'Waveform data unavailable. Play the clip to check sound.' });
     var top = peaks.map(function (v, i) { return i + ',' + (50 - v * 46 * c.volume); });
     var bot = peaks.map(function (v, i) { return i + ',' + (50 + v * 46 * c.volume); }).reverse();
     var poly = document.createElementNS(SVGNS, 'polygon');
@@ -1748,8 +2080,10 @@
     if (rate == null) rate = 1;
     if (this.playing && Math.sign(rate) === Math.sign(this.rate)) rate = clamp(this.rate * 2, -8, 8);
     var end = this.duration();
+    if (!end) { this.toast('Place a clip on the timeline to play.'); return; }
     var lo = this.loop && this.inPt != null ? this.inPt : 0, hi = this.loop && this.outPt != null ? this.outPt : end;
-    if (rate > 0 && this.playhead >= hi - this.EPS) this.setPlayhead(lo);
+    if (rate > 0 && (this.playhead >= hi - this.EPS || this.playhead < lo)) this.setPlayhead(lo);
+    if (rate < 0 && (this.playhead <= lo + this.EPS || this.playhead > hi)) this.setPlayhead(hi);
     this.rate = rate;
     if (this.playing) { this._updatePlayBtn(); return; }
     this.playing = true;
@@ -1785,6 +2119,12 @@
     this.ui.playBtn.classList.toggle('on', this.playing && this.rate > 0);
     this.root.classList.toggle('nle-playing', this.playing);
   };
+  P.clearMarks = function () {
+    if (this.inPt == null && this.outPt == null) return;
+    this.saveUndo();
+    this.inPt = this.outPt = null;
+    this.changed();
+  };
   P.markIn = function () { this.saveUndo(); this.inPt = this.fr(this.playhead); if (this.outPt != null && this.outPt <= this.inPt) this.outPt = null; this.changed(); };
   P.markOut = function () { this.saveUndo(); this.outPt = this.fr(this.playhead); if (this.inPt != null && this.inPt >= this.outPt) this.inPt = null; this.changed(); };
 
@@ -1794,16 +2134,82 @@
     this.sel.forEach(function (id) { var c = self.clipById(id); if (c) out.push(c); });
     return out;
   };
-  P.select = function (c, additive) {
+  P.select = function (c, additive, single) {
     if (!additive) this.sel.clear();
     this.selTrans = null; this.selGap = null; this.selMarker = null;
     var self = this;
-    var group = this.linkedSel ? this.linked(c) : [c];
+    var group = this.linkedSel && !single ? [c].concat(this.linked(c).filter(function (x) { return x !== c; })) : [c];
     if (additive && this.sel.has(c.id)) group.forEach(function (x) { self.sel.delete(x.id); });
     else group.forEach(function (x) { self.sel.add(x.id); });
     this._scheduleChecks();
   };
   P.clearSel = function () { this.sel.clear(); this.selTrans = null; this.selGap = null; this.selMarker = null; };
+  // Merge overlapping V/A selections before closing time. A linked pair
+  // contributes one span, and a gap between separate selections survives.
+  P._closeTime = function (spans, removed) {
+    var self = this, cuts = [], starts = new Map(), linkedShift = new Map(), blocked = false;
+    spans.sort(function (a, b) { return a.a - b.a; }).forEach(function (s) {
+      var prev = cuts[cuts.length - 1];
+      if (prev && prev.b >= s.a - self.EPS) prev.b = Math.max(prev.b, s.b);
+      else cuts.push({ a: s.a, b: s.b });
+    });
+    this.tracks.forEach(function (tr) {
+      var end = 0, i = 0, shift = 0;
+      tr.clips.forEach(function (c) {
+        if (removed.has(c)) return;
+        while (!tr.locked && i < cuts.length && cuts[i].b <= c.start + self.EPS) {
+          shift += cuts[i].b - cuts[i].a;
+          i++;
+        }
+        var next = self.fr(c.start - shift);
+        if (next < end - self.EPS) blocked = true;
+        end = next + c.dur;
+        if (shift) starts.set(c, next);
+        if (c.link && self.linkedSel) {
+          if (linkedShift.has(c.link) && Math.abs(linkedShift.get(c.link) - shift) > self.EPS) blocked = true;
+          linkedShift.set(c.link, shift);
+        }
+      });
+    });
+    if (blocked) { this.toast('This ripple would overlap another clip or move linked clips out of sync. Check the track locks.'); return false; }
+    if (!starts.size && !removed.size) return false;
+    this.stop();
+    this.saveUndo();
+    this.tracks.forEach(function (tr) {
+      if (!tr.locked) tr.clips = tr.clips.filter(function (c) { return !removed.has(c); });
+    });
+    starts.forEach(function (t, c) { c.start = t; });
+    this._clearOrphanLinks();
+    this.clearSel();
+    this.playhead = this.fr(cuts[0].a);
+    this.changed();
+    this._ensureVisible();
+    return true;
+  };
+  P.closeGap = function (tr, a, b) {
+    if (!tr || tr.locked || !Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b <= a) return false;
+    if (this.opts.resolveMode) {
+      if (tr.clips.some(function (c) { return c.start < b - this.EPS && this.end(c) > a + this.EPS; }, this)) return false;
+      return this._closeTime([{ a: a, b: b }], new Set());
+    }
+    var self = this, moving = new Set(), len = b - a;
+    tr.clips.forEach(function (c) {
+      if (c.start >= b - self.EPS) (self.linkedSel ? self.linked(c) : [c]).forEach(function (x) { moving.add(x); });
+    });
+    // Do not overwrite other sound when closing a gap on a picture track.
+    var blocked = Array.from(moving).some(function (c) {
+      var lane = self.trackOf(c), start = c.start - len;
+      return lane.locked || start < -self.EPS || lane.clips.some(function (x) {
+        return !moving.has(x) && self.end(x) > start + self.EPS && x.start < start + c.dur - self.EPS;
+      });
+    });
+    if (!moving.size || blocked) { this.toast('Check linked tracks for a lock or an overlapping clip.'); return false; }
+    this.saveUndo();
+    moving.forEach(function (c) { c.start = self.fr(c.start - len); });
+    this.tracks.forEach(function (lane) { self.sortTrack(lane); });
+    this.selGap = null; this.changed();
+    return true;
+  };
   P.deleteSelection = function (ripple) {
     var self = this;
     if (this.selMarker) {
@@ -1813,20 +2219,16 @@
     }
     if (this.selTrans) {
       var c = this.clipById(this.selTrans.clip);
-      if (c) { this.saveUndo(); c[this.selTrans.edge === 'in' ? 'tIn' : 'tOut'] = null; }
+      if (c && !this.trackOf(c).locked) { this.saveUndo(); c[this.selTrans.edge === 'in' ? 'tIn' : 'tOut'] = null; }
       this.selTrans = null; this.changed(); return;
     }
-    if (this.selGap) {
-      var g = this.selGap, tr = this.trackById(g.track);
-      if (tr && !tr.locked) {
-        this.saveUndo();
-        var len = g.b - g.a;
-        tr.clips.forEach(function (x) { if (x.start >= g.b - self.EPS) x.start = self.fr(x.start - len); });
-      }
-      this.selGap = null; this.changed(); return;
-    }
-    var clips = this._selClips().filter(function (x) { return !self.trackOf(x).locked; });
+    if (this.selGap) return this.closeGap(this.trackById(this.selGap.track), this.selGap.a, this.selGap.b);
+    var clips = this._selClips();
     if (!clips.length) return;
+    if (clips.some(function (x) { return self.trackOf(x).locked; })) { this.toast('Unlock the selected tracks before deleting.'); return; }
+    if (ripple && this.opts.resolveMode) {
+      return this._closeTime(clips.map(function (c) { return { a: c.start, b: self.end(c) }; }), new Set(clips));
+    }
     this.saveUndo();
     var byTrack = new Map();
     clips.forEach(function (x) { var tr = self.trackOf(x); if (!byTrack.has(tr)) byTrack.set(tr, []); byTrack.get(tr).push(x); });
@@ -1841,6 +2243,7 @@
       }
     });
     this.sel.clear();
+    this._clearOrphanLinks();
     this.changed();
   };
   P.splitAtPlayhead = function () {
@@ -1848,14 +2251,22 @@
     var clips = this._selClips();
     var spanning = function (c) { return c.start < t - self.EPS && self.end(c) > t + self.EPS && !self.trackOf(c).locked; };
     var targets = clips.length ? clips.filter(spanning) : this.allClips().filter(spanning);
-    if (!targets.length) { this.toast('Move the playhead over a clip to split it'); return; }
+    if (!targets.length && this.opts.resolveMode && !clips.some(function (c) { return self.trackOf(c).locked; })) targets = this.allClips().filter(spanning);
+    if (this.linkedSel && targets.some(function (x) {
+      return self.linked(x).some(function (y) { return self.trackOf(y).locked; });
+    })) { this.toast('Unlock the linked tracks before splitting.'); return false; }
+    if (!targets.length) { this.toast('Move the playhead over a clip to split it'); return false; }
     this.saveUndo();
-    this.splitMany(targets, t);
+    var pieces = this.splitMany(targets, t);
+    this._clearOrphanLinks();
+    if (clips.length) { this.clearSel(); pieces.forEach(function (piece) { self.sel.add(piece.id); }); }
     this.changed();
+    return true;
   };
   P.toggleFlag = function () {
     var clips = this._selClips();
     if (!clips.length) { this.toast('Select a clip to flag it'); return; }
+    if (clips.some(function (c) { return this.trackOf(c).locked; }, this)) { this.toast('Unlock the selected tracks first.'); return; }
     this.saveUndo();
     var on = !clips[0].flag;
     clips.forEach(function (c) { c.flag = on ? 'blue' : null; });
@@ -1869,7 +2280,7 @@
     this.changed();
   };
   P.toggleDisable = function () {
-    var clips = this._selClips(); if (!clips.length) return;
+    var clips = this._selClips(), self = this; if (!clips.length || clips.some(function (c) { return self.trackOf(c).locked; })) return;
     this.saveUndo();
     var off = !clips[0].disabled;
     clips.forEach(function (c) { c.disabled = off; });
@@ -1887,21 +2298,27 @@
   };
   P.paste = function () {
     if (!this.clipboard) return;
-    var self = this, t = this.fr(this.playhead), linkMap = {}, maxEnd = t;
+    var self = this, t = this.fr(this.playhead), linkMap = Object.create(null), cuts = Object.create(null), maxEnd = t;
+    if (this.clipboard.some(function (item) {
+      var lane = (item.type === 'video' ? self.vTracks() : self.aTracks())[item.idx];
+      return lane && lane.locked;
+    })) { this.toast('Unlock the destination tracks before pasting.'); return; }
     this.saveUndo();
-    this.sel.clear();
+    this.clearSel();
     this.clipboard.forEach(function (it) {
       var list = it.type === 'video' ? self.vTracks() : self.aTracks();
       while (list.length <= it.idx) { self.addTrack(it.type); list = it.type === 'video' ? self.vTracks() : self.aTracks(); }
       var tr = list[it.idx], c = clone(it.data);
       c.id = uid('c'); c.start = self.fr(t + it.off);
       if (c.link) c.link = linkMap[c.link] || (linkMap[c.link] = uid('L'));
-      self.overwriteRange(tr, c.start, self.end(c));
+      self.overwriteRange(tr, c.start, self.end(c), null, cuts);
       tr.clips.push(c); self.sortTrack(tr); self.sel.add(c.id);
       maxEnd = Math.max(maxEnd, self.end(c));
     });
     this.playhead = this.fr(maxEnd);
+    this._clearOrphanLinks();
     this.changed();
+    this._ensureVisible();
   };
   P._addFilter = function (c, key) {
     var d = FILTERS[key];
@@ -1932,65 +2349,124 @@
   /* --- edits from the pool / viewer overlay: insert, overwrite, replace, top, append */
   P.editFromPool = function (op) {
     var m = this.poolSel ? this.mediaById(this.poolSel) : null;
-    if (!m) { this.toast('Select a clip in the Media Pool first'); return; }
-    this.editOp(op, { type: 'media', media: m });
+    if (!m) { this.toast('Select a clip in the Media Pool first'); return false; }
+    return this.editOp(op, { type: 'media', media: m });
+  };
+  P._needsAudio = function (c) {
+    return c.kind === 'video' && !this.opts.pictureOnly && !!this.mediaById(c.mediaId).hasAudio;
+  };
+  P._lockedDestination = function (tr, c, index) {
+    var audio = this._needsAudio(c) && this.aTracks()[index];
+    var locked = tr && tr.locked ? tr : audio && audio.locked ? audio : null;
+    if (!locked) return false;
+    this.toast(this.trackLabel(locked) + ' is locked. Unlock it before editing.');
+    return true;
   };
   P.editOp = function (op, payload) {
     var self = this, c = this.clipFromPayload(payload);
-    if (!c) return;
-    var type = payloadTrackType(payload);
-    var list = type === 'video' ? this.vTracks() : this.aTracks();
-    if (!list.length) list = [this.addTrack(type)];
-    var tr = type === 'video' ? list[clamp(this.targetV, 0, list.length - 1)] : list[0];
+    if (!c) return false;
+    this.stop();
+    var type = payloadTrackType(payload), video = type === 'video';
+    var list = video ? this.vTracks() : this.aTracks();
+    var idx = Math.max(0, Math.min(video ? this.targetV : this.targetA, list.length - 1));
     var t = this.fr(this.playhead);
-    if (tr.locked && op !== 'top') { this.toast(this.trackLabel(tr) + ' is locked'); return; }
-    this.saveUndo();
-    if (op === 'append') { t = 0; tr.clips.forEach(function (x) { t = Math.max(t, self.end(x)); }); t = this.fr(t); }
-    if (op === 'replace') {
-      var under = tr.clips.filter(function (x) { return x.start <= t + self.EPS && self.end(x) > t + self.EPS; })[0];
-      if (!under) { this.undoStack.pop(); this.toast('Put the playhead over a clip on ' + this.trackLabel(tr) + ' to replace it'); return; }
-      c.start = under.start; c.dur = Math.min(under.dur, isFinite(this.mediaLen(c)) ? this.mediaLen(c) : under.dur);
-      c.tIn = under.tIn; c.tOut = under.tOut;
-      tr.clips = tr.clips.filter(function (x) { return x !== under; });
-      tr.clips.push(c); this.sortTrack(tr);
-      this.select(c); this.changed();
-      return;
-    }
     if (op === 'top') {
-      var hi = -1;
-      list.forEach(function (x, i) { if (x.clips.some(function (k) { return k.start < t + c.dur - self.EPS && self.end(k) > t + self.EPS; })) hi = i; });
-      if (hi + 1 >= list.length) { if (!this.allow.addTracks && hi >= 0) { this.undoStack.pop(); this.toast('No free track above'); return; } this.addTrack(type); list = type === 'video' ? this.vTracks() : this.aTracks(); }
-      tr = list[hi + 1];
+      idx = 0;
+      list.forEach(function (lane, i) {
+        if (lane.clips.some(function (x) { return x.start < t + c.dur - self.EPS && self.end(x) > t + self.EPS; })) idx = i + 1;
+      });
+      if (idx >= list.length && idx && !this.allow.addTracks) { this.toast('No free track above'); return false; }
+    }
+    var tr = list[idx];
+    if (op === 'replace') {
+      // A replace edit keeps the destination span. Never silently leave a hole,
+      // overwrite unrelated audio, or discard redo for an impossible edit.
+      var under = tr && tr.clips.find(function (x) { return x.start <= t + self.EPS && self.end(x) > t + self.EPS; });
+      if (!under) { this.toast('Place the playhead over the clip to replace'); return false; }
+      var pair = this.linkedSel ? this.linked(under) : [under];
+      if (pair.some(function (x) { return self.trackOf(x).locked; })) { this.toast('Unlock the selected tracks first'); return false; }
+      if ((c.kind === 'audio' || c.kind === 'video') && c.dur + this.EPS < under.dur) {
+        this.toast('The selected source is too short. Choose a longer range or use Overwrite.'); return false;
+      }
+      var companion = pair.find(function (x) { return x !== under; });
+      if (companion && (!this._needsAudio(c) || companion.kind !== 'audio' || pair.length !== 2 ||
+          Math.abs(companion.start - under.start) > this.EPS || Math.abs(companion.dur - under.dur) > this.EPS)) {
+        this.toast('Unlink the clips first to replace only one side of this edit.'); return false;
+      }
+      this.saveUndo();
+      c.start = under.start; c.dur = under.dur;
+      c.tIn = under.tIn; c.tOut = under.tOut;
+      if (companion) {
+        c.link = companion.link;
+        // Keep the track's gain and fades but follow the new picture source.
+        companion.mediaId = c.mediaId; companion.name = c.name; companion.srcIn = c.srcIn;
+        var cached = this.audioCache.get(companion.id);
+        if (cached) { cached.pause(); this.audioCache.delete(companion.id); }
+      }
+      tr.clips[tr.clips.indexOf(under)] = c;
+      this._clearOrphanLinks();
+      this.select(c); this.changed();
+      return true;
+    }
+    var audioIdx = this.opts.resolveMode && this._explicitAudioTarget && op !== 'top' ? this.targetA : idx;
+    if (this._lockedDestination(tr, c, audioIdx)) return false;
+    if (this.opts.resolveMode && op === 'insert' && this.linkedSel) {
+      var fixed = new Set();
+      this.tracks.forEach(function (lane) {
+        if (lane.locked) lane.clips.forEach(function (x) { if (x.link) fixed.add(x.link); });
+      });
+      if (fixed.size && this.tracks.some(function (lane) {
+        return !lane.locked && lane.clips.some(function (x) { return fixed.has(x.link) && self.end(x) > t + self.EPS; });
+      })) { this.toast('Unlock the linked tracks before inserting.'); return false; }
+    }
+    this.saveUndo();
+    if (!tr) tr = this.addTrack(type);
+    if (op === 'append') {
+      t = this.opts.resolveMode ? this.duration() : 0;
+      if (!this.opts.resolveMode) tr.clips.forEach(function (x) { t = Math.max(t, self.end(x)); });
+      t = this.fr(t);
     }
     c.start = t;
-    if (op === 'insert') {
-      var spanning = tr.clips.filter(function (x) { return x.start < t - self.EPS && self.end(x) > t + self.EPS; });
-      this.splitMany(spanning, t);
-      tr.clips.forEach(function (x) { if (x.start >= t - self.EPS) x.start = self.fr(x.start + c.dur); });
-    } else this.overwriteRange(tr, t, t + c.dur);
-    tr.clips.push(c); this.sortTrack(tr);
-    this._linkAudio(c, tr, op === 'insert');
+    this._placeClip(c, tr, op === 'insert', audioIdx);
     this.select(c);
     this.playhead = this.fr(this.end(c));
     this.changed();
     this._ensureVisible();
+    return true;
   };
-  /** Video with sound gets a linked audio clip on the matching A track, like Resolve. */
-  P._linkAudio = function (c, vtr, insert) {
-    if (c.kind !== 'video') return;
-    var m = this.mediaById(c.mediaId);
-    if (!m || !m.hasAudio) return;
-    var idx = Math.max(0, this.vTracks().indexOf(vtr)), list = this.aTracks(), self = this;
+  // Both halves of a split linked clip must share the *same* new link
+  // on their right-hand pieces, even for an overwrite made by dragging.
+  P._placeClip = function (c, tr, insert, audioIdx) {
+    var self = this, links = Object.create(null);
+    if (insert && this.opts.resolveMode) {
+      // Open time once on every unlocked track, including titles and music.
+      // Share one link map even for a video-only or audio-only insert.
+      this.tracks.forEach(function (lane) {
+        if (!lane.locked) self._openTime(lane, c.start, c.dur, links);
+      });
+      insert = false;
+    }
+    this._placeOnTrack(c, tr, insert, links);
+    this._linkAudio(c, tr, insert, links, audioIdx);
+    this._clearOrphanLinks();
+  };
+  P._openTime = function (tr, t, duration, links) {
+    var self = this;
+    this.splitMany(tr.clips.filter(function (x) { return x.start < t - self.EPS && self.end(x) > t + self.EPS; }), t, links);
+    tr.clips.forEach(function (x) { if (x.start >= t - self.EPS) x.start = self.fr(x.start + duration); });
+  };
+  P._placeOnTrack = function (c, tr, insert, links) {
+    if (insert) this._openTime(tr, c.start, c.dur, links);
+    else this.overwriteRange(tr, c.start, this.end(c), null, links);
+    tr.clips.push(c); this.sortTrack(tr);
+  };
+  P._linkAudio = function (c, vtr, insert, links, audioIdx) {
+    if (!this._needsAudio(c)) return;
+    var idx = audioIdx == null ? this.vTracks().indexOf(vtr) : audioIdx, list = this.aTracks();
     while (list.length <= idx) { this.addTrack('audio'); list = this.aTracks(); }
-    var atr = list[idx];
-    var a = this.makeClip('audio', { mediaId: m.id, name: m.name, start: c.start, dur: c.dur, srcIn: c.srcIn });
-    var L = uid('L'); c.link = L; a.link = L;
-    if (insert) {
-      var t = c.start;
-      this.splitMany(atr.clips.filter(function (x) { return x.start < t - self.EPS && self.end(x) > t + self.EPS; }), t);
-      atr.clips.forEach(function (x) { if (x.start >= t - self.EPS) x.start = self.fr(x.start + c.dur); });
-    } else this.overwriteRange(atr, a.start, this.end(a));
-    atr.clips.push(a); this.sortTrack(atr);
+    c.link = uid('L');
+    var a = this.makeClip('audio', { mediaId: c.mediaId, name: c.name, start: c.start, dur: c.dur, srcIn: c.srcIn, link: c.link });
+    this._placeOnTrack(a, list[idx], insert, links);
     return a;
   };
 
@@ -2023,7 +2499,7 @@
   /** Snap any of `edges` (times) to snap points; returns the delta to add (or 0). The playhead wins ties. */
   P._snapDelta = function (edges, pts) {
     var best = null;
-    if (this.snap) {
+    if (this.snap && !this._bypassSnap) {
       var th = 10 / this.zoom;
       edges.forEach(function (e) {
         pts.forEach(function (p) {
@@ -2059,32 +2535,43 @@
     var run = function () { raf = 0; if (last && !done) move(last); };
     var scroll = function () {
       asRaf = 0;
-      if (done || !last) return;
+      if (done || !last || (opts.canScroll && !opts.canScroll())) return;
       var sc = self.ui.tlScroll, r = sc.getBoundingClientRect(), x = last.clientX, y = last.clientY, v = 0, zone = 50;
       if (y >= r.top - 20 && y <= r.bottom + 20) {
         var L = r.left + self.headerW;
         if (x < L + zone && x > L - 80) v = -Math.min(24, Math.ceil((L + zone - x) / zone * 14));
         else if (x > r.right - zone) v = Math.min(24, Math.ceil((x - (r.right - zone)) / zone * 14));
       }
-      if (!v) return;
-      var before = sc.scrollLeft;
+      var dy = 0;
+      if (opts.vertical && x >= r.left + self.headerW - 20 && x <= r.right + 20) {
+        var top = self.ui.ruler.getBoundingClientRect().bottom;
+        if (y < top + 18) dy = -Math.min(18, Math.ceil((top + 18 - y) / 2));
+        else if (y > r.bottom - 18) dy = Math.min(18, Math.ceil((y - r.bottom + 18) / 2));
+      }
+      var before = sc.scrollLeft, beforeY = sc.scrollTop;
       sc.scrollLeft = before + v;
-      if (sc.scrollLeft !== before) move(last);
+      if (dy) sc.scrollTop = beforeY + dy;
+      if (sc.scrollLeft === before && sc.scrollTop === beforeY) return;
+      move(last);
       asRaf = requestAnimationFrame(scroll);
     };
     var mv = function (e) {
+      if (opts && opts.pointerId != null && opts.pointerId !== e.pointerId) return;
+      self._bypassSnap = e.shiftKey;
       last = e;
       if (!raf) raf = requestAnimationFrame(run);
       if (autoscroll && !asRaf) asRaf = requestAnimationFrame(scroll);
     };
     var u = function (e) {
+      if (done || (opts && opts.pointerId != null && opts.pointerId !== e.pointerId)) return;
       window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', u); window.removeEventListener('pointercancel', u);
-      if (raf) { cancelAnimationFrame(raf); raf = 0; if (last) move(last); }
+      if (raf) { cancelAnimationFrame(raf); raf = 0; if (last && e.type !== 'pointercancel') move(last); }
       done = true;
       if (asRaf) cancelAnimationFrame(asRaf);
-      self._hideSnap(); self._hideTip(); up(e);
+      self._bypassSnap = false; self._hideSnap(); self._hideTip(); up(e);
     };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', u); window.addEventListener('pointercancel', u);
+    return function () { u({ type: 'pointercancel', pointerId: opts && opts.pointerId }); };
   };
   /** Find the live DOM for clips, and hide their transition boxes while they're being dragged. */
   P._grabEls = function (clips) {
@@ -2109,7 +2596,7 @@
     this.ui.tip.hidden = false;
     this.ui.tip.textContent = text;
     this.ui.tip.style.left = (x - r.left + 14) + 'px';
-    this.ui.tip.style.top = (y - r.top - 30) + 'px';
+    this.ui.tip.style.top = (y - r.top + this.root.scrollTop - 30) + 'px';
   };
   P._hideTip = function () { if (this.ui.tip) this.ui.tip.hidden = true; };
   P._sdur = function (d) { var s = d < 0 ? '−' : '+'; return s + tc(Math.abs(d), this.fps, 0).replace(/^00:/, ''); };
@@ -2128,35 +2615,54 @@
     var ce = tgt.closest('.nle-clip');
     var lane = tgt.closest('.nle-lane');
     var tr = lane && lane.dataset.track ? this.trackById(lane.dataset.track) : null;
+    if (ce) this.stop();
+    var single = !!(this.opts.resolveMode && e.altKey);
     if (this.tool === 'blade' && ce) {
       var c0 = this.clipById(ce.dataset.id);
       if (this.trackOf(c0).locked) { this.toast('Track is locked'); return; }
-      var tt = this.fr(this._timeAt(e.clientX));
-      if (this.snap && Math.abs(tt - this.playhead) * this.zoom < 8) tt = this.fr(this.playhead);
+      var tt = this._bladeTime(e);
+      var group = this.linkedSel && !single ? this.linked(c0) : [c0];
+      if (group.some(function (x) { return self.trackOf(x).locked; })) { this.toast('Unlock the linked tracks first.'); return; }
+      if (tt <= c0.start + this.EPS || tt >= this.end(c0) - this.EPS) return;
       this.saveUndo();
-      var made = this.splitMany(this.linkedSel ? this.linked(c0) : [c0], tt);
-      if (!made.length) this.undoStack.pop();
+      var made = this.splitMany(group, tt);
+      this._clearOrphanLinks();
+      if (this.opts.resolveMode && this.sel.has(c0.id)) {
+        this.clearSel();
+        made.forEach(function (piece) { self.sel.add(piece.id); });
+      }
       this.changed();
       return;
     }
     if (ce) {
       var c = this.clipById(ce.dataset.id);
-      if (this._isDouble('clip' + c.id)) { this.select(c); this.toggleInspector(true); this.renderTimeline(); return; }
+      if (!single && this._isDouble('clip' + c.id)) { this.select(c); this.toggleInspector(true); this.renderTimeline(); return; }
       var additive = e.shiftKey || e.metaKey || e.ctrlKey;
       var wasSel = this.sel.has(c.id);
-      if (additive) this.select(c, true);
-      else if (!wasSel) this.select(c);
+      // Moving a multi-clip selection must keep exactly the chosen clips,
+      // including a video-only selection made with an Alt-drag.
+      var keepGroup = this.opts.resolveMode && this.sel.size > 1 && this.tool === 'select' && !tgt.closest('.nle-trim');
+      if (additive) this.select(c, true, single);
+      else if (!wasSel || single || (!keepGroup && this.linkedSel && this.linked(c).some(function (x) { return !self.sel.has(x.id); }))) this.select(c, false, single);
       this.selTrans = null; this.selGap = null; this.selMarker = null;
       this.renderTimeline(); this.renderInspector();
       if (tr.locked) { this.toast(this.trackLabel(tr) + ' is locked — unlock it in the track header'); return; }
       if (additive) return;
+      if (this._selClips().some(function (x) { return self.trackOf(x).locked; })) { this.toast('Unlock the linked tracks first.'); return; }
       var edge = tgt.classList.contains('nle-trim-l') ? 'l' : tgt.classList.contains('nle-trim-r') ? 'r' : null;
-      if (edge) this._trimDrag(e, c, edge, this.tool === 'trim');
-      else if (this.tool === 'trim' && isFinite(this.mediaLen(c))) this._slipDrag(e, c);
+      if (edge) this._trimDrag(e, c, edge, this.tool === 'trim', single);
+      else if (this.tool === 'trim' && isFinite(this.mediaLen(c))) this._slipDrag(e, c, single);
       else this._moveDrag(e, c, wasSel);
       return;
     }
-    // empty space
+    if (this.opts.resolveMode && this.tool === 'select') {
+      this._marqueeDrag(e, tr);
+      return;
+    }
+    this._selectSpace(e, tr);
+  };
+  P._selectSpace = function (e, tr) {
+    var self = this;
     this.clearSel();
     if (tr && this.tool !== 'blade') {
       var t = this._timeAt(e.clientX), a = 0, b = Infinity, E = this.EPS;
@@ -2164,6 +2670,96 @@
       if (isFinite(b) && b - a > E) this.selGap = { track: tr.id, a: a, b: b };
     }
     this.renderTimeline(); this.renderInspector();
+  };
+  // Anchor the rectangle in timeline coordinates so it stays on the same
+  // frame and track as the scroll area moves underneath the pointer.
+  P._marqueeDrag = function (e, tr) {
+    if (this._cancelMarquee || !e.isPrimary) return;
+    var self = this, inner = this.ui.tlInner, origin = inner.getBoundingClientRect();
+    var x0 = e.clientX - origin.left, y0 = e.clientY - origin.top;
+    var base = e.shiftKey || e.ctrlKey || e.metaKey ? new Set(this.sel) : new Set();
+    var linked = this.linkedSel && !e.altKey, box, clips, preview, pointer;
+    var locked = new Set();
+    e.preventDefault();
+    inner.setPointerCapture(e.pointerId);
+    this._lastDown = null;
+
+    function measure(rect) {
+      // Measure once per layout, not once per pointer move. A resize can
+      // replace all the clip nodes while a selection is in progress.
+      var groups = new Map();
+      locked.clear();
+      self.tracks.forEach(function (track) {
+        track.clips.forEach(function (c) {
+          var key = linked && c.link ? 'link:' + c.link : 'clip:' + c.id;
+          groups.set(c.id, key);
+          if (track.locked) locked.add(key);
+        });
+      });
+      clips = Array.from(inner.querySelectorAll('.nle-clip'), function (node) {
+        var b = node.getBoundingClientRect(), id = node.dataset.id;
+        return { node: node, id: id, group: groups.get(id), left: b.left - rect.left, right: b.right - rect.left,
+          top: b.top - rect.top, bottom: b.bottom - rect.top };
+      });
+      inner.append(box);
+    }
+    function redraw() { if (box) move(pointer); }
+    function move(ev) {
+      if (!box) {
+        if (Math.max(Math.abs(ev.clientX - e.clientX), Math.abs(ev.clientY - e.clientY)) < 4) return;
+        self.stop();
+        box = el('div', { class: 'nle-marquee', 'aria-hidden': 'true' });
+      }
+      pointer = ev;
+      var rect = inner.getBoundingClientRect();
+      if (!box.isConnected) measure(rect);
+      var x = clamp(ev.clientX - rect.left, self.headerW, rect.width);
+      var y = clamp(ev.clientY - rect.top, self.ui.ruler.offsetHeight, rect.height);
+      var l = Math.min(x0, x), r = Math.max(x0, x), t = Math.min(y0, y), b = Math.max(y0, y);
+      Object.assign(box.style, { left: l + 'px', top: t + 'px', width: (r - l) + 'px', height: (b - t) + 'px' });
+      var hits = new Set();
+      clips.forEach(function (c) {
+        if (!locked.has(c.group) && c.right > l && c.left < r && c.bottom > t && c.top < b) hits.add(c.group);
+      });
+      preview = new Set(base);
+      clips.forEach(function (c) {
+        if (hits.has(c.group)) preview.add(c.id);
+        c.node.classList.toggle('sel', preview.has(c.id));
+      });
+    }
+    function key(ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); self._cancelMarquee(); }
+    }
+    function finish(ev) {
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('blur', self._cancelMarquee);
+      self.ui.tlScroll.removeEventListener('scroll', redraw);
+      self._redrawMarquee = null;
+      self._cancelMarquee = null;
+      if (inner.hasPointerCapture(e.pointerId)) inner.releasePointerCapture(e.pointerId);
+      var cancelled = ev.type === 'pointercancel';
+      if (!cancelled) move(ev);
+      if (!box) {
+        if (!cancelled) self._selectSpace(e, tr);
+        return;
+      }
+      box.remove();
+      // Only commit on release. Escape and pointer cancellation keep even
+      // a prior gap, transition or marker selection intact.
+      if (!cancelled) {
+        self.clearSel();
+        self.sel = preview;
+        self._scheduleChecks();
+      }
+      self.renderTimeline(); self.renderInspector();
+    }
+    this._cancelMarquee = this._drag(move, finish, {
+      autoscroll: true, vertical: true, canScroll: function () { return !!box; }, pointerId: e.pointerId
+    });
+    this._redrawMarquee = redraw;
+    this.ui.tlScroll.addEventListener('scroll', redraw);
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('blur', this._cancelMarquee);
   };
   /** Our own double-click detection: clicks re-render the DOM, so native dblclick is unreliable. */
   P._isDouble = function (key) {
@@ -2176,8 +2772,7 @@
     if (this.tool !== 'blade' || !this.ui.bladeLine) return;
     var ce = e.target.closest('.nle-clip');
     if (!ce) { this.ui.bladeLine.hidden = true; return; }
-    var t = this.fr(this._timeAt(e.clientX));
-    if (this.snap && Math.abs(t - this.playhead) * this.zoom < 8) t = this.fr(this.playhead);
+    var t = this._bladeTime(e);
     var lr = ce.closest('.nle-lane').getBoundingClientRect(), ir = this.ui.tlInner.getBoundingClientRect();
     var bl = this.ui.bladeLine;
     bl.hidden = false;
@@ -2185,14 +2780,27 @@
     bl.style.top = (lr.top - ir.top) + 'px';
     bl.style.height = lr.height + 'px';
   };
+  P._nearestCut = function (t, pixels, includePlayhead) {
+    var best = t, distance = pixels / this.zoom;
+    this._snapPoints().forEach(function (p) {
+      if (!includePlayhead && p.k === 'playhead') return;
+      var d = Math.abs(p.t - t);
+      if (d < distance) { best = p.t; distance = d; }
+    });
+    return best;
+  };
+  P._bladeTime = function (e) {
+    var t = this._timeAt(e.clientX);
+    if (this.snap && !e.shiftKey) t = this._nearestCut(t, 8, true);
+    return this.fr(t);
+  };
   P._scrubDrag = function (e) {
     var self = this;
     this.stop();
     var go = function (ev) {
       var t = Math.max(0, self._timeAt(ev.clientX));
       if (self.snap && !ev.shiftKey) {
-        var pts = self.editPoints().concat(self.markers.map(function (m) { return m.t; })), th = 6 / self.zoom;
-        pts.forEach(function (p) { if (Math.abs(p - t) < th) t = p; });
+        t = self._nearestCut(t, 6);
       }
       self.setPlayhead(self.fr(t));
     };
@@ -2212,12 +2820,29 @@
   P._headerAct = function (e, act) {
     var self = this, tr = this.trackById(act.closest('.nle-th').dataset.track), a = act.dataset.act;
     if (a === 'resize') {
-      var sy = e.clientY, h0 = tr.h;
+      var sy = e.clientY, h0 = tr.h, moved = false;
       e.preventDefault();
-      this._drag(function (ev) { tr.h = clamp(h0 + ev.clientY - sy, 30, 160); self.renderTimeline(); }, function () { self._scheduleChecks(); });
+      this._drag(function (ev) {
+        var next = clamp(Math.round(h0 + ev.clientY - sy), MIN_TRACK_HEIGHT, MAX_TRACK_HEIGHT);
+        if (next === tr.h) return;
+        if (!moved) { self.saveUndo(); moved = true; }
+        tr.h = next;
+        self.renderTimeline();
+        self._tip(ev.clientX, ev.clientY, self.trackLabel(tr) + ' · ' + next + ' px');
+      }, function () { if (moved) self._scheduleChecks(); });
       return;
     }
-    if (a === 'target') { if (tr.type === 'video') { this.targetV = this.vTracks().indexOf(tr); this.renderTimeline(); } return; }
+    if (a === 'target') {
+      if (tr.type === 'video') {
+        this.targetV = this.vTracks().indexOf(tr);
+        if (this.opts.resolveMode && !this._explicitAudioTarget) this.targetA = this.targetV;
+      } else {
+        this.targetA = this.aTracks().indexOf(tr);
+        this._explicitAudioTarget = true;
+      }
+      this.renderTimeline();
+      return;
+    }
     this.saveUndo();
     if (a === 'lock') tr.locked = !tr.locked;
     if (a === 'enable') tr.enabled = !tr.enabled;
@@ -2227,6 +2852,7 @@
   };
 
   P._moveDrag = function (e, clip, wasSel) {
+    if (this.posLock) { this.toast('Position lock is on'); return; }
     var self = this, sx = e.clientX, sy = e.clientY, moved = false, t0 = this._timeAt(e.clientX), els = {};
     var primTr = this.trackOf(clip), type = primTr.type;
     var sel = this._selClips().filter(function (c) { return !self.trackOf(c).locked; });
@@ -2235,11 +2861,11 @@
     var ids = new Set(sel.map(function (c) { return c.id; }));
     var pts = this._snapPoints(ids);
     var minStart = Math.min.apply(null, orig.map(function (o) { return o.start; }));
-    var created = [];
+    var created = [], before, blocked = false;
     this._drag(function (ev) {
       if (!moved && Math.abs(ev.clientX - sx) < 3 && Math.abs(ev.clientY - sy) < 3) return;
       var full = false;
-      if (!moved) { moved = true; full = true; self.saveUndo(); self.dragging = { trackType: type }; self.root.classList.add('nle-grabbing'); }
+      if (!moved) { moved = true; full = true; before = self._snapshot(); self.dragging = { trackType: type }; self.root.classList.add('nle-grabbing'); }
       if (self.posLock) { self._tip(ev.clientX, ev.clientY, 'Position lock is on'); return; }
       var dt = self._timeAt(ev.clientX) - t0;
       dt += self._snapDelta([po.start + dt, po.start + clip.dur + dt], pts);
@@ -2250,18 +2876,17 @@
       var hit = self._hitTrack(ev.clientX, ev.clientY), off = 0;
       if (hit && hit.track && hit.track.type === type) off = list.indexOf(hit.track) - po.idx;
       else if (hit && hit.zone === type && self.allow.addTracks) {
-        var maxIdx = Math.max.apply(null, orig.filter(function (o) { return o.type === type; }).map(function (o) { return o.idx; }));
-        if (maxIdx + (list.length - po.idx) >= list.length && created.length < 4) { created.push(self.addTrack(type)); list = type === 'video' ? self.vTracks() : self.aTracks(); full = true; }
+        if (!created.length) { created.push(self.addTrack(type)); list = type === 'video' ? self.vTracks() : self.aTracks(); full = true; }
         off = list.length - 1 - po.idx;
       } else if (hit && hit.track) off = self._lastOff || 0;
       var lo = Math.min.apply(null, orig.filter(function (o) { return o.type === type; }).map(function (o) { return o.idx; }));
       var hi = Math.max.apply(null, orig.filter(function (o) { return o.type === type; }).map(function (o) { return o.idx; }));
       off = clamp(off, -lo, list.length - 1 - hi);
-      var bad = orig.some(function (o) { return o.type === type && list[o.idx + off].locked; });
-      if (bad) off = self._lastOff || 0;
+      blocked = orig.some(function (o) { return o.type === type && list[o.idx + off].locked; });
+      if (blocked) { self._tip(ev.clientX, ev.clientY, 'Destination track locked'); return; }
       self._lastOff = off;
       orig.forEach(function (o) {
-        o.c.start = o.start + dt;
+        o.c.start = self.fr(o.start + dt);
         var target = o.type === type ? list[o.idx + off] : o.tr;
         var cur = self.trackOf(o.c);
         if (cur !== target) { cur.clips.splice(cur.clips.indexOf(o.c), 1); target.clips.push(o.c); }
@@ -2279,7 +2904,7 @@
       }
       self._tip(ev.clientX, ev.clientY, tc(clip.start, self.fps) + '   ' + self._sdur(dt) + (off ? '  ' + (off > 0 ? '↑' : '↓') + Math.abs(off) : '') + self._snapText());
       self.renderViewer();
-    }, function () {
+    }, function (event) {
       self.root.classList.remove('nle-grabbing');
       self._lastOff = 0;
       self.dragging = null;
@@ -2287,14 +2912,23 @@
         if (wasSel && self.sel.size > 1) { self.select(clip); self.renderTimeline(); self.renderInspector(); }
         return;
       }
-      orig.forEach(function (o) { var tr = self.trackOf(o.c); self.overwriteRange(tr, o.c.start, self.end(o.c), ids); self.sortTrack(tr); });
+      // Preview moves alter the live clips. A rejected drop must leave both
+      // the original track and the redo stack untouched.
+      if (blocked || (event && event.type === 'pointercancel')) {
+        self._restore(before);
+        self.changed();
+        if (blocked) self.toast('Unlock the destination track before moving clips.');
+        return;
+      }
       created.forEach(function (tr) { if (!tr.clips.length) self.tracks.splice(self.tracks.indexOf(tr), 1); });
+      self._commitMove(sel);
+      if (self._snapshot() !== before) self.saveUndo(before);
       self.changed();
     }, { autoscroll: true });
   };
 
   P._trimLimits = function (c, edge, ripple) {
-    var tr = this.trackOf(c), self = this, len = this.mediaLen(c), f = 1 / this.fps;
+    var tr = this.trackOf(c), self = this, len = this.fr(this.mediaLen(c)), f = 1 / this.fps;
     var lim = { min: -Infinity, max: Infinity };
     if (edge === 'r') {
       lim.min = f - c.dur;
@@ -2310,43 +2944,71 @@
     }
     return lim;
   };
-  P._trimDrag = function (e, clip, edge, ripple) {
-    var self = this, sx = e.clientX, moved = false;
-    var group = (this.linkedSel ? this.linked(clip) : [clip]).filter(function (c) { return !self.trackOf(c).locked; });
+  P._trimPlan = function (clip, group, edge, ripple) {
+    var self = this;
+    if (group.some(function (c) { return self.trackOf(c).locked; })) return null;
     var orig = group.map(function (c) { return { c: c, start: c.start, dur: c.dur, srcIn: c.srcIn, tr: self.trackOf(c) }; });
-    var lim = { min: -Infinity, max: Infinity };
+    var after = [], lim = { min: -Infinity, max: Infinity, orig: orig, after: after };
     group.forEach(function (c) { var l = self._trimLimits(c, edge, ripple); lim.min = Math.max(lim.min, l.min); lim.max = Math.min(lim.max, l.max); });
+    if (ripple) {
+      var ends = new Map(), moving = new Set();
+      orig.forEach(function (o) { ends.set(o.tr, o.start + o.dur); });
+      this.tracks.forEach(function (tr) {
+        if (tr.locked || (!self.opts.resolveMode && !ends.has(tr))) return;
+        var editT = ends.has(tr) ? ends.get(tr) : self.end(clip), fixedEnd = 0;
+        tr.clips.forEach(function (x) {
+          if (group.includes(x)) return;
+          if (x.start < editT - self.EPS) { fixedEnd = self.end(x); return; }
+          // Leave an overlapping bed intact. Its next clip cannot ripple
+          // left through it, even when picture has more room to shorten.
+          if (edge === 'r') lim.min = Math.max(lim.min, fixedEnd - x.start);
+          else lim.max = Math.min(lim.max, x.start - fixedEnd);
+          after.push({ c: x, start: x.start });
+          moving.add(x);
+        });
+      });
+      if (this.opts.resolveMode && this.linkedSel) {
+        var fixed = new Set();
+        this.allClips().forEach(function (c) { if (c.link && !moving.has(c)) fixed.add(c.link); });
+        if (after.some(function (o) { return fixed.has(o.c.link); })) return null;
+      }
+    }
+    lim.apply = function (d) {
+      orig.forEach(function (o) {
+        if (edge === 'r') o.c.dur = self.fr(o.dur + d);
+        else {
+          o.c.srcIn = o.srcIn + d; o.c.dur = self.fr(o.dur - d);
+          if (!ripple) o.c.start = self.fr(o.start + d);
+        }
+      });
+      after.forEach(function (a) { a.c.start = self.fr(a.start + (edge === 'r' ? d : -d)); });
+    };
+    return lim;
+  };
+  P._trimDrag = function (e, clip, edge, ripple, single) {
+    var self = this, sx = e.clientX, moved = false;
+    var group = this.linkedSel && !single ? this.linked(clip) : [clip];
+    var lim = this._trimPlan(clip, group, edge, ripple);
+    if (!lim) { this.toast('Check the linked clips and track locks before trimming.'); return; }
+    var orig = lim.orig, after = lim.after;
     var ids = new Set(group.map(function (c) { return c.id; }));
+    after.forEach(function (o) { ids.add(o.c.id); });
     var pts = this._snapPoints(ids);
-    // ripple: clips after the edit on the same tracks shift
-    var after = [];
-    if (ripple) orig.forEach(function (o) {
-      var editT = o.start + o.dur;
-      o.tr.clips.forEach(function (x) { if (!ids.has(x.id) && x.start >= editT - self.EPS) after.push({ c: x, start: x.start }); });
-    });
     var po = orig.filter(function (o) { return o.c === clip; })[0];
     var t0 = this._timeAt(sx), els = {};
     this._drag(function (ev) {
       if (!moved && Math.abs(ev.clientX - sx) < 2) return;
+      var d = self._timeAt(ev.clientX) - t0;
+      var edgeT = edge === 'r' ? po.start + po.dur + d : po.start + d;
+      if (!ripple || edge === 'r') d += self._snapDelta([edgeT], pts);
+      d = clamp(self.fr(d), lim.min, lim.max);
+      if (!moved && Math.abs(d) < self.EPS) return;
       if (!moved) {
         moved = true; self.saveUndo();
         self.root.classList.add('nle-resizing');
         els = self._grabEls(group.concat(after.map(function (a) { return a.c; })));
       }
-      var d = self._timeAt(ev.clientX) - t0;
-      var edgeT = edge === 'r' ? po.start + po.dur + d : po.start + d;
-      if (!ripple || edge === 'r') d += self._snapDelta([edgeT], pts);
-      d = clamp(d, lim.min, lim.max);
-      d = self.fr(d);
-      d = clamp(d, lim.min, lim.max);
-      orig.forEach(function (o) {
-        if (edge === 'r') o.c.dur = o.dur + d;
-        else {
-          o.c.srcIn = o.srcIn + d; o.c.dur = o.dur - d;
-          if (!ripple) o.c.start = o.start + d;
-        }
-      });
-      if (ripple) after.forEach(function (a) { a.c.start = a.start + (edge === 'r' ? d : -d); });
+      lim.apply(d);
       var z = self.zoom;
       if (orig.some(function (o) { return els[o.c.id] && !els[o.c.id].isConnected; })) { self.renderTimeline(); els = self._grabEls(group.concat(after.map(function (a) { return a.c; }))); }
       orig.forEach(function (o) {
@@ -2360,15 +3022,22 @@
       self._peek(edge === 'r' ? self.end(clip) - 1 / self.fps : clip.start);
     }, function () { self.root.classList.remove('nle-resizing'); if (moved) self.changed(); }, { autoscroll: true });
   };
-  P._slipDrag = function (e, clip) {
+  P._slipDrag = function (e, clip, single) {
     var self = this, sx = e.clientX, moved = false;
-    var group = this.linkedSel ? this.linked(clip) : [clip];
-    var orig = group.map(function (c) { return { c: c, srcIn: c.srcIn, len: self.mediaLen(c) }; });
+    var group = this.linkedSel && !single ? this.linked(clip) : [clip];
+    if (group.some(function (c) { return self.trackOf(c).locked; })) { this.toast('Unlock the linked tracks first.'); return; }
+    var min = -Infinity, max = Infinity;
+    var orig = group.map(function (c) {
+      min = Math.max(min, -c.srcIn);
+      max = Math.min(max, self.fr(self.mediaLen(c)) - c.dur - c.srcIn);
+      return { c: c, srcIn: c.srcIn };
+    });
     this._drag(function (ev) {
       if (!moved && Math.abs(ev.clientX - sx) < 2) return;
+      var d = self.fr(clamp(-(ev.clientX - sx) / self.zoom, min, max));
+      if (!moved && !d) return;
       if (!moved) { moved = true; self.saveUndo(); }
-      var d = self.fr(-(ev.clientX - sx) / self.zoom);
-      orig.forEach(function (o) { o.c.srcIn = clamp(o.srcIn + d, 0, Math.max(0, o.len - o.c.dur)); });
+      orig.forEach(function (o) { o.c.srcIn = self.fr(o.srcIn + d); });
       self._tip(ev.clientX, ev.clientY, 'Slip  In ' + tc(clip.srcIn, self.fps, 0).replace(/^00:/, ''));
       // preview the clip's first frame (the slip changes which frame that is)
       self._peek(clip.start);
@@ -2440,13 +3109,15 @@
       var tr = hit.track && hit.track.type === ttype && !hit.track.locked ? hit.track : null;
       var nt = !tr && hit.zone === ttype && this.allow.addTracks;
       if (!tr && !nt) return null;
-      var c = this.clipFromPayload(payload), dur = c.dur;
+      var c = this.clipFromPayload(payload);
+      if (!c) return null;
+      var dur = c.dur;
       var t = Math.max(0, hit.t);
       t += this._snapDelta([t, t + dur], this._snapPoints());
       t = this.fr(Math.max(0, t));
       return { type: 'clip', track: tr, newTrack: nt, t: t, dur: dur };
     }
-    if (!hit.track || hit.track.type !== ttype) return null;
+    if (!hit.track || hit.track.locked || hit.track.type !== ttype) return null;
     if (payload.type === 'transition') {
       var best = null, th = 40 / this.zoom;
       hit.track.clips.forEach(function (c) {
@@ -2493,14 +3164,16 @@
       this.editOp(t.op, payload);
       return;
     }
+    var c = t.type === 'clip' ? this.clipFromPayload(payload) : null;
+    if (t.type === 'clip' && !c) { this.toast('Check the marked source range.'); this.renderTimeline(); return; }
+    if (c && this._lockedDestination(t.track, c, t.newTrack ? this.vTracks().length : this.vTracks().indexOf(t.track))) return;
+    if (t.track && t.track.locked) return;
+    this.stop();
     this.saveUndo();
     if (t.type === 'clip') {
       var tr = t.newTrack ? this.addTrack(ttype) : t.track;
-      var c = this.clipFromPayload(payload);
       c.start = t.t;
-      this.overwriteRange(tr, c.start, this.end(c));
-      tr.clips.push(c); this.sortTrack(tr);
-      this._linkAudio(c, tr, false);
+      this._placeClip(c, tr, false);
       this.select(c);
       if (c.kind === 'title') this.toast('Title added — double-click it to edit the text in the Inspector');
     } else if (t.type === 'trans') {
@@ -2515,6 +3188,7 @@
 
   /* ---------------------------------------------------------- menus + misc */
   P.showMenu = function (x, y, items) {
+    if (this._addingTrack) this.hideMenu();
     var self = this, m = this.ui.menu, r = this.root.getBoundingClientRect();
     m.textContent = '';
     items.forEach(function (it) {
@@ -2530,22 +3204,20 @@
     m.hidden = false;
     var mw = m.offsetWidth, mh = m.offsetHeight;
     m.style.left = clamp(x - r.left, 4, r.width - mw - 4) + 'px';
-    m.style.top = clamp(y - r.top, 4, r.height - mh - 4) + 'px';
+    m.style.top = (this.root.scrollTop + clamp(y - r.top, 4, r.height - mh - 4)) + 'px';
   };
-  P.hideMenu = function () { if (this.ui.menu) this.ui.menu.hidden = true; };
+  P.hideMenu = function () {
+    if (this.ui.menu) this.ui.menu.hidden = true;
+    if (this._addingTrack) {
+      this._addingTrack = false;
+      this.ui.addTrack.setAttribute('aria-expanded', 'false');
+    }
+  };
   P.toast = function (msg, ms) {
     var t = this.ui.toast;
     t.textContent = msg; t.classList.add('show');
     clearTimeout(this._toastT);
     this._toastT = setTimeout(function () { t.classList.remove('show'); }, ms || 2400);
-  };
-  P._addTrackMenu = function (x, y) {
-    var self = this;
-    if (!this.allow.addTracks) { this.toast('Adding tracks is turned off for this exercise'); return; }
-    this.showMenu(x, y, [
-      { label: 'Add Video Track', action: function () { self.saveUndo(); self.addTrack('video'); self.changed(); } },
-      { label: 'Add Audio Track', action: function () { self.saveUndo(); self.addTrack('audio'); self.changed(); } }
-    ]);
   };
   P._tlContext = function (e) {
     e.preventDefault();
@@ -2554,15 +3226,18 @@
     if (th && th.dataset.track) {
       var tr = this.trackById(th.dataset.track), same = this.tracks.filter(function (t) { return t.type === tr.type; });
       this.showMenu(x, y, [
-        { label: 'Add Video Track', action: function () { self.saveUndo(); self.addTrack('video'); self.changed(); }, disabled: !this.allow.addTracks },
-        { label: 'Add Audio Track', action: function () { self.saveUndo(); self.addTrack('audio'); self.changed(); }, disabled: !this.allow.addTracks },
+        { label: 'Add Video Track', action: function () { self._addEmptyTrack('video'); }, disabled: !this.allow.addTracks },
+        { label: 'Add Audio Track', action: function () { self._addEmptyTrack('audio'); }, disabled: !this.allow.addTracks },
         { label: 'Rename Track…', action: function () { var n = prompt('Track name', self.trackName(tr)); if (n != null) { self.saveUndo(); tr.name = n; self.changed(); } } },
         { label: tr.locked ? 'Unlock Track' : 'Lock Track', action: function () { self.saveUndo(); tr.locked = !tr.locked; self.changed(); } },
         { sep: true },
-        { label: 'Delete Track', disabled: same.length <= 1 || !this.allow.addTracks, action: function () {
+        { label: 'Delete Track', disabled: tr.locked || same.length <= 1 || !this.allow.addTracks, action: function () {
           if (tr.clips.length && !confirm('Delete ' + self.trackLabel(tr) + ' and its ' + tr.clips.length + ' clip(s)?')) return;
           self.saveUndo(); tr.clips.forEach(function (c) { self.sel.delete(c.id); }); self.tracks.splice(self.tracks.indexOf(tr), 1);
-          self.targetV = Math.min(self.targetV, self.vTracks().length - 1); self.changed();
+          self.targetV = Math.min(self.targetV, self.vTracks().length - 1);
+          self.targetA = Math.max(0, Math.min(self.targetA, self.aTracks().length - 1));
+          self._clearOrphanLinks();
+          self.changed();
         } }
       ]);
       return;
@@ -2571,17 +3246,28 @@
     if (ce) {
       var c = this.clipById(ce.dataset.id);
       if (!this.sel.has(c.id)) { this.select(c); this.renderTimeline(); this.renderInspector(); }
+      if (this._selClips().some(function (x) { return self.trackOf(x).locked; })) {
+        this.showMenu(x, y, [{ label: 'Copy', action: function () { self.copy(); } },
+          { label: 'Unlock selected tracks', action: function () {
+            self.saveUndo();
+            self._selClips().forEach(function (clip) { self.trackOf(clip).locked = false; });
+            self.changed();
+          } }]);
+        return;
+      }
       var colors = [['Default', null], ['Orange', '#b8692e'], ['Apricot', '#b98a3e'], ['Olive', '#7c8a34'], ['Teal', '#2f8a86'], ['Navy', '#35508e'], ['Violet', '#6d4f96'], ['Pink', '#a2507e']];
       this.showMenu(x, y, [
         { label: 'Split at Playhead', sc: '⌘B', action: function () { self.splitAtPlayhead(); } },
         { label: 'Copy', sc: '⌘C', action: function () { self.copy(); } },
-        { label: 'Delete', sc: '⌫', action: function () { self.deleteSelection(false); } },
-        { label: 'Ripple Delete', sc: '⇧⌫', action: function () { self.deleteSelection(true); } },
+        { label: this.opts.resolveMode ? 'Delete Selected' : 'Delete', sc: this.opts.resolveMode ? 'Backspace' : '⌫', action: function () { self.deleteSelection(false); } },
+        { label: 'Ripple Delete', sc: this.opts.resolveMode ? 'Delete' : '⇧⌫', action: function () { self.deleteSelection(true); } },
         { sep: true },
         { label: c.disabled ? 'Enable Clip' : 'Disable Clip', sc: 'D', action: function () { self.toggleDisable(); } },
         { label: 'Add Cross Dissolve at Start', action: function () { self.saveUndo(); self._addTransition(c, 'in', 'dissolve'); self.changed(); }, disabled: c.kind === 'audio' },
         { label: 'Add Cross Dissolve at End', action: function () { self.saveUndo(); self._addTransition(c, 'out', 'dissolve'); self.changed(); }, disabled: c.kind === 'audio' },
-        c.link ? { label: 'Unlink Audio/Video', action: function () { self.saveUndo(); self.linked(c).forEach(function (x) { x.link = null; }); self.changed(); } } : { label: 'Link Selected Clips', disabled: this.sel.size < 2, action: function () { self.saveUndo(); var L = uid('L'); self._selClips().forEach(function (x) { x.link = L; }); self.changed(); } },
+        c.link ? { label: 'Unlink Audio/Video', action: function () { self.setSelectionLink([c.id], false); } }
+          : { label: 'Link Selected Clips', disabled: this.sel.size !== 2 || this._selClips().filter(function (x) { return x.kind === 'audio'; }).length !== 1,
+            action: function () { self.setSelectionLink(Array.from(self.sel), true); } },
         { label: c.flag ? 'Remove Flag' : 'Add Flag', action: function () { self.toggleFlag(); } },
         { label: 'Inspector…', action: function () { self.toggleInspector(true); } },
         { swatches: colors.map(function (cc) { return { name: cc[0], color: cc[1], action: function () { self.saveUndo(); self._selClips().forEach(function (x) { x.color = cc[1]; }); self.changed(); } }; }), label: 'Color' }
@@ -2599,28 +3285,50 @@
       { label: 'Move Playhead Here', action: function () { self.stop(); self.setPlayhead(t); } },
       { label: 'Add Marker at Playhead', sc: 'M', action: function () { self.addMarker(); } },
       { sep: true },
-      { label: 'Add Video Track', disabled: !this.allow.addTracks, action: function () { self.saveUndo(); self.addTrack('video'); self.changed(); } },
-      { label: 'Add Audio Track', disabled: !this.allow.addTracks, action: function () { self.saveUndo(); self.addTrack('audio'); self.changed(); } },
-      { label: 'Clear In and Out', disabled: this.inPt == null && this.outPt == null, action: function () { self.saveUndo(); self.inPt = self.outPt = null; self.changed(); } },
+      { label: 'Add Video Track', disabled: !this.allow.addTracks, action: function () { self._addEmptyTrack('video'); } },
+      { label: 'Add Audio Track', disabled: !this.allow.addTracks, action: function () { self._addEmptyTrack('audio'); } },
+      { label: 'Clear In and Out', disabled: this.inPt == null && this.outPt == null, action: function () { self.clearMarks(); } },
       { label: 'Zoom to Fit', sc: '⇧Z', action: function () { self.zoomToFit(); } }
     ]);
   };
 
   /* -------------------------------------------------------------- keyboard */
   P._onKey = function (e) {
-    var tag = e.target.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    var k = e.key, mod = e.metaKey || e.ctrlKey, self = this, handled = true;
+    var tag = e.target.tagName, k = e.key, mod = e.metaKey || e.ctrlKey, self = this, handled = true;
+    if (this._addingTrack) {
+      if (k === 'Escape' || k === 'Tab') {
+        this.hideMenu();
+        this.ui.addTrack.focus({ preventScroll: true });
+        if (k === 'Escape') e.preventDefault();
+      } else if (k === 'ArrowDown' || k === 'ArrowUp') {
+        e.preventDefault();
+        var choices = this.ui.menu.children;
+        choices[e.target === choices[0] ? 1 : 0].focus({ preventScroll: true });
+      }
+      return;
+    }
+    // Keep native range keys while allowing the editor to undo a height change.
+    var fader = this.mixer && tag === 'INPUT' && e.target.classList.contains('rv-fader');
+    var rangeUndo = (fader || e.target === this.ui.trackHeight) && mod && /^[zy]$/i.test(k);
+    if (e.target.isContentEditable || tag === 'SELECT' || tag === 'TEXTAREA' ||
+        (tag === 'INPUT' && !rangeUndo && !(fader && !mod && /^[ jkl]$/i.test(k)))) return;
     if (tag === 'BUTTON' && (k === ' ' || k === 'Enter')) return;
+    if (e.repeat && [' ', 'j', 'k', 'l', 'm', 'n', 'b', 'delete', 'backspace'].includes(k.toLowerCase())) { e.preventDefault(); return; }
     if (mod && (k === 'z' || k === 'Z')) { if (e.shiftKey) this.redo(); else this.undo(); }
     else if (mod && (k === 'y' || k === 'Y')) this.redo();
+    else if (this.opts.resolveMode && mod && e.shiftKey && k.toLowerCase() === 'l') this.toggleLinkedSelection();
+    else if (this.opts.resolveMode && mod && e.altKey && (k.toLowerCase() === 'l' || e.code === 'KeyL')) {
+      var selected = this._selClips();
+      var unlink = selected.length && selected[0].link && selected.every(function (c) { return c.link === selected[0].link; });
+      if (!this.setSelectionLink(Array.from(this.sel), !unlink)) this.toast('Select an unlocked picture and sound clip to link, or a linked pair to unlink.');
+    }
     else if (mod && (k === 'b' || k === 'B' || k === '\\') && this.level > 1) this.splitAtPlayhead();
     else if (mod && (k === 'c' || k === 'C')) this.copy();
-    else if (mod && (k === 'x' || k === 'X')) { this.copy(); this.deleteSelection(false); }
+    else if (mod && (k === 'x' || k === 'X')) { this.copy(); this.deleteSelection(this.opts.resolveMode && e.shiftKey); }
     else if (mod && (k === 'v' || k === 'V')) this.paste();
     else if (mod && (k === 'a' || k === 'A')) { this.clearSel(); this.allClips().forEach(function (c) { self.sel.add(c.id); }); this.renderTimeline(); this.renderInspector(); }
     else if (mod && (k === 't' || k === 'T') && this.level === 3) {
-      var cs = this._selClips().filter(function (c) { return c.kind !== 'audio'; });
+      var cs = this._selClips().filter(function (c) { return c.kind !== 'audio' && !self.trackOf(c).locked; });
       if (cs.length) { this.saveUndo(); cs.forEach(function (c) { if (!c.tIn) c.tIn = { type: 'dissolve', dur: self.fr(Math.min(1, c.dur)) }; }); this.changed(); }
     }
     else if (mod) handled = false;
@@ -2632,18 +3340,19 @@
     else if (k === 'ArrowRight') this.stepFrames(e.shiftKey ? this.fps : 1);
     else if (k === 'ArrowUp') this.jumpEdit(-1);
     else if (k === 'ArrowDown') this.jumpEdit(1);
+    else if (this.opts.resolveMode && (k === ',' || k === '.')) this.nudgeSelection(k === ',' ? -1 : 1);
     else if (k === 'Home') { this.stop(); this.setPlayhead(0); this._ensureVisible(); }
     else if (k === 'End') { this.stop(); this.setPlayhead(this.duration()); this._ensureVisible(); }
     else if (k === 'i' || k === 'I') this.markIn();
     else if (k === 'o' || k === 'O') this.markOut();
-    else if ((k === 'x' || k === 'X') && e.altKey) { this.saveUndo(); this.inPt = this.outPt = null; this.changed(); }
+    else if ((k === 'x' || k === 'X' || e.code === 'KeyX') && e.altKey) this.clearMarks();
     else if (k === 'a' || k === 'A') this.setTool('select');
     else if ((k === 't' || k === 'T') && this.level > 1) this.setTool('trim');
     else if ((k === 'b' || k === 'B') && this.level > 1) this.setTool('blade');
     else if (k === 'n' || k === 'N') { this.snap = !this.snap; this._syncToolbar(); this.toast('Snapping ' + (this.snap ? 'on' : 'off')); }
     else if (k === 'm' || k === 'M') this.addMarker();
     else if (k === 'd' || k === 'D') this.toggleDisable();
-    else if (k === 'Delete' || k === 'Backspace') this.deleteSelection(e.shiftKey);
+    else if (k === 'Delete' || k === 'Backspace') this.deleteSelection(e.shiftKey || (this.opts.resolveMode && k === 'Delete'));
     else if (k === 'Escape') { this.clearSel(); this.hideMenu(); this.renderTimeline(); this.renderInspector(); }
     else if (k === '=' || k === '+') this.setZoom(this.zoom * 1.5);
     else if (k === '-' || k === '_') this.setZoom(this.zoom / 1.5);
@@ -2716,7 +3425,26 @@
     return api;
   };
   P.getState = function () { return JSON.parse(this._snapshot()); };
-  P.loadState = function (s) { this.saveUndo(); this._restore(typeof s === 'string' ? s : JSON.stringify(s)); this.changed(); };
+  P.loadState = function (s) {
+    var before = this._snapshot(), time = this.playhead;
+    try {
+      this.clearSel();
+      this.playhead = 0;
+      this._restore(typeof s === 'string' ? s : JSON.stringify(s));
+      this.changed();
+      this.zoomToFit();
+      this._ensureVisible();
+    } catch (error) {
+      this.playhead = time;
+      this._restore(before);
+      this.changed();
+      throw error;
+    }
+    this.undoStack.push(before);
+    if (this.undoStack.length > 150) this.undoStack.shift();
+    this.redoStack = [];
+    this._syncHistory();
+  };
 
   /* ===================================================================== export */
   var PracticeEditor = {

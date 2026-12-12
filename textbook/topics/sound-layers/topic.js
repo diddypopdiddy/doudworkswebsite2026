@@ -18,12 +18,12 @@
     teachTitle: 'Build a scene around one line',
     intro: 'Listen to the words, paper, chime and pulse as separate jobs.',
     teach:
-      ["Close your eyes during a film scene and you will hear more than people talking. Most soundtracks are built from separate layers, and each one has a job.","[[Dialogue]] is the words people speak. [[Natural sound]] is what the location really sounds like during the action: footsteps, a page turning, a chair scraping. [[Sound effects|sound-effects]] are sounds added in the edit to mark an action, like a chime when someone finds a note. [[Music]] shapes the mood and the pace.","One more layer is easy to forget. [[Room tone]] is 30 seconds of the location with nobody talking. Every room has a quiet hum. When you cut out a pause or a cough, the background suddenly drops to dead silence, and listeners notice. A short piece of room tone fills the gap so the cut is invisible. Record it at every location."],
+      ["Close your eyes during a film scene and you will hear more than people talking. Most soundtracks are built from separate layers, and each one has a job.","[[Dialogue]] is the words people speak. [[Natural sound]] is what the location really sounds like during the action: footsteps, a page turning, a chair scraping. [[Sound effects|sound-effects]] are sounds added in the edit to mark an action, like a chime when someone finds a note. [[Music]] shapes the mood and the pace.","One more layer is easy to forget. [[Room tone]] is the background sound of a location when everyone is quiet. A room may have a low hum or the faint sound of air moving. When you cut out a pause or a cough, the background suddenly drops to dead silence, and listeners notice. A short piece of room tone fills the gap so the cut is invisible. Record it at every location."],
     activities: [
       H.section(
         'Mix The Note',
         'All five layers share the same scene timeline.',
-        H.text('Mute one layer at a time while the same line plays. Bring it back before comparing another.'),
+        H.text('Listen for the paper around 3 seconds and the chime just before 6 seconds. Uncheck one layer, replay and name the detail you lost. To hear the simulated room tone alone, uncheck the other four layers.'),
         H.mixer([
           ['voice', 'p5-layer-voice', 'Spoken line', 75],
           ['paper', 'p5-layer-paper', 'Paper rustle', 65],
@@ -65,7 +65,7 @@
       '[[Natural sound]] records the place and [[sound effects]] can mark an action.',
       '[[Room tone]] bridges gaps while [[music]] shapes mood.',
     ],
-    realCamera: 'Record 30 seconds of room tone. Add a paper rustle and compare both on headphones.',
+    realCamera: 'Record 30 seconds of room tone. Then record a real page turn. Show a partner which sound you would use to cover a gap and which you would line up with a hand.',
     sketch: 'Label the layers you would record for the note scene.',
     frameLabels: ['Before', 'After'],
     hookMedia: H.audioHook(['p5-layer-voice', 'A · spoken line'], ['p5-scene-none', 'B · full mix']),

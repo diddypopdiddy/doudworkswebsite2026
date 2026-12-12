@@ -13,20 +13,21 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "A speaker gestures low on screen. Which region should you protect?",
-      "The moving hand as well as the face",
-      "Only the still background",
-      "The hand may carry information during the line.",
+      "Which details must stay clear throughout this interview?",
+      "The face and the moving key",
+      "Only the speaker’s face",
+      "A still frame from the start misses the gesture that explains the line.",
       [
         [
-          "The ceiling",
-          "Nothing important happens there."
+          "Only the pointing hand",
+          "Viewers also need to read the expression."
         ],
         [
-          "The empty background only",
-          "The hand carries information."
+          "Just the initial background",
+          "The shot changes once the hand moves."
         ]
-      ]
+      ],
+      "The key becomes important at one second."
     ],
     [
       "A safe corner becomes busy after a pan. What is the best check?",
@@ -63,14 +64,14 @@ Textbook.postTopic({
   ],
   "remember": [
     "Choose [[text placement|text-placement]] after locating faces and action.",
-    "Check the whole title inside the [[safe area|safe-area]].",
+    "Check your [[text placement|text-placement]] against all four edges of the safe area.",
     "Reduce [[clutter|clutter]] when several visual elements compete for attention."
   ],
   "objectives": [
     "Identify a face or action hidden by words.",
     "Place a complete title inside the guide and outside the subject."
   ],
-  "realCamera": "Place one name on three different frames. Explain which detail you protected in each.",
+  "realCamera": "Place a name over three moving shots. Pause where it comes closest to a face, hand or caption. Move it and replay each shot.",
   "briefs": [
     [
       "A lower corner is clear for two seconds and then a hand enters it. Which pass checks the risk?",
@@ -95,5 +96,9 @@ Textbook.postTopic({
     "Never cover a mouth or eyes, because viewers read expressions to understand a speaker. Lower thirds usually sit at the bottom left or right, away from the face but inside the [[safe area|safe-area]].",
     "Video moves, so a corner that is empty at the start may fill with a hand later. Scrub through the whole time the title is visible. Avoid [[clutter|clutter]]: too many graphics at once compete with each other and with the picture."
   ],
-  "practiceTitle": "Place the title"
+  "practiceTitle": "Place the title",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Interview   /   action log</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">0 s   Speaker faces camera</text><rect x=\"12\" y=\"77.3333\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">1 s   Hand lifts a key at waist level</text><rect x=\"12\" y=\"120.667\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">2 s   Speaker points to the key</text></svg>",
+    "alt": "Interview   /   action log. 0 s   Speaker faces camera. 1 s   Hand lifts a key at waist level. 2 s   Speaker points to the key."
+  }
 });

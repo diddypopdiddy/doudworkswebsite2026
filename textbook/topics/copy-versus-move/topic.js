@@ -170,18 +170,18 @@
   ],
   "check": [
     {
-      "q": "How many locations now hold S04.mp4?",
+      "q": "Does Downloads still hold a copy of Bell.wav?",
       "options": [
         {
-          "text": "One",
-          "clue": "Look at both windows under After."
+          "text": "Yes. Both folders still have it.",
+          "clue": "Compare both windows in the After column."
         },
-        "Two"
+        "No. The only listed copy is in Source."
       ],
       "answer": 1,
-      "explain": "Both the USB drive and the PC list S04.mp4.",
-      "svg": copyPic,
-      "alt": "Both the USB drive and the PC list S04.mp4."
+      "explain": "Bell.wav disappears from Downloads and appears in Source. This is a move.",
+      "svg": beforeAfter(['Downloads', [{ name: 'Bell.wav' }], none, { icon: 'downloads' }], ['Source', none, [{ name: 'Bell.wav' }], src]),
+      "alt": "Before, Downloads holds Bell.wav and Source is empty. After, Downloads is empty and Source holds Bell.wav."
     },
     {
       "q": "A file vanishes from Downloads and appears inside Source on the same drive. What occurred?",
@@ -214,6 +214,6 @@
     "After [[paste]], open the destination copy before clearing any media."
   ],
   "realCameraTitle": "Try it on your computer",
-  "realCamera": "Copy a practice file to a second drive. Open it there and locate the original."
+  "realCamera": "Copy a teacher-provided practice take from the class share. Play the copy from Source and show where the original remains. Try Move only on a spare copy."
 });
 })();

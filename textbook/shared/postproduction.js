@@ -16,12 +16,28 @@
   const titleClip = (name, track, start, duration, words, extra = {}) => ({
     title: 'text', name, track, start, duration, props: { text: words, ...extra }
   });
-  const step = (text, hint, check) => ({ text, hint, check });
-  const onTrack = (api, track, test) => api.clips(track).some(c => !c.disabled && test(c));
+  const step = (text, hint, check, target) => ({ text, hint, check, target: typeof target === 'string' ? {at:target,say:hint} : target });
+  const inspect = (track, field, say) => api => {
+    const c = api.clips(track).find(c => c.title);
+    if (!c) return {at:'lane:'+track,say:'Add the title on '+track+' first.'};
+    if (!api.selected.includes(c.id)) return {at:'clipid:'+c.id,say:'Select the title here, or choose it in Timeline clips and use Inspect selected.'};
+    return [{at:'field:'+field,say}, {at:'button:Inspector',say:'Open Inspector or use Inspect selected under Edit with the keyboard.'}];
+  };
+  const template = (name, keyboard) => [
+    {at:'fx:'+name,to:'lane:V2',say:'Drag '+name+' to V2 at 0 s. Or enter 0 in Edit with the keyboard and choose '+keyboard+'.'},
+    {at:'cat:titles',say:'Open Titles to find '+name+'.'},
+    {at:'button:Effects',say:'Open Effects and choose Titles. Or enter 0 in Edit with the keyboard and choose '+keyboard+'.'}
+  ];
+  const onTrack = (api, track, test) => {
+    const tracks = api.tracks(), lane = tracks.find(t => t.name === track);
+    if (!lane || !lane.enabled || lane.muted) return false;
+    if (lane.type === 'audio' && !lane.solo && tracks.some(t => t.type === 'audio' && t.solo)) return false;
+    return api.clips(track).some(c => !c.disabled && (lane.type === 'audio' ? c.volume > 0 : c.opacity > 0) && test(c));
+  };
   const close = (a, b) => Math.abs(a - b) <= 2 / 24;
   function edit(title, brief, clips, steps, extra = []) {
     return { type: 'editor-exercise', level: 3, media: [...new Set(clips.map(c => c.media).filter(Boolean).concat(extra))],
-      timeline: { video: 3, audio: 1, clips }, task: { title, brief: '“' + brief + '”', steps } };
+      options: {pictureOnly:true}, timeline: { video: 3, audio: 1, clips }, task: { title, brief: '“' + brief + '”', steps } };
   }
   const graphicsBase = () => mediaClip('p8-interview', 'V1', 0, 8);
   function editorExercise(slug) {
@@ -31,72 +47,84 @@
         j ? 'Let the voice lead viewers into the next room by one second.' : 'Stay on the listener for two seconds while the speaker finishes.',
         [mediaClip(j ? W : F, 'V1', 0, cut), mediaClip(j ? F : M, 'V1', cut, 7 - cut), mediaClip(voice, 'A1', j ? 4 : 0, 3)],
         [step(j ? 'Start the narration at 3 s.' : 'Extend the narration to 5 s.',
-          j ? 'Select the narration on A1. In Edit with the keyboard, enter 3 and use Move clip on A1.' : 'Select the narration on A1. Enter 5 as the source end and use Trim end.',
-          api => onTrack(api,'A1',c => c.media === voice && (j ? close(c.start,3) : close(c.end,5)))),
+          j ? 'Select the narration on A1. In Edit with the keyboard, enter 3 and use Move clip on A1.' : 'In Edit with the keyboard, select the narration on A1. Enter 5 and use Trim end.',
+          api => onTrack(api,'A1',c => c.media === voice && (j ? close(c.start,3) : close(c.end,5))), j ? 'clip:'+voice : 'clipend:'+voice),
         step(j ? 'Keep the Reader’s picture at 4 s, with the voice playing across the cut.' : 'Keep the reaction at 3 s, with two seconds of outgoing voice over it.',
           'Keep both pictures touching on V1. Change the sound independently.',
-          api => onTrack(api,'V1',v => v.media === (j ? F : M) && close(v.start,cut) &&
-            onTrack(api,'A1',a => a.media === voice && (j ? close(v.start-a.start,1) && a.end>v.start : close(a.end-v.start,2) && a.start<v.start))))]);
+          api => onTrack(api,'V1',v => v.media === (j ? W : F) && v.start===0 && close(v.end,cut)) &&
+            onTrack(api,'V1',v => v.media === (j ? F : M) && close(v.start,cut) &&
+            onTrack(api,'A1',a => a.media === voice && (j ? close(v.start-a.start,1) && a.end>v.start : close(a.end-v.start,2) && a.start<v.start))), 'clipstart:'+(j ? F : M))]);
     }
     if (slug === 'cuts-dissolves-and-effects') return edit('Show time passing','Blend the empty desk into the later book shot at 4 seconds.',
       [mediaClip(W,'V1',0,4),mediaClip(B,'V1',4,4)],
-      [step('Place a Cross Dissolve at 4 s.','Open Effects Library → Video Transitions. Drag Cross Dissolve to the join at 4 seconds.',
-        api => api.transitions().some(t => t.type==='dissolve' && t.track==='V1' && close(t.at,4))),
+      [step('Place a Cross Dissolve at 4 s.','Open Effects and choose Video Transitions. Drag Cross Dissolve to the join at 4 seconds.',
+        api => api.transitions().some(t => t.type==='dissolve' && t.track==='V1' && close(t.at,4)), [
+          {at:'fx:Cross Dissolve',to:'clipstart:'+B,say:'Drag Cross Dissolve to the book shot’s left edge.'},
+          {at:'cat:vtrans',say:'Open Video Transitions to find Cross Dissolve.'},
+          {at:'button:Effects',say:'Open Effects and choose Video Transitions. Or select Book in Timeline clips and choose Cross Dissolve at start.'}
+        ]),
       step('Keep the opening and ending clean. Use only the dissolve at the join.','Check both sides of the touching clips. Remove transitions from their outer edges.',
-        api => api.transitions().length>0 && api.transitions().every(t => t.type==='dissolve' && close(t.at,4)) && !api.gaps('V1').length)]);
-    if (slug === 'editing-on-the-beat') return edit('Mark and cut a pulse','Let the viewer see the edit land on beats at 2 and 4 seconds.',
-      [mediaClip(W,'V1',0,6),mediaClip(pulse,'A1',0,6)],
-      [step('Mark the beats at 2 and 4 s.','Set the playhead to each time, then click Add marker at playhead.',
-        api => [2,4].every(t=>api.markers.some(m=>close(t,m)))),
-      step('Split the picture at both marked beats. Keep all six seconds.','At each marker, select the picture segment under the playhead and split it. After the first split, select the new right-hand segment.',
-        api => [2,4].every(t=>onTrack(api,'V1',c=>close(c.start,t))) && onTrack(api,'V1',c=>close(c.end,6)) && !api.gaps('V1').length)]);
+        api => onTrack(api,'V1',c=>c.media===W && close(c.end,4)) && onTrack(api,'V1',c=>c.media===B && close(c.start,4)) && api.transitions().length===1 && api.transitions().every(t => t.type==='dissolve' && close(t.at,4)) && !api.gaps('V1').length, 'lane:V1')]);
+    if (slug === 'editing-on-the-beat') return edit('Mark and cut a pulse','Cut from wide to book to reaction. Replay from the start and listen for both changes.',
+      [mediaClip(W,'V1',0,6,9),mediaClip(B,'V1',6,2,2),mediaClip(F,'V1',8,2,2),mediaClip(pulse,'A1',0,6)],
+      [step('Mark the beats at 2 and 4 s.','In Edit with the keyboard, enter 2, Set playhead, then Add marker. Repeat at 4. Keep the six-second pulse on A1.',
+        api => [2,4].every(t=>api.markers.some(m=>close(t,m))) && onTrack(api,'A1',c=>c.media===pulse && c.start===0 && c.in===0 && c.end===6 && c.volume>0),'button:Add marker'),
+      step('Move the book detail to 2 s on V1.','Select the book at 6 s in Timeline clips. Choose V1, enter 2 and use Move clip. This replaces two seconds of the wide shot.',
+        api => onTrack(api,'V1',c=>c.media===B && close(c.start,2) && close(c.end,4)), 'clip:'+B),
+      step('Move the reaction to 4 s. Finish at 6 s.','Select the reaction at 8 s. Choose V1, enter 4 and use Move clip. Replay from start. Check for three different views.',
+        api => api.clips('V1').length===3 && !api.gaps('V1').length && close(api.duration,6) &&
+          !api.clips().some(c=>c.trackType==='video' && c.track!=='V1' && !c.disabled) &&
+          [W,B,F].every((id,i)=>onTrack(api,'V1',c=>c.media===id && c.opacity===1 && close(c.start,2*i) && close(c.end,2*i+2))), 'clip:'+F)]);
     if (slug === 'performance-a-b-editing') return edit('Switch takes at the phrase','Show A’s clear face, then B’s gesture. Keep both takes on the same pulse.',
       [mediaClip(takeA,'V1',0,6),mediaClip(takeB,'V2',0,6),mediaClip(pulse,'A1',0,6)],
-      [step('Reveal take A for the first three seconds.','Select B on V2. Trim its start to source time 3. The trim exposes A underneath.',
-        api => onTrack(api,'V1',c=>c.media===takeA&&close(c.start,0)&&c.end>=3) && !onTrack(api,'V2',c=>c.start<2.92)),
-      step('Show B on V2 from 3 to 6 s with its source time still aligned.','Trim, rather than sliding the entire take. Check source In and timeline start both read 3.',
-        api => onTrack(api,'V2',c=>c.media===takeB&&close(c.start,3)&&close(c.in,3)&&close(c.end,6)) && onTrack(api,'A1',c=>c.media===pulse&&close(c.start,0)&&close(c.end,6)))]);
+      [step('Reveal take A for the first three seconds.','In Edit with the keyboard, select B on V2. Enter 3 and use Trim start to expose A.',
+        api => onTrack(api,'V1',c=>c.media===takeA&&close(c.start,0)&&c.end>=3) && !onTrack(api,'V2',c=>c.start<2.92), 'clipstart:'+takeB),
+      step('Show B on V2 from 3 to 6 s with its source time still aligned.','Drag the left edge in Selection mode. Check that the source In and timeline start both read 3.',
+        api => onTrack(api,'V2',c=>c.media===takeB&&close(c.start,3)&&close(c.in,3)&&close(c.end,6)) && onTrack(api,'A1',c=>c.media===pulse&&close(c.start,0)&&close(c.end,6)), 'clipstart:'+takeB)]);
     if (slug === 'edit-judgment') return edit('Repair the rough cut','Hide the face jump, remove the mid-line wipe, and replace the unrelated field with a book detail.',
       [mediaClip(W,'V1',0,2),{...mediaClip(M,'V1',2,2),transitionIn:'wipe'},mediaClip(F,'V1',4,2),
         mediaClip('p10-rough-edit','V2',4,2,12),mediaClip(B,'V3',6,2),mediaClip(voice,'A1',0,6)],
-      [step('Cover the picture jump at 2 s with the book detail.','Move the waiting book clip on V3 from 6 s to 1 s so it spans the cut.',
-        api=>api.clips().some(c=>c.media===B&&['V2','V3'].includes(c.track)&&c.start<2&&c.end>2)),
-      step('Remove the wipe at 2 s.','Click the transition, then use Remove transition in the Inspector.',api=>!api.transitions().some(t=>t.type==='wipe')),
-      step('Replace the field over the book line at 4–6 s with a relevant book close-up.','Delete the V2 field insert. Place a second book close-up on V2 at 4 seconds.',
-        api=>!onTrack(api,'V2',c=>c.media==='p10-rough-edit')&&api.clips().some(c=>c.media===B&&['V2','V3'].includes(c.track)&&close(c.start,4)&&c.end>=5.92))]);
+      [step('Cover the picture jump at 2 s with the book detail.','In Edit with the keyboard, select the book at 6 s. Choose V3, enter 1 and use Move clip.',
+        api=>api.clips().some(c=>c.media===B&&['V2','V3'].includes(c.track)&&!c.disabled&&c.start<2&&c.end>2), 'clip:'+B),
+      step('Remove the wipe at 2 s.','Select the wipe. In Inspector, click Remove transition beside its name.',api=>!api.transitions().some(t=>t.type==='wipe'), {at:'.nle-trans',say:'Select the wipe and press Delete. Or select the medium shot in Timeline clips and choose Remove transitions.'}),
+      step('Replace the field over the book line at 4–6 s with a relevant book close-up.','Drag Book · detail from the Media Pool onto the field shot on V2 at 4 seconds. Trim the right edge to 6 seconds.',
+        api=>!onTrack(api,'V2',c=>c.media==='p10-rough-edit')&&api.clips().some(c=>c.media===B&&['V2','V3'].includes(c.track)&&close(c.start,4)&&!c.disabled&&c.end>=5.92), api=>api.clips('V2').some(c=>c.media===B&&close(c.start,4)) ?
+          {at:'clipend:'+B+'@V2',say:'Drag the right edge to 6 seconds on the timeline. In Edit with the keyboard, use Trim end at source time 2.'} :
+          [{at:'media:'+B,to:'lane:V2',say:'Drag Book · detail to V2 at 4 seconds. Trim it to end at 6 seconds.'},
+           {at:'button:Media Pool',say:'Open the Media Pool. In Edit with the keyboard, set the playhead to 4, choose Book and V2, then Overwrite.'}])]);
     if (slug === 'add-and-edit-titles') return edit('Title the interview','Introduce the interview with the exact words Art Club Voices on a title above the video.',
       [graphicsBase()],
-      [step('Add a Text or Text+ clip to V2.','Choose Titles in the Effects Library. Drag Text to V2 above the image.',api=>onTrack(api,'V2',c=>!!c.title)),
-      step('Type Art Club Voices into the title. Compare a larger and smaller Size in the Inspector.','Select the title. Type the approved title with this capitalization in its Text field.',
-        api=>onTrack(api,'V2',c=>c.title&&c.text==='Art Club Voices'))]);
+      [step('Add a Text or Text+ clip to V2.','Open Effects and choose Titles. Drag Text to V2 above the image.',api=>onTrack(api,'V2',c=>['text','textplus'].includes(c.title)),template('Text','Add Text above picture')),
+      step('Type Art Club Voices into the title. Compare a larger and smaller Size in the Inspector.','Select the title and open Inspector. Type Art Club Voices in the Text field.',
+        api=>onTrack(api,'V2',c=>['text','textplus'].includes(c.title)&&c.text==='Art Club Voices'),inspect('V2','Text','Type Art Club Voices in Text. Use Size below to compare two sizes.'))]);
     if (slug === 'position-and-resize-graphics') return edit('Make room for two graphics','Put the title on the left and the club initials on the right within the lower half of the frame.',
       [graphicsBase(),titleClip('Interview title','V2',0,5,'Art Club'),titleClip('Club logo','V3',0,5,'AC')],
       [['Art Club',-450,'left'],['AC',450,'right']].map(([name,target,side])=>step('Place '+name+' on the '+side+' and scale it to 60–80%.',
-        'Select '+name+'. In Transform, try X '+target+', Y 220 and Zoom 0.70. Position values are pixels from center.',
-        api=>api.clips().some(c=>c.title&&c.text===name&&Math.abs(c.x-target)<=150&&c.y>=120&&c.y<=320&&c.zoom>=.6&&c.zoom<=.8))));
+        'Select '+name+'. In Inspector under Transform, try X '+target+', Y 220 and Zoom 0.70. Position values are pixels from center.',
+        api=>onTrack(api,side==='left'?'V2':'V3',c=>c.title&&c.text===name&&Math.abs(c.x-target)<=150&&c.y>=120&&c.y<=320&&c.zoom>=.6&&c.zoom<=.8),inspect(side==='left'?'V2':'V3','Zoom','Enter 0.70 for Zoom, '+target+' for Position X and 220 for Position Y.'))));
     if (slug === 'stack-text-and-track-order') return edit('Uncover the name','Keep the interview visible. Place the name above its backing.',
       [graphicsBase(),titleClip('Speaker name','V2',0,5,'Maya Chen'),{generator:'solid',track:'V3',start:0,duration:5,opacity:.65}],
       [step('Put the backing on V2.','Temporarily move the name to a free time. Move the box to V2 at 0 s.',
-        api=>onTrack(api,'V2',c=>c.generator==='solid'&&close(c.start,0))),
-      step('Put the name on V3 at 0 s, in front of the box.','Move the title to V3 at the same starting time as the box.',
-        api=>onTrack(api,'V3',c=>c.title&&c.text==='Maya Chen'&&close(c.start,0))&&onTrack(api,'V2',c=>c.generator==='solid'&&close(c.start,0)))]);
+        api=>onTrack(api,'V2',c=>c.generator==='solid'&&close(c.start,0)), api=>api.clips('V2').some(c=>c.title && c.start<5) ? {at:'clip:Speaker name',say:'Move Speaker name to V2 at 5 s first. Use Move clip under Edit with the keyboard.'} : {at:'clip:Solid Color',say:'Move Solid Color to V2 at 0 s.'}),
+      step('Put the name on V3 at 0 s, in front of the box.','Select Speaker name, choose V3, enter 0 and use Move clip.',
+        api=>onTrack(api,'V3',c=>c.title&&c.text==='Maya Chen'&&close(c.start,0))&&onTrack(api,'V2',c=>c.generator==='solid'&&close(c.start,0)), 'clip:Speaker name')]);
     if (slug === 'opening-titles-lower-thirds-and-credits') return edit('Identify the speaker','Identify Maya Chen as Mural artist using a lower third during the interview.',
       [graphicsBase()],
-      [step('Add a lower-third template above the speaker on V2.','In Effects Library → Titles, drag Left Lower Third onto V2.',
-        api=>onTrack(api,'V2',c=>/^lower/.test(c.title||'')&&c.start<6)),
-      step('Enter Maya Chen and Mural artist on separate lines.','Select the lower third. Use Text for the name and Subtitle for the role.',
-        api=>onTrack(api,'V2',c=>/^lower/.test(c.title||'')&&c.text==='Maya Chen'&&c.text2==='Mural artist'))]);
+      [step('Add a lower-third template above the speaker on V2.','Open Effects and choose Titles. Drag Left Lower Third onto V2 at the start of the interview.',
+        api=>onTrack(api,'V2',c=>/^lower/.test(c.title||'')&&c.start<6),template('Left Lower Third','Add lower third above picture')),
+      step('Enter Maya Chen and Mural artist on separate lines.','Select the lower third and open Inspector. Use Text for the name and Subtitle for the role.',
+        api=>onTrack(api,'V2',c=>/^lower/.test(c.title||'')&&c.text==='Maya Chen'&&c.text2==='Mural artist'),inspect('V2','Text','Type Maya Chen in Text and Mural artist in Subtitle.'))]);
     if (slug === 'title-timing') return edit('Set two reading times','Give each title words ÷ 3 + 1 seconds. The second title starts at 4 seconds.',
       [graphicsBase(),titleClip('Three words','V2',0,1,'Art Club Voices'),titleClip('Six words','V2',4,1,'Our mural opens this Friday afternoon')],
       [['Art Club Voices',2],['Our mural opens this Friday afternoon',3]].map(([name,seconds])=>step('Hold “'+name+'” for '+seconds+' seconds.',
-        'Select this title and use Trim end with source time '+seconds+'. Check its duration.',
-        api=>onTrack(api,'V2',c=>c.text===name&&close(c.duration,seconds)))));
+        'In Edit with the keyboard, select this title and use Trim end at '+seconds+'. Check its duration.',
+        api=>onTrack(api,'V2',c=>c.text===name&&close(c.duration,seconds)), 'clipend:'+(seconds===2?'Three words':'Six words'))));
     if (slug === 'graphics-judgment') return edit('Repair the interview graphic','Use the approved name Maya Chen. Give the viewer three seconds to read it, below and left of the face.',
       [graphicsBase(),titleClip('Draft name','V2',0,.5,'Maya Chne')],
-      [step('Correct the name to Maya Chen.','Select the draft title and compare its Text field letter by letter.',api=>onTrack(api,'V2',c=>c.text==='Maya Chen')),
-      step('Hold the corrected name for at least 3 s.','Trim its end to source time 3.',api=>onTrack(api,'V2',c=>c.title&&c.duration>=3)),
-      step('Move the name below and left of center.','Use Transform. Try X −420 and Y 250 to leave a margin around the full title.',
-        api=>onTrack(api,'V2',c=>c.title&&c.x>=-570&&c.x<=-270&&c.y>=165&&c.y<=325))]);
+      [step('Correct the name to Maya Chen.','Select the draft title. Open Inspector and compare the Text field with the approved name.',api=>onTrack(api,'V2',c=>c.text==='Maya Chen'),inspect('V2','Text','Change Maya Chne to Maya Chen.')),
+      step('Hold the corrected name for at least 3 s.','In Edit with the keyboard, select Draft name. Enter 3 and use Trim end.',api=>onTrack(api,'V2',c=>c.title&&c.text==='Maya Chen'&&c.duration>=3), 'clipend:Draft name'),
+      step('Move the name below and left of center.','Open Transform in Inspector. Try X −420 and Y 250 to leave a margin around the full title.',
+        api=>onTrack(api,'V2',c=>c.title&&c.text==='Maya Chen'&&c.duration>=3&&c.x>=-570&&c.x<=-270&&c.y>=165&&c.y<=325),inspect('V2','Position X','Set Position X to −420 and Position Y to 250.'))]);
   }
   T.blocks['sequence-swap'] = () => {
     const face=seg('p10-kuleshov-face',.3,2.3), options=[['Soup','p10-soup'],['Cake','p10-cake'],['Marked paper','p10-paper']];
@@ -284,7 +312,7 @@
     const main=d.hook,reverse=Number(topic.id.split('.')[1])%2===0,hook=question(main,reverse,d.visual);
     // Think first stays out of Check yourself once a topic has three questions of its own.
     // The first question carries the lesson visual so Check yourself keeps a picture question (Foundation T7).
-    const own=d.questions.map((q,i)=>question(q,(i+Number(reverse))%2===0,i===0?d.visual:undefined));
+    const own=d.questions.map((q,i)=>question(q,(i+Number(reverse))%2===0,i===0?(d.checkVisual||d.visual):undefined));
     const check=d.questions.length>=3?own:[question(main,!reverse,d.visual),...own];
     const labelled=vocab.filter(id=>!marked.includes(id));
     const supplemental={
@@ -300,6 +328,7 @@
       :[text(d.remember.slice(0,2).join(' ')+' '+d.questions[0][3]+' '+extra)];
     const sections=[section(d.teachTitle||(reviewTopic?'Read the rough cut':'Read the evidence'),d.teachIntro||d.objectives[0],
       ...teach,evidence)];
+    if(d.motionStudy) sections[0].blocks.push({type:d.motionStudy});
     if(slug==='shot-order-and-meaning')sections.push(section('Reorder the same three shots','Make any order, then play it and name the feeling you get.',
       text('Choose a shot to move to the front. Repeat until you have the order you want.'),{type:'post-free-order'}));
     if(slug==='information-on-screen')sections.push(section('Cut the competing paragraph','The narrator invites students on a photo walk. Compare what the two graphics ask viewers to read.',
@@ -307,10 +336,10 @@
       {svg:T.draw.editCards('Photo club news',[['Last year','The club met after school.','Members went on a walk.','Everyone enjoyed the trip.']]),alt:'A paragraph about last year’s club and walk.'},
       {svg:T.draw.editCards('Photo walk',[['Meet Friday','3:15 p.m.','Room 12','Bring a camera.']]),alt:'Photo walk meeting time, location and equipment.'}],
       captions:['The paragraph competes with the invitation.','The time and location give the viewer a next step.']}));
-    if(slug==='opening-titles-lower-thirds-and-credits')sections[0].blocks[1]={type:'figure-row',items:[
+    if(slug==='opening-titles-lower-thirds-and-credits')sections[0].blocks.push({type:'figure-row',items:[
       {svg:T.draw.editCards('Opening',[['Art Club Voices','A school interview']]),alt:'Opening title introduces Art Club Voices.',caption:'Introduce the story.'},
       {...d.visual,caption:'Identify the speaker.'},
-      {svg:T.draw.editCards('Credits',[['Camera: Jules Park','Sound: T. Reyes','Edit: Noor Ali']]),alt:'Credits list the crew and roles.',caption:'Acknowledge contributors.'}]};
+      {svg:T.draw.editCards('Credits',[['Camera: Jules Park','Sound: T. Reyes','Edit: Noor Ali']]),alt:'Credits list the crew and roles.',caption:'Acknowledge contributors.'}]});
     if(slug==='kuleshov-effect')sections.push(section('Change the middle shot','Keep the first and last face exactly the same.',
       {type:'figure-row',items:[
         {media:'p10-lunch-soup',caption:'Soup'},
@@ -374,6 +403,6 @@
     const minutes=part===10?(id===7?10:[10,14].includes(id)?15:12):([10,11].includes(id)?15:[4,8].includes(id)?12:10);
     T.topic({slug,minutes,bigIdea:topic.bigIdea,hook:{...d.visual,question:hook.q,options:hook.options.map(o=>typeof o==='string'?o:o.text),answer:hook.answer,reveal:main[3]},
       notes:d.notes,
-      vocab,review,objectives:d.objectives,sections,check,remember:d.remember,realCamera:d.realCamera});
+      vocab,review,objectives:d.objectives,sections,check,remember:d.remember,realCameraTitle:'Try it in your own edit',realCamera:d.realCamera});
   };
 })();

@@ -13,20 +13,21 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "What should a beat marker mark?",
-      "The instant the pulse lands",
-      "The end of the entire music clip",
-      "Match the marker to the attack of the pulse.",
+      "Where would you mark the attack of the tap?",
+      "1.2 s",
+      "1.1 s",
+      "Line the marker up with the start of the sound.",
       [
         [
-          "A random point in each bar",
-          "Match the marker to the pulse."
+          "1.3 s",
+          "The tap has already begun to fade."
         ],
         [
-          "The start of each lyric line",
-          "Lyrics and beats do not always line up."
+          "1.25 s",
+          "This falls after the attack."
         ]
-      ]
+      ],
+      "The track is still silent."
     ],
     [
       "Which beat might introduce a new chorus most clearly?",
@@ -70,7 +71,7 @@ Textbook.postTopic({
     "Identify an edit that misses a pulse.",
     "Mark a pulse and cut the picture at that time."
   ],
-  "realCamera": "Record four evenly spaced desk taps. Make two picture edits land exactly on taps.",
+  "realCamera": "Record four steady taps. Cut to new images on taps two and four. Ask a partner to call out each picture change as the taps play.",
   "notes": {
     "sketch": "Draw three beat marks. Add a picture boundary between beats, then align it with one.",
     "frames": 2,
@@ -83,9 +84,14 @@ Textbook.postTopic({
   "teachTitle": "Find the pulse",
   "teachIntro": "Cuts that land with the music feel deliberate.",
   "teach": [
-    "Most music has a steady [[beat|beat]], the pulse you tap your foot to. When picture cuts land on beats, the video and the music feel like one piece. When a cut lands just before or after a beat, it can feel sloppy, even if viewers cannot say why.",
+    "A [[beat|beat]] is the steady pulse you tap along to. Cut from a wide view to a close detail as the pulse lands. Now move that change a few frames late and listen again. Which version makes the image feel tied to the sound?",
     "Before cutting, play the song and tap along. Drop a [[marker|marker]] on the timeline at each beat you want to use. The waveform helps, because drums and claps show as sharp spikes. Then line up each picture cut with a marker.",
-    "Beats are grouped into bars, usually of four. The first beat of a bar is the [[downbeat|downbeat]], and it feels strongest. Save big changes, such as a new location or the start of the chorus, for downbeats. You do not have to cut on every beat; cutting every two or four beats often feels better."
+    "Count a repeating group of four beats in this exercise. The first beat of each group is the [[downbeat|downbeat]]. Try saving a big change for that beat. Splitting a continuous shot leaves the same action playing, so check that the audience can actually see a change."
   ],
-  "practiceTitle": "Cut on the beat"
+  "practiceTitle": "Cut on the beat",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Percussion   /   first hit</text><rect x=\"12\" y=\"34\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">1.1 s</text><rect x=\"124\" y=\"34\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"131.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">1.2 s</text><rect x=\"236\" y=\"34\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"243.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">1.3 s</text><rect x=\"12\" y=\"99\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">Silence</text><rect x=\"124\" y=\"99\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"131.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">Tap starts</text><rect x=\"236\" y=\"99\" width=\"108\" height=\"60\" rx=\"4\" fill=\"#e1d7f3\"/><text x=\"243.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">Tap fades</text></svg>",
+    "alt": "Percussion   /   first hit. 1.1 s → 1.2 s → 1.3 s. Silence → Tap starts → Tap fades."
+  },
+  "practiceIntro": "Start wide. Cut to the book at 2 seconds and to the reaction at 4 seconds. Play from the start. You should see a different image on each marked beat."
 });

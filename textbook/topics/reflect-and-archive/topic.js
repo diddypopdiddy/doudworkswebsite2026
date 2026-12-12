@@ -28,12 +28,17 @@
         q('What should accompany a portfolio clip?', 'Permission for the planned view and a note about your role.', [['The classmate’s private contact information.', 'The portfolio viewer needs the work and context.'], ['Every rejected take.', 'Choose a piece that shows what you learned.']], 'Use an approved clip and explain what you did.')))
     ],
     check: [
-      q('Why can B be reopened for edits?', 'It has the project and its linked sources.', [['It has a year in the title.', 'A clear title helps you find it but does not supply the media.'], ['It has a different folder color.', 'The contents are what matter.']], 'The editor can read the saved decisions and footage.', choices),
+      q('Which reflection is supported by these screening results?', 'A longer hold helped readers. I’ll test it on a smaller screen next.',
+        [['A larger font helped readers. I’ll enlarge the next title too.', 'The font size stayed the same in both versions.'], ['The extra second made no difference. I’ll cut it again.', 'Compare how many viewers could repeat the name.']],
+        'The title stayed up one second longer. Four of five readers got the name, up from one. Trying a smaller screen gives the editor a next step.',
+        card('Name title · same type size',
+          'The two-second title was read correctly by one of five viewers. The three-second version was read correctly by four of five. Type size stayed the same.',
+          [['First cut · 2 s', '1 of 5 read the name', 'correctly.'], ['Revision · 3 s', '4 of 5 read the name', 'correctly.']])),
       q('What makes a next step in a reflection useful?', 'It names a different choice you can try on the next project.', [['It only says “get better.”', 'Name a choice you can make and check.'], ['It lists the project file extension.', 'An extension does not describe what you learned.']], 'A concrete next action gives you a way to improve.'),
       q('What belongs in a portfolio review before posting?', 'Whether the clip is approved for that audience.', [['Every teacher note from the archive.', 'Private notes remain where the school keeps them.'], ['The largest available file.', 'Choose a format the viewer can access.']], 'Only share what is cleared for the intended viewer.')
     ],
     remember: ['Use a [[reflection]] to connect a choice with a result.', 'Keep a recoverable [[archive]] with project and source files.', 'Choose approved work for your [[portfolio]] and explain your role.'],
-    realCameraTitle: 'Try it', realCamera: 'Write a five-sentence reflection about the Profile. Save it with a named archive and choose one approved version for a portfolio.',
+    realCameraTitle: 'Try it', realCamera: 'Ask a partner to find the approved version in your archive and name a change from the feedback log. If approval is pending, label it and keep the work private.',
     notes: { sketch: 'Draw an archive folder tree. Circle the export you would choose for a portfolio.', frames: 1, frameLabels: ['Archive'], think: 'Which decision would you want to remember when you open this project a year later?' }
   });
 })();

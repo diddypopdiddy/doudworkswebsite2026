@@ -110,3 +110,11 @@
   box-shadow: 0 0 3px #171b1f;
   pointer-events: none;
 }
+
+.photo-studio { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:1rem; align-items:center; padding-block:1rem; }
+.photo-studio h3 { margin:0 0 .5rem; }
+.photo-monitor img { width:100%; display:block; }
+.photo-controls { display:flex; flex-wrap:wrap; gap:.5rem; margin:1rem 0; }
+.photo-controls [aria-pressed="true"] { background:#183e97; color:white; }
+.st-lesson details > summary { cursor:pointer; padding:.75rem 0; }
+@media (max-width:760px) { .photo-studio { grid-template-columns:1fr; } }

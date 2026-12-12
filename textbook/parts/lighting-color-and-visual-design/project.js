@@ -2,7 +2,7 @@ window.TEXTBOOK_PROJECT = {
   "part": "lighting-color-and-visual-design",
   "title": "Light the interview",
   "time": "About 3 class periods",
-  "brief": "<p>Film the same 30-second interview response twice. In the first version, demonstrate a light or background problem. In the second, use key, fill and back light and check the white balance.</p><p>Present the takes side by side with labels. Point to a specific detail in each frame that shows what your change did.</p>",
+  "brief": "<p>Film the same 30-second interview response twice. In the first version, demonstrate a light or background problem. In the second, use key, fill and back light and check the white balance.</p><p>Keep the camera and volunteer in place. Label the clips Before and After. Open them side by side or switch between paused frames. Ask a partner to point to or describe the change in a shadow, face or background.</p>",
   "requirements": [
     "Correct [[exposure]] on the face.",
     "A planned [[key light]], fill and [[back light]].",
@@ -11,14 +11,8 @@ window.TEXTBOOK_PROJECT = {
     "A clear [[focal point]].",
     "A labelled before-and-after comparison."
   ],
-  "shotListColumns": [
-    "Take / file",
-    "Face exposure and sources",
-    "White balance / background",
-    "Result"
-  ],
-  "shotListRows": 8,
-  "storyboardFrames": 6,
+  "taskSheet": {"title": "Lighting comparison", "columns": ["#", "Take / file", "Face and light sources", "White balance / background", "Visible change"], "rows": 8},
+  "storyboardFrames": 0,
   "checklist": [
     "Face is exposed.",
     "Direction fits the mood.",

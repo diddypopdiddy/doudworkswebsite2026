@@ -43,9 +43,9 @@
         title: 'One shot, real life',
         intro: 'Watch the film in pieces.',
         blocks: [
-          { type: 'text', html: '<p>Early films were [[actuality films|actuality-film]]: real, everyday life, like workers leaving a factory, a train arriving or a baby eating breakfast. Each was a [[single-shot film]]: the camera was set up, locked off, cranked for under a minute, and stopped. No cuts, no close-ups.</p>' },
+          { type: 'text', html: '<p>Many early films were [[actuality films|actuality-film]]: real, everyday life, like workers leaving a factory, a train arriving or a baby eating breakfast. Each was a [[single-shot film]]: the camera was set up, locked off, cranked for under a minute, and stopped. No cuts, no close-ups.</p>' },
           { type: 'video-segments', media: 'pd-lumiere-factory', label: 'Workers Leaving the Lumière Factory', segments: [ { label: 'The gates open', from: 1, to: 12 }, { label: 'The crowd', from: 12, to: 26 }, { label: 'The end', from: 26, to: 36.5 } ],
-            pauses: [ { at: 14, prompt: 'Does the camera move or cut? What makes this interesting to watch anyway?' } ], caption: 'One locked-off shot. Everything happens in front of the camera.' },
+            pauses: [ { at: 14, prompt: 'Follow the edge of the gate. What enters or leaves the picture while the gate stays in place?' } ], caption: 'Louis Lumière, 1895. Watch the same gate as the crowd moves through one locked-off shot.' },
           { type: 'callout', kind: 'history', html: 'A few years later, filmmakers started joining shots of different places. See how in 6.06.', link: { href: '../early-cuts-and-connected-spaces/index.html', label: 'Read 6.06 →' } }
         ]
       },
@@ -69,6 +69,6 @@
       'A [[projector]] let a whole audience watch on a big screen.'
     ],
     realCameraTitle: 'Try it',
-    realCamera: 'Make your own actuality film: one locked-off shot, 45 seconds long, of everyday life at school, like the hallway between classes. No cuts, no zoom.'
+    realCamera: 'Record 45 seconds of an everyday task such as packing a bag. Lock the frame and let hands or objects enter and leave. Play it back without cuts. Name the moment that caught your attention.'
   });
 })();

@@ -115,3 +115,49 @@
 .meter i {
   transition: height 40ms linear;
 }
+.listening-notes {
+  font-size: 0.94rem;
+  line-height: 1.5;
+  margin-top: 0.5rem;
+}
+.listening-notes summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.listen-option {
+  align-content: start;
+}
+.mixer-row input[type="range"] {
+  min-width: 0;
+  width: 100%;
+}
+.mix-duck {
+  display: block;
+  padding-block: 0.5rem;
+}
+.mix-time {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  margin-block: 0.6rem;
+}
+.mix-time progress {
+  flex: 1;
+  width: 0;
+  accent-color: #19745f;
+}
+.mix-time span, .mix-level {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mix-time span { min-width: 4rem; }
+@media (max-width: 460px) {
+  .mixer-row {
+    grid-template-columns: auto 1fr 45px;
+    gap: 0.25rem 0.6rem;
+  }
+  .mixer-row input[type="range"] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

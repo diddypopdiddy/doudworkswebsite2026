@@ -133,18 +133,18 @@
   ],
   "check": [
     {
-      "q": "Which sound belongs to the first row of the cue sheet?",
+      "q": "The first piano note lands as the zipper closes. What should the editor change?",
       "options": [
         {
-          "text": "The first note under the written message",
-          "clue": "Read the S06 action."
+          "text": "Move the zipper sound to the door opening.",
+          "clue": "Follow the action next to the piano cue."
         },
-        "Paper falling from the book"
+        "Move the piano to the door opening."
       ],
       "answer": 1,
-      "explain": "S06 specifies the paper fall before the message.",
-      "svg": D.editCards("The Note  •  cue sheet", [["S06   Book opens", "Paper falls.", "Hold the music."], ["S08   Words appear", "Read “Look up.”", "First music note?"]]),
-      "alt": "S06 specifies the paper fall before the message."
+      "explain": "The zipper has its own sound at 0:04. The first piano note belongs with the door at 0:09.",
+      "svg": D.editCards("Leaving home · cue sheet", [["0:04 · Bag closes", "Zipper sound", "No music"], ["0:09 · Door opens", "First piano note"]]),
+      "alt": "At 0:04 the bag closes with a zipper sound and no music. At 0:09 the door opens on the first piano note."
     },
     {
       "q": "Which instruction gives the most repeatable music start?",
@@ -177,6 +177,6 @@
     "Leave room for the words of a [[voiceover]]."
   ],
   "realCameraTitle": "Try it",
-  "realCamera": "Write a one-minute sound plan with one row per beat. Read a planned narration line aloud against its cue."
+  "realCamera": "Time a voice line against one panel. Add a sound cue when the phone touches the table. Have a partner tap the cue as you read the plan."
 });
 })();

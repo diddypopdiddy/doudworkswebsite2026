@@ -6,11 +6,11 @@ window.TEXTBOOK_PROJECT = {
   requirementsTitle: 'Your finishing packet must',
   requirements: [
     'Keep the [[rough cut]], name the revised cut and attach at least three specific [[notes]].',
-    'Log each [[revision]] and what happened when you checked it.',
+    'For each note, log the time, [[revision]] and what the viewer saw on replay.',
     'Include the required music permission and [[release form]] records in the school’s approved place.',
     'Check [[accessibility]]. Include caption accuracy, contrast and whether any visual detail needs a description.',
-    'Pick [[export settings]] for two destinations and watch both exported files.',
-    'Record the [[approval]] and [[privacy setting]] for each destination.',
+    'Pick [[export settings]] for two destinations and play both files outside the editor. Check the first frame, sound, captions and ending.',
+    'Record [[approval]] or pending status and the [[privacy setting]] for each destination. Leave both unpublished.',
     'Use the [[3-2-1 rule|three-two-one-rule]] to make a tested backup and include a [[reflection]].'
   ],
   taskSheet: { title: 'Finish log', columns: ['Step', 'Evidence to check', 'Change or next action', 'Verified by'], rows: 8 },
@@ -20,7 +20,7 @@ window.TEXTBOOK_PROJECT = {
     'I saved the rough cut and final edit as separate versions.', 'My revision log shows how I acted on feedback.',
     'Licenses, releases and approved use are documented.', 'I watched muted and listened without looking.',
     'Both exports meet their delivery requirements.', 'I verified the approved audience and share settings.',
-    'I tested a backup on a second device or account.', 'My reflection names a change I would make next time.'
+    'On a second PC a partner restored my project, played the timeline and identified the approved version or pending status.', 'My reflection names a change I would make next time.'
   ],
   rubricLevels: ['4 · Clear', '3 · Works', '2 · In progress', '1 · Revisit'],
   rubric: [

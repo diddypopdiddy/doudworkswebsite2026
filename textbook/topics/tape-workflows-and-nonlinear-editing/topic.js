@@ -24,12 +24,17 @@
         { type: 'quick-check', q: 'You reorder a clip on the timeline. What happens to the original source file?', options: ['It stays intact', { text: 'It gets cut in two', clue: 'The timeline records the decisions, and the original stays on the drive.' }], answer: 0, explain: 'The timeline points to a file. It does not replace the source.' })
     ],
     check: [
-      q('Which setup records the edit on a separate tape?', 'Tape decks', [['Film bench', 'Film pieces are joined physically.'], ['Computer', 'Clips can stay as files on the drive.']], 'One deck plays the source and the other records the chosen section.', eras),
+      q('Which workflow needs the later shots recorded again to make room for this longer opening?', 'Linear tape assembly',
+        [['Nonlinear timeline editing', 'You can shift the later clips as a group in the timeline.'], ['Cutting and joining film', 'A film editor can splice in a longer piece of film.']],
+        'On a linear recording, extending the opening would overwrite the start of shot B. Rebuild the following shots at their new times.',
+        card('Opening grows by two seconds',
+          'Original order is A for 2 seconds, B for 3, C for 2. Revised order keeps B and C but extends A to 4 seconds.',
+          [['Original · 7 s', 'A   0–2 s', 'B   2–5 s', 'C   5–7 s'], ['Revised · 9 s', 'A   0–4 s', 'B   4–7 s', 'C   7–9 s']])),
       q('Which tool joins two strips of physical film?', 'A film splicer', [['A tape record deck', 'The deck copies an electronic signal onto tape.'], ['A timeline playhead', 'The line marks time in the editor.']], 'The splicer makes a physical join.'),
       q('Why can you try a different ending quickly in a nonlinear editor?', 'You can move references to clips on the timeline.', [['The original camera files are deleted', 'A change to the edit leaves the files usable.'], ['The tape winds faster', 'The digital timeline can jump straight to a moment.']], 'The editor can reach different clip ranges directly.')
     ],
     remember: ['A [[film splice]] physically joins pieces.', 'In tape [[linear editing]], the record deck builds the cut in order.', 'In [[nonlinear editing]], you can rearrange a [[timeline]] while preserving the source.'],
-    realCameraTitle: 'Look for it', realCamera: 'Find a behind-the-scenes film-editing demo. Compare the editor’s workbench with your school’s timeline.',
+    realCameraTitle: 'Look for it', realCamera: 'Move the last shot to the beginning of a practice timeline. Which shots would you have to record again to make that change on a fresh tape?',
     notes: { sketch: 'Draw the record deck next to the play deck. Show the direction the signal travels.', frames: 1, frameLabels: ['Tape editing'], think: 'How does a nonlinear editor make it easier to try two endings?' }
   });
 })();

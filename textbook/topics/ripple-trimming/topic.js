@@ -23,17 +23,17 @@
     objectives: ['Recognize the difference between normal delete and ripple delete.', 'Ripple trim a clip and check the timing of following clips.'],
     sections: [
       teach('Watch what moves', 'A ripple affects the timing of later clips on the affected track.',
-        '<p>A normal delete removes the clip and leaves its time free. [[Ripple delete]] closes that space. In this lesson’s timeline, the clips to its right move earlier.</p><p>A [[ripple edit]] can also be a trim. When the clip gets shorter, the clips after it slide in.</p>',
+        '<p>Backspace lifts the selected clip and leaves a gap. This is a normal delete. Press Delete for a [[ripple delete]] that closes the gap. On a compact keyboard, use Shift+Backspace for a ripple delete. In this lesson’s timeline, the clips to its right move earlier.</p><p>A [[ripple edit]] can also be a trim. When the clip gets shorter, the clips after it slide in.</p>',
         { type: 'compare', a: { ...gap, label: 'Normal delete' }, b: { ...closed, label: 'Ripple delete' }, labels: ['Normal delete', 'Ripple delete'], mode: 'toggle' }),
       practice('Practice: delete and then ripple', 'Try both kinds of delete on the medium shot. Undo the first result so you can compare with the same starting clips.',
         exercise(2, ids, { video: 1, audio: 1, clips: ids.map((media, i) => ({ media, duration: 2, start: i * 2, in: sourceIns[i] })) },
           'Keep the sequence moving', '“Lose the middle shot without leaving the viewer looking at a blank screen.”', [
-            step('Normal-delete the medium shot to leave a two-second gap.', 'Select the medium shot and press Delete. Notice that the book stays at 4 seconds.', api =>
+            step('Lift the medium shot to leave a two-second gap.', 'Select Table · medium and press Backspace, or right-click it and choose Delete Selected. Book stays at 4 seconds.', api =>
               !pick(api, ids[1]) && api.gaps('V1').some(g => api.near(g.start, 2) && api.near(g.end, 4)), true,
-              { target: { at: 'clip:' + ids[1], say: 'Click the medium shot and press <b>Delete</b>.' } }),
-            step('Undo. Then ripple-delete the medium shot.', 'Use Undo, select the medium shot again and press Shift+Delete. Watch the book start at 2 seconds.', api =>
+              { target: { at: 'clip:' + ids[1], say: 'Select <b>Table · medium</b> and press <b>Backspace</b> to leave a gap.' } }),
+            step('Undo. Then ripple-delete the medium shot.', 'Undo the lift. Right-click Table · medium and choose Ripple Delete. Book should move to 2 seconds.', api =>
               !pick(api, ids[1]) && api.near(pick(api, ids[2])?.start, 2) && !api.gaps('V1').length, true,
-              { target: api => pick(api, ids[1]) ? { at: 'clip:' + ids[1], say: 'Click the medium shot and press <b>Shift+Delete</b>.' } : { at: 'button:Undo', say: 'Click <b>Undo</b> (Ctrl+Z) to bring the shot back.' } }),
+              { target: api => pick(api, ids[1]) ? { at: 'clip:' + ids[1], say: 'Select <b>Table · medium</b> and press <b>Delete</b> or Shift+Backspace to close the gap.' } : { at: 'button:Undo', say: 'Click <b>Undo</b> to bring the shot back.' } }),
             step('Ripple-trim one second from the end of the hall shot.', 'Press T for Trim edit mode and shorten the hall to one second. The following shots should still touch.', api =>
               api.near(pick(api, ids[0])?.duration, 1) && api.near(pick(api, ids[2])?.start, 1) && api.near(pick(api, ids[3])?.start, 3) && !api.gaps('V1').length, false,
               { target: api => api.tool === 'trim' ? { at: 'clipend:' + ids[0], say: 'Drag the end of Hall left to 1 second.' } : { at: 'tool:trim', say: 'Choose <b>Trim edit mode</b>, or press T.' } })
@@ -45,7 +45,7 @@
       q('When would you choose a normal delete?', 'When later clips must keep their current times.', [['When you need the gap closed automatically.', 'That requires the later clips to move.'], ['When you want to replace a file on disk.', 'Timeline delete leaves the file alone.']], 'A normal delete leaves timing open for a replacement.')
     ],
     remember: ['Normal delete can leave a [[gap]].', '[[Ripple delete]] removes the time as well as the clip on the affected track.', 'A [[ripple edit]] can change the timing of clips later in the sequence.'],
-    realCameraTitle: 'Try it', realCamera: 'Duplicate a short practice timeline. Remove the same middle shot by normal delete and ripple delete. Compare durations.',
+    realCameraTitle: 'Try it', realCamera: 'Make two copies of a timeline. Predict the duration after deleting the middle shot normally and with ripple delete. Try one on each copy. Check the gap and the end time.',
     notes: { sketch: 'Draw the timeline after the two types of delete. Add the times where C begins.', frames: 2, frameLabels: ['Normal', 'Ripple'], think: 'When might closing the gap accidentally change the timing you need?' }
   });
 })();

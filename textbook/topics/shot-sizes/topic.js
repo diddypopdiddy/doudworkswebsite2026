@@ -53,10 +53,10 @@
             ],
             progressLabel: 'Shot sizes found',
             tasks: [
-              { label: 'Find a wide shot', test: m => m.zone === 0 },
-              { label: 'Find a medium shot', test: m => m.zone === 1 },
-              { label: 'Find a close-up', test: m => m.zone === 2 },
-              { label: 'Find an extreme close-up', test: m => m.zone === 3 }
+              { label: 'Wide · show the room and the person', test: m => m.zone === 0 && m.inside('face') },
+              { label: 'Medium · keep the face and both hands', test: m => m.zone === 1 && m.inside('face') && m.inside('hands') },
+              { label: 'Close-up · fill the frame with both hands', test: m => m.zone === 2 && m.inside('hands') },
+              { label: 'Extreme close-up · isolate the fold', test: m => m.zone === 3 && m.inside('fold') }
             ],
             doneText: '<strong>You found all four shot sizes.</strong> Notice that closer is not better. Each size does a different job.' }
         ]
@@ -93,7 +93,7 @@
         title: 'Now you frame it',
         intro: 'The director tells you what the viewer needs to see. Move and zoom the camera, then take the shot.',
         blocks: [
-          { type: 'framing-challenge', closing: 'Five shots, four different sizes. You just filmed a sequence.', briefs: [
+          { type: 'framing-challenge', closing: 'You framed five shots. Look across the strip. Which shot tells us where we are?', briefs: [
             { media: 'scene-shelf', start: [560, 60, 700], tag: 'WS', brief: 'Opening shot. Viewers have never seen this place. Show them where we are.', hint: [0, 0, 1672],
               judge: T.regionJudge({ minFrac: 0.85, tooTight: 'The room is cut off. Zoom out until viewers can see the tables and the windows.' }),
               success: 'Now viewers know this is a library. Wide shots set the scene.' },
@@ -110,7 +110,7 @@
               judge: T.regionJudge({ must: [{ name: 'The fingertips on the crease', r: 'fold' }], maxFrac: 300 / W, tooWide: 'The fingertips are in the frame, but this is not extreme yet. Go as close as you can.' }),
               success: 'Nothing but fingertips and paper. An extreme close-up makes a tiny detail feel important.' }
           ] },
-          { type: 'callout', kind: 'onset', html: 'Don’t zoom if you can walk. Moving the camera closer usually looks better than zooming the lens.' }
+          { type: 'callout', kind: 'onset', html: 'Try a close-up from two positions. Zoom in from far away, then zoom out and move closer. Match the face size and check how much background you see.' }
         ]
       },
       {
@@ -123,16 +123,16 @@
       }
     ],
     check: [
-      { media: { id: 'scene-shelf', crop: [0, 0, 1672], alt: 'The whole library with a person at a shelf.' }, q: 'A video opens with this shot. What job is it doing?', options: ['Showing viewers where we are', { text: 'Showing how the person feels', clue: 'Can you read the face from this far away?' }, { text: 'Making viewers notice a tiny detail', clue: 'That is the job of an extreme close-up.' }], answer: 0, explain: 'A wide shot sets the scene.' },
-      { q: 'Which shot shows a person from about the waist up?', options: ['Medium shot', { text: 'Wide shot', clue: 'A wide shot shows the whole person and the place.' }, { text: 'Extreme close-up', clue: 'That shows one tiny detail.' }], answer: 0, explain: 'A medium shot shows who someone is and what they are doing.' },
-      { media: { id: 'scene-paper', crop: [600, 15, 480], alt: 'A face fills the frame.' }, q: 'Why would a director choose this shot?', options: ['To show how the person feels', { text: 'To show the whole room', clue: 'The room is cut out.' }, { text: 'To show what the hands are doing', clue: 'The hands aren’t in the frame.' }], answer: 0, explain: 'A close-up on a face lets viewers read the expression.' },
-      { q: 'True or false: the closer the shot, the better.', keepOrder: true, options: [{ text: 'True', clue: 'Close shots leave out where we are.' }, 'False. Each size does a different job.'], answer: 1, explain: 'Pick the size that shows what viewers need.' }
+      { media: 'still-room-wide', alt: 'A reader at one end of a long table, with a door, whiteboard and computer stations in view.', q: 'Which shot size introduces this room?', options: ['Close-up', 'Medium shot', 'Wide shot'], answer: 2, explain: 'The table, door and computer stations take up most of the frame. We can place the reader in the room.' },
+      { media: 'still-medium-seated', alt: 'The reader’s upper body, face and hands holding an open book.', q: 'What makes this a medium shot?', options: ['We can see the reader’s upper body and what their hands are doing', 'Only a single word fills the frame', 'We can see the whole room around the reader'], answer: 0, explain: 'The frame keeps the face and the action together while leaving out most of the room.' },
+      { media: 'p6-reader-look-up', alt: 'The reader raises their eyes behind red glasses, with a little of the room visible behind.', q: 'What does this close-up show most clearly?', options: ['Who just entered the room', 'How the reader reacts to something off screen', 'What the note says'], answer: 1, explain: 'The face fills the frame. A change in the eyes is easy to see, but the cause stays outside the shot.' },
+      { media: { id: 'p3-note-pov', crop: [0, 155, 704], alt: 'Handwriting on the small slip of paper fills the picture.' }, q: 'Only the message matters here. Which size isolates this tiny detail?', options: ['Wide shot', 'Extreme close-up', 'Medium shot'], answer: 1, explain: 'The words fill the screen. The shot leaves out even the face of the person reading them.' }
     ],
     remember: [
       'A [[wide shot]] shows where we are; a [[medium shot]] shows who and what.',
       'A [[close-up]] shows a feeling or a detail; an [[extreme close-up]] makes viewers notice something tiny.',
       'Before you press record, ask what the viewer needs to see.'
     ],
-    realCamera: 'Film a friend tying a shoe in three shots: a wide shot to show where they are, a medium shot to show what they are doing, and a close-up of the knot. Don’t use zoom. Move your feet instead.'
+    realCamera: 'A runner stops because a lace broke. Stage it with a loose lace. Show the location, the runner bending down, the whole shoe and the frayed or loose end in four shots. Keep the action continuous. Play them back without explaining. Which shot first tells a partner why the runner stopped? Why?'
   });
 })();

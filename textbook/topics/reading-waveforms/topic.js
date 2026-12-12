@@ -27,17 +27,16 @@
     activities: [
       H.section(
         'Hear the peaks',
-        'A single recording contains an impact, speech and a pause.',
+        'Compare the width of the narrow clap with the uneven peaks of a whole sentence.',
         H.text('Jump between the clap, phrase and pause. Predict each sound by its shape.'),
         H.audio(
           'p9-performance-camera',
           'Clap, phrase and pause',
           [
             { label: 'Clap', from: 0.8, to: 1.45 },
-            { label: 'Phrase', from: 2, to: 4.8 },
+            { label: 'Phrase', from: 2, to: 4 },
             { label: 'Pause', from: 5.1, to: 5.9 },
           ],
-          [{ at: 1.3, prompt: 'How wide was the clap compared with a word?' }],
         ),
       ),
     ],

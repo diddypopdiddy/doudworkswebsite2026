@@ -14,7 +14,7 @@
     alt: 'The project expects Note.mov in The Note, Source, which is empty. The file is now in Documents, Moved clips.' };
   const fs = {
     documents: [
-      { name: 'The Note', children: [{ name: 'Source', children: [] }, { name: 'Project', children: ['TheNote_edit.prproj'] }] },
+      { name: 'The Note', children: [{ name: 'Source', children: [] }, { name: 'Project', children: ['TheNote_edit.drp'] }] },
       { name: 'Moved clips', children: [{ name: 'Note.mov', media: 'p8-note-medium' }, { name: 'Note_backup.mov', media: 'p8-note-medium', meta: { duration: 4 } }] }
     ],
     open: 'Documents > The Note > Source'
@@ -47,12 +47,18 @@
         ] })
     ],
     check: [
-      q('What caused this clip to be offline?', 'The source moved to a different folder.', [['The project forgot every edit.', 'The example shows the missing media path.'], ['The clip needs a new frame rate.', 'The filename still exists at a new location.']], 'The project is still looking at the old address.', offline),
+      q('The missing shot is a 12-second wide shot of the gym. Which file should you test for relinking?', 'Card B / C004.mov',
+        [['Card A / C004.mov', 'The filename matches but the shot and length do not.'], ['Either file named C004.mov', 'Two cameras can reuse the same filename.']],
+        'Card B matches the log. Relink it, then play the sequence to check that the gym shot returns.',
+        {
+          svg: D.editCards('Search results · C004.mov', [['Card A', 'C004.mov', '8 seconds', 'Hall close-up'],['Card B', 'C004.mov', '12 seconds', 'Gym wide shot']]),
+          alt: 'Card A has C004.mov, an eight-second hall close-up. Card B has C004.mov, a twelve-second gym wide shot.'
+        }),
       q('What should you check if every clip on one external drive goes offline?', 'Whether the drive is connected.', [['Whether the viewer zoom is high.', 'Zoom does not affect the media path.'], ['Whether the title font is installed.', 'All the missing clips belonged to one drive.']], 'Reconnect the drive and see whether the files become available.'),
       q('Why use the original rather than a similar-looking replacement?', 'The existing edits refer to exact moments in the original.', [['The editor can only use one extension.', 'Different files may share an extension.'], ['The replacement will always have no sound.', 'You need the original timing and content.']], 'A replacement may change which moments the cut shows.')
     ],
     remember: ['[[Offline media]] means the timeline cannot read a source.', 'Find the original [[missing file]] and confirm its identity.', '[[Relink]] to its location and play the repaired edit.'],
-    realCameraTitle: 'Try it', realCamera: 'With a copy of a practice project, move one clip and open the project. Find the original clip and relink it.',
+    realCameraTitle: 'Try it', realCamera: 'Import a spare copy into a new project and put it on the timeline. Save. Close it and move only that spare file. Reopen the project, select the offline clip in the Media Pool and choose Relink Selected Clips from its menu. Find the new folder. Play the restored shot on the timeline.',
     notes: { sketch: 'Draw the old and new paths. Mark which one the project should use.', frames: 2, frameLabels: ['Before', 'Relinked'], think: 'Which clue tells you whether the file is missing or the whole drive is absent?' }
   });
 })();

@@ -13,7 +13,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "Which image directly establishes who performs the music?",
+      "Which chorus shot directly establishes who performs the song?",
       "The singer at the microphone",
       "A broken paper chain",
       "The performer appears making the sound.",
@@ -70,7 +70,7 @@ Textbook.postTopic({
     "Distinguish performance, story and visual metaphor.",
     "Plan a balance of images for a lyric."
   ],
-  "realCamera": "Plan three shots for one lyric: the performer, a character taking action and a visual metaphor.",
+  "realCamera": "Plan three shots for one musical phrase. Show the musician, a choice with a consequence and a visual metaphor. Which best fits the lyric?",
   "briefs": [
     [
       "For a live-session introduction, which first image establishes the artist?",
@@ -107,5 +107,9 @@ Textbook.postTopic({
     "[[Conceptual imagery|conceptual-imagery]] suggests an idea without acting it out. Two shadows splitting apart can stand for a breakup. A knot loosening can stand for letting go. These images give the viewer something to interpret.",
     "Plan the balance for the song. Some videos are almost all performance; others hardly show the artist. A strong plan often returns to an idea each time the chorus repeats and changes it a little, so the image develops along with the song."
   ],
-  "practiceTitle": "Balance the images"
+  "practiceTitle": "Balance the images",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Chorus   /   available shots</text><rect x=\"12\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">A   Paper chain</text><rect x=\"180\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"187.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">B   Audience</text><rect x=\"12\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">C   Singer</text><rect x=\"180\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"187.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">D   Empty stage</text></svg>",
+    "alt": "Chorus   /   available shots. A   Paper chain → B   Audience. C   Singer → D   Empty stage."
+  }
 });

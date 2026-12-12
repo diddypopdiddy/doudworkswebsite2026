@@ -88,7 +88,7 @@
         null,
         'One cheek is orange and the other blue. Why can one preset fail?',
         'Different sources illuminate different parts',
-        [["The camera cannot record a face","Look at where each color lands."],["The ISO is too high","ISO affects grain and brightness, not two colours."],["The lens is dirty","A dirty lens softens the picture; it does not split the colours."]],
+        [["The camera cannot record a face","Look at where each color lands."],["The shot is too bright","Look at the two different colors of light on the face."],["The lens is dirty","A dirty lens softens the picture; it does not split the colours."]],
         'Look at where each color lands.',
         'One global correction cannot make both sources neutral.',
       ],

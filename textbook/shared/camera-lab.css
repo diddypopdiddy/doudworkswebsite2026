@@ -1,0 +1,199 @@
+/* The standalone lab has two workspaces. Unit assignments keep their own layout. */
+.practice-camera { background:#f9f9f4; }
+.practice-camera .practice-bar { min-height:62px; gap:10px 18px; }
+.practice-camera .practice-note { color:#52625a; }
+.cam-modes { display:flex; align-items:center; padding:3px; border:1px solid #cad2c9; background:#e9ede7; border-radius:11px; }
+.cam-modes button { font:650 14px/1.25 system-ui,sans-serif; color:#163d39; background:none; border:0; border-radius:8px; min-height:36px; padding:7px 16px; cursor:pointer; }
+.cam-modes button[aria-pressed="true"] { color:#fff; background:#12554e; box-shadow:0 1px 3px #133f3b38; }
+.practice-camera .cam-sim { background:#faf9f2; border-color:#c4cec4; }
+.practice-camera .cam-picker { padding:8px; gap:6px; background:#f0f1e9; }
+.practice-camera .cam-pick { background:transparent; border-color:transparent; border-radius:9px; color:#28433b; font-size:14px; font-weight:570; }
+.practice-camera .cam-pick:hover { background:#e2e7de; }
+.practice-camera .cam-pick[aria-pressed=true] { background:white; color:#104b45; border-color:#33786c; box-shadow:0 1px 3px #3447311a; }
+.practice-camera .cam-footer { background:#fffef9; padding-block:7px; }
+.practice-camera .cam-status { min-height:38px; padding:9px 16px; background:#f7f7ef; color:#315245; }
+.practice-camera .cam-aside { padding:13px; }
+.practice-camera .cam-kit-item { font-size:13px; line-height:1.18; font-weight:540; min-height:74px; padding:5px; gap:1px; }
+.practice-camera .cam-kit-item img { height:37px; }
+.practice-camera .cam-kit-item:hover { background:#f0f3e8; }
+.practice-camera .cam-kit-item[aria-pressed=true] { background:#d6ece0; }
+.practice-camera .cam-kit-list [data-cam-action=transmitter] { grid-column:1 / -1; font-size:13px; }
+.practice-camera .cam-button { font-size:14px; }
+.practice-camera .cam-camera { align-self:stretch; }
+.practice-camera .cam-top:not(:empty):before { background:#f5f8f3e6; border-radius:5px; padding:3px 6px; }
+.practice-camera .cam-camera, .practice-camera .cam-view,.practice-camera .cam-crop { background:#e1e6df; }
+.practice-camera .cam-view-actions:not([hidden]) { min-height:36px; }
+.practice-camera .cam-main { width:100%; }
+.practice-camera .cam-picker .cam-phone-icon { flex-shrink:0; }
+.practice-camera .cam-sim .cam-phone-record { color:transparent; font-size:0; }
+.cam-phone [data-cam-mode="PHOTO"][aria-pressed="true"] { color:#ffe88f; }
+.cam-phone:has([data-cam-mode="PHOTO"][aria-pressed="true"]) .cam-phone-record { background:white; }
+@media (min-width: 860px) {
+  .practice-camera .cam-sim:not(.cam-closer,.cam-phone-body) .cam-camera {
+    display:grid; grid-template-columns: minmax(245px,36%) minmax(0,1fr);
+    grid-template-rows:auto auto auto minmax(0,1fr) auto;
+    grid-template-areas:"finder tabs" "plate main" "detail main" "tools main" "review review";
+    gap:9px 18px; align-content:start; align-items:start; padding:14px 17px;
+  }
+  .practice-camera .cam-finder { grid-area:finder; width:100%; margin:0; flex-wrap:nowrap; }
+  .practice-camera .cam-caption { flex:1 1 auto; min-height:0; line-height:1.15; font-size:12px; }
+  .practice-camera .cam-finder select { max-width:64%; font-size:13px; }
+  .practice-camera .cam-top { grid-area:plate; width:100%; margin:0 auto; }
+  .practice-camera .cam-main { grid-area:main; }
+  .practice-camera .cam-instruments { grid-area:tools; width:100%; margin:0; align-self:start; }
+  .practice-camera .cam-instruments .cam-small-monitor { max-width:100%; }
+  .practice-camera .cam-camera.cam-has-port .cam-small-monitor { display:none; }
+  .practice-camera .cam-tabs { grid-area:tabs; margin:0; }
+  .practice-camera .cam-port { grid-area:detail; margin:0 auto; }
+  .practice-camera .cam-review { grid-area:review; margin-top:0; }
+  .practice-camera .cam-camera .cam-rings { flex-basis:100%; }
+  .practice-camera .cam-camera .cam-view-left,
+  .practice-camera .cam-camera .cam-view-grip { max-width: min(100%,var(--cam-side-width,510px)); margin:auto; }
+  .practice-camera .cam-camera .cam-view-grip { --cam-side-width:660px; }
+  .practice-camera .cam-camera .cam-crop:has(.cam-view-rear) { max-width:640px; margin:auto; }
+  .practice-camera .cam-phone { max-width:min(670px,calc((100dvh - 458px) * 1.7778 + 80px)); min-width:min(425px,100%); }
+  .practice-camera .cam-closer .cam-camera { display:grid; grid-template-columns: minmax(0,1fr) minmax(210px,26%); gap:10px 20px; }
+  .practice-camera .cam-closer .cam-main { grid-column:1; grid-row:1/7; align-self:center; }
+  .practice-camera .cam-closer .cam-camera > :not(.cam-main,.cam-menu) { grid-column:2; width:100%; }
+  .practice-camera .cam-closer .cam-camera .cam-review { grid-column:1/-1; }
+}
+@media (min-width:860px) and (max-width:1100px) {
+  .practice-camera .cam-sim:not(.cam-closer) .cam-workspace { grid-template-columns:minmax(0,1fr) 202px; }
+  .practice-camera .cam-sim:not(.cam-closer,.cam-phone-body) .cam-camera { padding:10px; gap:9px; grid-template-columns:minmax(196px,36%) minmax(0,1fr); }
+  .practice-camera .cam-tabs button { padding:5px 8px; font-size:13px; }
+  .practice-camera .cam-aside { padding:10px; }
+}
+@media (max-width:859px) {
+  .practice-camera .cam-camera { padding:9px; }
+  .practice-camera .cam-camera.cam-has-port { display:flex; flex-direction:column; }
+  .practice-camera .cam-has-port .cam-top { order:3; width:100%; margin-top:9px; }
+  .practice-camera .cam-has-port .cam-main { max-width:440px; }
+  .practice-camera .cam-has-port .cam-port { order:1; max-width:244px; }
+  .practice-camera .cam-has-port .cam-instruments { order:2; }
+  .practice-camera .cam-has-port .cam-review { order:3; }
+  .practice-camera .cam-has-port .cam-small-monitor { display:none; }
+  .practice-camera .cam-sim .cam-aside { display:block; }
+  .practice-camera .cam-sim .cam-kit-list { grid-template-columns:repeat(auto-fit,minmax(90px,1fr)); }
+  .practice-camera .practice-note { display:none; }
+  .cam-modes { margin-left:auto; }
+}
+
+/* Walkthrough: the full body stays in context beside a live, enlarged detail. */
+.cw-lab {
+  --cw-height: clamp(448px,calc(100dvh - 166px),680px);
+  display:grid; grid-template-columns:minmax(0,1fr) clamp(300px,28%,360px);
+  background:#faf9f3;
+}
+.cw-board {
+  display:grid; place-items:center; position:relative; min-width:0;
+  min-height:var(--cw-height); padding:44px 30px 20px; overflow:hidden;
+  background:radial-gradient(ellipse at 48% 48%, #f7f8f4 0%, #e6ebe4 65%,#dce3db);
+}
+.cw-view-name { position:absolute; top:19px; left:22px; font:650 13px/1.3 system-ui,sans-serif; letter-spacing:.01em; color:#39564d; }
+.cw-glass { position:relative; width:min(100%,calc((var(--cw-height) - 74px) * var(--aspect))); aspect-ratio:var(--aspect); }
+.cw-face { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.cw-face .cam-view { background:transparent; border-radius:0; }
+.cw-face .cam-monitor { cursor:default; }
+.cw-face .cam-body-image { max-width:none; }
+.cw-face .cam-view img { max-width:none; }
+.cw-glass.cw-is-phone { width:min(100%,clamp(384px,calc((var(--cw-height) - 314px)*1.78),656px)); }
+.cw-is-phone .cw-face { position:relative; }
+.practice-camera .cw-face .cam-phone { width:100%; min-width:0; max-width:none; margin:0; box-shadow:none; }
+.practice-camera .cw-face .cam-phone button { font-size:12px; padding:6px 8px; }
+.cw-face .cam-phone .cam-phone-capture { padding-top:4px; }
+.cw-face .cam-phone button.cam-phone-record { font-size:0; }
+.cw-face .cam-phone .cam-phone-zoom { padding:6px; }
+.cw-guide { display:flex; flex-direction:column; justify-content:center; min-width:0; gap:18px; padding:25px clamp(18px,2.1vw,32px); border-left:1px solid #c9d3c8; }
+.cw-progress { display:flex; align-items:center; gap:15px; font-size:13px; font-weight:690; color:#22695d; }
+.cw-progress progress { border:0; appearance:none; border-radius:9px; overflow:hidden; height:5px; flex:1; width:0; color:#22695d; background:#dbe3db; }
+.cw-progress progress::-webkit-progress-bar { background:#dbe3db; }
+.cw-progress progress::-webkit-progress-value { background:#268070; transition:width .22s; }
+.cw-progress progress::-moz-progress-bar { background:#268070; }
+.cw-message h2 { font-size:clamp(22px,2vw,27px); margin:0 0 10px; line-height:1.14; font-weight:670; letter-spacing:-.03em; color:#162e29; }
+.cw-message p { margin:0; font-size:16px; line-height:1.5; color:#394d45; }
+.cw-panel { min-height:34px; }
+.cw-panel:empty, .cw-detail-box:empty {display:none;}
+.cw-hint { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:600; color:#304841; }
+.cw-hint::before {content:""; flex:none; width:16px; height:16px; border:3px solid #ffda4d; border-radius:100%; box-shadow:0 0 0 1px #6a5a17,inset 0 0 0 1px #6a5a17; }
+.cw-result,.cw-count { font-size:15px; color:#155d52; font-variant-numeric:tabular-nums; }
+.cam-sim .cw-restart { background:none; align-self:start; color:#44594f; border:0; border-bottom:1px solid #7e8d85; padding:3px 0; font-size:14px; }
+.cam-sim .cw-restart:hover { color:#103d35; }
+.cam-sim .cw-action { display:flex; align-items:center; justify-content:center; width:100%; padding:11px 15px; min-height:48px; gap:12px; background:#145a51; color:#fff; border-radius:10px; font-weight:650; font-size:16px; border:1px solid #135046; }
+.cam-sim .cw-action:hover { background:#0c403a; }
+.cam-sim .cw-action img { background:#fffef8; width:68px; height:62px; border-radius:6px; object-fit:contain; }
+.cw-hit {
+  position:absolute; display:block; transform:translate(-50%,-50%);
+  background:transparent; padding:0; border:3px solid #ffda4d; border-radius:50%;
+  box-shadow:0 0 0 2px #1f261ce0,inset 0 0 0 1px #181c19b3,0 0 0 6px #ffda4d44;
+  z-index:6; touch-action:manipulation;
+}
+.cw-hit:after { content:''; position:absolute; inset:-4px; border:3px solid #ffdb59; border-radius:inherit; animation:cw-aim 1.5s ease-out 3 forwards; }
+@keyframes cw-aim { from { transform:scale(1); opacity:1; } to { transform:scale(1.55); opacity:0; } }
+.cw-hit:hover { background:#ffe87521; box-shadow:0 0 0 2px #1f261ce0,0 0 0 8px #ffda4d69; }
+.cam-sim button.cw-hit:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+.cw-turn { position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%); width:min(90%,calc((var(--cw-height) - 76px) * 1.3333)); background-size:300% 300%; background-repeat:no-repeat; aspect-ratio:4/3; }
+.cw-turning .cw-glass {visibility:hidden;}
+.cw-turning .cw-view-name {opacity:0;}
+.cw-extra-lcd { position:relative; display:block; width:100%; aspect-ratio:16/9; border-radius:7px; pointer-events:none; }
+.cw-extra-lcd .cam-readouts { font-size:clamp(10px,3.8cqw,15px); }
+.cw-play-marker { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); color:white; font-size:clamp(14px,6cqw,26px); background:#0d231cbd; padding:.33em .55em; border-radius:7px; }
+@media(max-width:760px) {
+  .practice-camera .practice-bar { min-height:0; gap:6px 12px; }
+  .practice-camera .practice-bar h1 { font-size:15px; }
+  .practice-camera .cam-modes { flex:1 1 100%; }
+  .cam-modes button { flex:auto; font-size:13px; padding:6px; min-height:32px; }
+  .practice-camera .cam-picker { display:flex; align-items:stretch; overflow-x:auto; padding:5px; gap:2px; }
+  .practice-camera .cam-pick { flex:1 0 67px; font-size:11px; line-height:1.13; min-height:0; padding:4px 2px; gap:3px; }
+  .practice-camera .cam-pick img { width:50px; height:29px; }
+  .practice-camera .cam-pick .cam-phone-icon { height:27px; width:15px; border-width:2px; }
+  .cw-lab { display:flex; flex-direction:column; --cw-height:clamp(258px,41dvh,385px); }
+  .cw-board { padding:29px 22px 11px; }
+  .cw-view-name { top:9px; left:13px; font-size:12px; }
+  .cw-glass { width:min(100%,calc((var(--cw-height) - 41px) * var(--aspect))); }
+  .cw-guide { display:grid; grid-template-columns:minmax(0,1fr) minmax(100px,32%); gap:10px 12px; border-width:1px 0 0; border-style:solid; border-color:#c9d3c8; padding:14px; }
+  .cw-message,.cw-progress { grid-column:1/-1; }
+  .cw-message h2 { font-size:21px; margin-bottom:6px; }
+  .cw-message p { font-size:15px; line-height:1.38; }
+  .cw-detail-box { grid-column:2; grid-row:3 / span 2; align-self:center; }
+  .cw-panel { grid-column:1; align-self:center; min-height:0; }
+  .cw-detail-box:empty + .cw-panel { grid-column:1 / -1; }
+  .cw-hint { font-size:13px; }
+  .cw-restart { justify-self:start; grid-column:1; }
+  .cw-face .cam-phone .cam-phone-bar { padding:5px; }
+  .cw-face .cam-phone .cam-phone-modes { padding:5px; }
+  .cw-face .cam-phone .cam-phone-capture { padding:5px 8px; }
+  .cw-face .cam-phone .cam-phone-record { width:45px; height:45px; }
+  .practice-camera .cw-face .cam-phone button { padding:3px; font-size:10px; min-height:26px; }
+  .practice-camera .cw-face .cam-phone .cam-phone-record { font-size:0; }
+  .cw-face .cam-phone .cam-phone-zoom { padding:3px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cw-hit:after,.cw-hit:hover:after {animation:none;}
+  .cw-progress progress::-webkit-progress-value { transition:none; }
+}
+@media (min-width:860px) {
+  .practice-camera .cam-closer .cam-return { position:static; }
+  .practice-camera .cam-closer .cam-tabs { padding:0; }
+  .practice-camera .cam-closer .cam-camera .cam-main > .cam-view { max-width:100%; }
+  .practice-camera .cam-closer .cam-camera .cam-main > .cam-view-left { max-width:min(100%,clamp(570px,75dvh,820px)); }
+  .practice-camera .cam-closer .cam-camera .cam-main .cam-crop { max-width:none; }
+  .practice-camera .cam-closer .cam-camera.cam-has-port .cam-port {grid-row:3;}
+  .practice-camera .cam-closer .cam-camera.cam-has-port .cam-instruments {grid-row:6;}
+  .practice-camera .cam-closer .cam-camera .cam-port { margin:0 auto; }
+  .practice-camera .cam-closer .cam-camera { grid-template-rows:repeat(5,max-content) minmax(max-content,1fr); align-content:start; align-items:start; }
+  .practice-camera .cam-closer .cam-camera .cam-finder { grid-area:auto; grid-column:2; }
+  .practice-camera .cam-closer .cam-camera .cam-instruments,
+  .practice-camera .cam-closer .cam-camera .cam-top,
+  .practice-camera .cam-closer .cam-camera .cam-tabs,
+  .practice-camera .cam-closer .cam-camera .cam-port {grid-row:auto;}
+}
+@media (max-width:760px) {
+  .cw-lab[data-step="check"] .cw-detail-box { display:none; }
+  .cw-lab[data-step="check"] .cw-panel { grid-column:1/-1; }
+  .cw-lab[data-step="stop"] .cw-guide,.cw-lab[data-step="play"] .cw-guide { grid-template-columns:1fr 43%; }
+  .cw-lab .cw-extra-lcd .cam-readout-bottom, .cw-lab .cw-extra-lcd .cam-readout-tr { display:none; }
+  .cw-lab .cw-extra-lcd .cam-readout-tl { font-size:9px; }
+}
+@container (max-width: 185px) {
+  .cw-lab .cam-meter { display:none; }
+}

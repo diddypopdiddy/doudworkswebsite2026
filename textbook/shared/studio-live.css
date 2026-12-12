@@ -4,7 +4,7 @@
    The two pictures are the heroes. Chrome stays neutral; the department colour is kept for
    badges, the value of a control and the one pressed option, so it always means "this thing". */
 @font-face { font-family: Inter; src: url('fonts/InterVariable.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
-.lv-page { margin: 0; padding: 14px; background: #08090a; }
+.lv-page { margin: 0; padding: 8px; background: #08090a; }
 .lv-page.lv-embedded { padding: 0; }
 .lv-app { --tx: #eceef0; --tx2: #a3abb2; --tx3: #727b83; --fill: #ffffff0d; --fill2: #ffffff1c; --hair: #ffffff14;
   --panel: #15181b; --well: #0000004d;
@@ -34,7 +34,7 @@
 .lv-sound { --accent: var(--sound); --accent-ink: var(--sound-ink); --accent-soft: var(--sound-soft); }
 
 /* ---------- Header ---------- */
-.lv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 56px; padding: 8px 10px 8px 18px; border-bottom: 1px solid var(--hair); }
+.lv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 52px; padding: 6px 10px 6px 16px; border-bottom: 1px solid var(--hair); }
 .lv-title { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; }
 .lv-bar h1 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
 .lv-app .lv-title a { order: -1; color: var(--tx3); font-size: 13px; font-weight: 500; text-decoration: none; }
@@ -77,12 +77,11 @@
 .lv-app .lv-chip[aria-pressed="true"] { background: var(--accent-soft); color: #fff; box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 /* ---------- Work area: two equal columns. The pictures share a height, so the panels under them line up. ---------- */
-.lv-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 12px; align-items: stretch; }
+.lv-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 6px 12px 10px; align-items: stretch; }
 .lv-left, .lv-side { display: grid; grid-template-rows: auto 1fr; align-content: start; gap: 12px; min-width: 0; }
 .lv-left { grid-template-rows: auto 1fr auto; }
 .lv-set, .lv-monitor { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 12px; background: #0b0c0e; }
 .lv-set::after, .lv-monitor::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #ffffff17; pointer-events: none; }
-.lv-monitor::before { content: ''; position: absolute; inset: auto 0 0; height: 64px; background: linear-gradient(#0000, #0009); pointer-events: none; }
 .lv-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .lv-set .lv-canvas.grab { cursor: grab; }
 .lv-set .lv-canvas.dragging { cursor: grabbing; }
@@ -90,37 +89,34 @@
 .lv-lift { position: absolute; z-index: 1; margin: -14px 0 0 22px; padding: 3px 8px; border-radius: 6px; background: #0c0e10e6; color: #fff;
   font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 4px #000a; }
 
-/* A name in the top-left corner of each picture, and the shot readout along the bottom of the monitor */
-.lv-pane-tag { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 9px; border-radius: 7px;
+/* Both toolbars stay outside the camera pictures. */
+.lv-pane-tag { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 9px; border-radius: 7px;
   background: #0c0e10c9; color: #d5dade; font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; pointer-events: none;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .lv-pane-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #aeb6bd; }
 .lv-monitor-tag::before { background: var(--cam); box-shadow: 0 0 0 3px #7ea2ff33; }
 .lv-set { container-type: inline-size; }
-@container (max-width: 440px) { .lv-set .lv-pane-tag { display: none; } }
-.lv-shot { position: absolute; left: 14px; bottom: 11px; color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000c; pointer-events: none; }
 
 /* Set view overlays */
-.lv-view { position: absolute; right: 10px; top: 10px; display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: #0c0e10c9; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.lv-view { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 9px; background: #0c0e10c9; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .lv-app .lv-view button { min-width: 30px; min-height: 28px; padding: 0 9px; border-radius: 6px; color: #c3c9cf; font-size: 12.5px; font-weight: 600; transition: background .12s, color .12s; }
 .lv-app .lv-view button:hover { background: var(--fill2); color: #fff; }
 .lv-app .lv-view button[aria-pressed="true"] { background: var(--fill2); color: #fff; }
-.lv-set-hint { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - clamp(150px, 27%, 230px) - 34px); padding: 6px 10px; border-radius: 8px; background: #0c0e10c9; color: #b9c0c6; font-size: 12px; line-height: 1.45;
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: none; transition: opacity .4s; }
+.lv-set-hint { padding: 5px 4px; color: #b9c0c6; font-size: 12.5px; line-height: 1.5; }
 .lv-set-hint b { color: #fff; font-weight: 600; }
-.lv-set-hint.is-gone { opacity: 0; }
 
 /* Tags over the gear in the set view */
 .lv-tags { position: absolute; inset: 0; pointer-events: none; }
-.lv-tags span { position: absolute; display: grid; place-items: center; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%;
-  font-size: 12px; font-weight: 700; box-shadow: 0 1px 4px #000a; transition: transform .12s; }
-.lv-tags .lv-tag-light { background: var(--light); color: var(--light-ink); }
-.lv-tags .lv-tag-cam { border-radius: 7px; background: var(--cam); color: var(--cam-ink); }
-.lv-tags .lv-tag-cam .lv-icon { width: 15px; height: 15px; stroke-width: 2; }
-.lv-tags span.selected { box-shadow: 0 0 0 2px #101214, 0 0 0 4px #fff; }
-.lv-tags span.hover { transform: scale(1.18); }
-.lv-tags span.off { background: #5b6067; color: #d6dade; }
-.lv-tags span.fixed { opacity: .55; }
+/* Buttons duplicate the equipment list for direct selection in the set view. */
+.lv-tags button { position: absolute; pointer-events: auto; transform: translate(-50%, -50%);
+  display: grid; place-items: center; min-width: 32px; min-height: 30px; padding: 4px 10px; border-radius: 16px;
+  background: var(--c, var(--cam)); color: #151619; font-size: 13px; font-weight: 700;
+  box-shadow: 0 1px 5px #000b; }
+.lv-tags .lv-tag-cam { border-radius: 8px; padding: 4px 8px; }
+.lv-tags .lv-tag-cam .lv-icon { width: 18px; height: 18px; stroke-width: 2; }
+.lv-tags button.selected, .lv-tags button:hover, .lv-tags button.hover {
+  box-shadow: 0 0 0 2px #101214, 0 0 0 4px #fff, 0 2px 8px #000b; }
+.lv-tags button.off { background: #4c5158; color: #fff; text-decoration: line-through; }
 
 /* ---------- Panels: equipment, controls and microphones share one surface ---------- */
 .lv-rail, .lv-controls, .lv-sound { border-radius: 12px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--hair); }
@@ -188,7 +184,7 @@
 .lv-plan-dot { fill: var(--light); stroke: #101214; stroke-width: .12; }
 .lv-plan-cam .lv-plan-dot { fill: var(--cam); }
 .lv-plan-number { fill: var(--light-ink); font-size: 1.15px; font-weight: 700; text-anchor: middle; pointer-events: none; }
-.lv-plan-item.off .lv-plan-dot { fill: #5b6067; }
+.lv-plan-item.off:not(.lv-plan-cam) .lv-plan-dot { fill: #5b6067; }
 .lv-plan-item.off .lv-plan-number { fill: #d6dade; }
 .lv-plan-item.off .lv-plan-beam { opacity: .2; }
 .lv-plan-item[aria-pressed="true"] .lv-plan-dot { stroke: #fff; stroke-width: .22; }
@@ -233,12 +229,10 @@
 .lv-field input::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid var(--accent); border-radius: 50%; background: #fff; }
 .lv-field input:focus-visible { outline-offset: 4px; border-radius: 4px; }
 
-/* ---------- Sound: the microphone kit sits under the rest of the equipment ---------- */
+/* Microphones share the selected equipment panel. */
 .lv-sound { overflow: hidden; }
 .lv-sound-body { gap: 10px; }
 .lv-sound-mics { display: flex; flex-wrap: wrap; gap: 6px; }
-.lv-app .lv-listen:not(:disabled) { background: var(--accent); color: var(--accent-ink); box-shadow: none; font-weight: 650; }
-.lv-app .lv-listen:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #fff); }
 .lv-sound-message { color: var(--tx2); font-size: 13px; }
 
 .lv-notice { margin: 0; padding: 0 18px 12px; color: var(--tx2); font-size: 13px; }
@@ -253,7 +247,7 @@
 .lv-embed .lv-left, .lv-embed .lv-side { gap: 10px; }
 
 @media (max-width: 1120px) {
-  .lv-page { padding: 10px; }
+  .lv-page { padding: 6px; }
   .lv-lede { display: none; }
 }
 @media (max-width: 760px) {
@@ -271,52 +265,120 @@
 .lv-badge-cam { border-radius: 8px; background: var(--cam); color: var(--cam-ink); }
 .lv-badge-lg.lv-badge-cam { border-radius: 10px; }
 .lv-tags .lv-tag-light { background: var(--c, var(--light)); color: #17130a; }
-.lv-plan-item .lv-plan-dot { fill: var(--c, var(--light)); }
+.lv-plan-item:not(.lv-plan-cam) .lv-plan-dot { fill: var(--c, var(--light)); }
 .lv-plan-item .lv-plan-beam { stroke: var(--c, var(--light)); }
 .lv-plan-number { fill: #17130a; }
-.lv-card.is-off .lv-badge, .lv-tags span.off { background: #5b6067; color: #d6dade; }
+.lv-card.is-off .lv-badge { background: #5b6067; color: #d6dade; }
 
 /* Two pictures side by side, then one dock for everything you can adjust. */
 .lv-work { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .lv-dock { display: grid; grid-template-columns: minmax(230px, 300px) minmax(0, 1fr); margin: 0 12px 12px; border-radius: 12px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--hair); overflow: hidden; }
 .lv-embed .lv-dock { margin: 0 10px 10px; }
 .lv-dock .lv-rail, .lv-dock .lv-controls, .lv-dock .lv-sound { border-radius: 0; background: none; box-shadow: none; }
-.lv-dock .lv-rail { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-right: 1px solid var(--hair); }
-.lv-dock .lv-sound { grid-column: 1 / -1; border-top: 1px solid var(--hair); }
-.lv-dock .lv-rail-cards { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
-.lv-rail-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 8px; }
+.lv-dock .lv-rail { display: flex; flex-wrap: nowrap; align-items: stretch; flex-direction: column; gap: 6px; padding: 8px 10px; border-right: 1px solid var(--hair); }
+.lv-dock .lv-sound { min-width: 0; }
+.lv-dock .lv-rail-cards { flex-direction: column; flex-wrap: nowrap; gap: 3px; width: 100%; }
+.lv-rail-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
 .lv-dock .lv-card { background: none; box-shadow: none; border-radius: 10px; }
 .lv-dock .lv-card:hover { background: var(--fill); }
 .lv-dock .lv-card.is-selected { background: var(--fill); box-shadow: inset 0 0 0 1.5px var(--c, var(--cam)); }
 .lv-dock .lv-card.is-fixed { opacity: .7; }
-.lv-app .lv-dock .lv-card-pick { flex: 1; min-height: 46px; }
+.lv-app .lv-dock .lv-card-pick { flex: 1; min-height: 44px; padding-block: 4px; }
 .lv-app .lv-dock .lv-card-pick:disabled { cursor: default; }
 .lv-app .lv-dock .lv-card-power { border-left: 0; color: var(--c, var(--light)); }
-.lv-app .lv-dock .lv-card-add { min-height: 42px; border: 1px dashed #ffffff2e; background: none; color: var(--tx2); }
+.lv-app .lv-dock .lv-card-add { min-height: 38px; border: 1px dashed #ffffff2e; background: none; color: var(--tx2); }
 /* Settings: no inner boxes. The heading row, then the groups side by side. */
 .lv-dock .lv-controls { --accent: var(--tx); }
 .lv-dock .lv-controls[data-dept="light"] { --accent: var(--light); --accent-soft: var(--light-soft); }
 .lv-dock .lv-controls[data-dept="camera"] { --accent: var(--cam); --accent-soft: var(--cam-soft); }
-.lv-dock .lv-insp-head { min-height: 0; padding: 14px 16px 4px; border-bottom: 0; }
-.lv-dock .lv-groups { gap: 0 28px; padding: 6px 16px 16px; background: none; }
-.lv-dock .lv-group { padding: 8px 0 0; background: none; }
+.lv-dock .lv-insp-head { min-height: 0; padding: 9px 16px 3px; border-bottom: 0; }
+.lv-dock .lv-groups { gap: 0 24px; padding: 4px 16px 12px; background: none; }
+.lv-dock .lv-group { padding: 4px 0 0; gap: 7px; background: none; }
 @media (max-width: 760px) {
   .lv-dock { grid-template-columns: minmax(0, 1fr); }
   .lv-dock .lv-rail { border-right: 0; border-bottom: 1px solid var(--hair); }
 }
 
-/* Shot sizes along the bottom right of the monitor. */
-.lv-shots { position: absolute; right: 10px; bottom: 10px; background: #0c0e10c9; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+/* Keep the frame unobstructed, including the edge where the boom might appear. */
+.lv-pane { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.lv-pane-head, .lv-monitor-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.lv-pane-head { min-height: 40px; justify-content: space-between; }
+.lv-pane-head > *, .lv-monitor-foot > * { min-width: 0; }
+.lv-shot { color: #e1e7f1; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lv-shots { display: flex; flex: 1 1 auto; gap: 3px; }
+.lv-app .lv-shots button { flex: auto; min-height: 34px; }
+.lv-app .lv-pane-head button { min-height: 34px; min-width: 34px; }
+.lv-app .lv-pane-head .lv-chip[aria-pressed="true"], .lv-app .lv-controls .lv-chip[data-key="focus-face"][aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--cam); background: var(--cam-soft); color: #e9efff;
+}
+.lv-thirds { position: absolute; inset: 0; pointer-events: none; }
+.lv-thirds::before, .lv-thirds::after { content: ''; position: absolute; border: solid #ffffffa8; filter: drop-shadow(0 1px 1px #000b); }
+.lv-thirds::before { inset: 0 33.333333%; border-width: 0 1px; }
+.lv-thirds::after { inset: 33.333333% 0; border-width: 1px 0; }
+.lv-feedback { flex-basis: 100%; padding: 6px 10px; background: var(--light-soft); color: #ffdc9d; border-radius: 7px; font-size: 13px; }
+.lv-basic-note { display: block; margin: 0 auto 8px; padding: 8px; max-width: 1500px; color: #c2d5ff; background: #181c21; font: 14px/1.5 system-ui, sans-serif; }
+.lv-bar .lv-note { flex-basis: 100%; color: #c8d7f3; font-size: 13px; }
+.lv-bar .lv-note:empty { display: none; }
+.lv-app .lv-title a, .lv-cast .lv-label { color: #b6c3d0; }
+.lv-cast { flex-wrap: wrap; min-width: 0; }
+.lv-app .lv-quiet, .lv-app .lv-switch, .lv-app .lv-chip { min-height: 38px; }
+.lv-app .lv-bar .lv-chip:disabled { opacity: .55; }
+.lv-app .lv-bar .lv-chip[data-key="swap"]:not(:disabled) { background: var(--cam-soft); }
+.lv-app .lv-sound-open[aria-pressed="true"], .lv-sound .lv-chip[aria-pressed="true"], .lv-app .lv-sound .lv-seg button[aria-pressed="true"] {
+  background: var(--sound-soft); box-shadow: inset 0 0 0 1px var(--sound); color: #ccffe9;
+}
+.lv-sound .lv-badge { background: var(--sound); }
+.lv-sound-body > .lv-group-row:has(> [hidden]):not(:has(> :not([hidden]))) { display: none; }
+.lv-app .lv-dock .lv-groups { row-gap: 18px; }
+@media (min-width: 761px) and (max-width: 1000px) {
+  .lv-dock { grid-template-columns: minmax(206px, 28%) minmax(0, 1fr); }
+  .lv-pane-head { min-height: 75px; align-content: center; }
+  .lv-pane-head .lv-pane-tag { flex-basis: 100%; }
+  .lv-app .lv-shots button { padding-inline: 5px; }
+}
+@media (max-width: 760px) {
+  .lv-dock .lv-rail-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
+  .lv-dock .lv-card-sub { display: none; }
+  .lv-app .lv-dock .lv-card-pick { gap: 6px; padding: 4px 2px 4px 6px; }
+  .lv-app .lv-dock .lv-card-power { width: 34px; }
+  .lv-app .lv-dock .lv-card-text b { font-size: 13px; }
+  .lv-app .lv-sound-open { padding-inline: 6px; }
+  .lv-dock .lv-rail { padding: 8px; }
+  .lv-dock .lv-rail-foot { width: 100%; }
+  .lv-app .lv-rail-foot button { min-height: 34px; }
+  .lv-rail-foot .lv-seg { flex: 1; }
+  .lv-bar { padding: 10px; gap: 8px; }
+  .lv-title { flex-wrap: wrap; max-width: 100%; }
+  .lv-work { padding: 8px; }
+  .lv-dock { margin: 0 8px 8px; }
+  .lv-dock .lv-card { min-width: 0; }
+  .lv-pane-head { gap: 4px; }
+  .lv-app .lv-shots button { min-height: 38px; padding: 0 5px; }
+}
+@media (max-width: 480px) {
+  .lv-page:not(.lv-embedded) { padding: 4px; }
+  .lv-pane-head .lv-view { width: 100%; }
+  .lv-app .lv-view button { padding: 0 5px; }
+  .lv-app .lv-shots button { padding: 0 3px; font-size: 12px; }
+  .lv-app .lv-shots { gap: 1px; }
+  .lv-bar .lv-cast { order: 3; }
+  .lv-app .lv-bar .lv-chip, .lv-app .lv-bar .lv-quiet { padding-inline: 7px; }
+  .lv-pane-head .lv-monitor-tag { font-size: 0; gap: 0; padding: 0 2px; }
+  .lv-pane-head .lv-monitor-tag::before { display: none; }
+  .lv-pane-head .lv-shot { margin-right: auto; }
+  .lv-goal-dots { display: none; }
+  .lv-tags button { font-size: 12px; min-height: 26px; padding: 3px 7px; }
+  .lv-plan-inset { right: 4px; bottom: 4px; max-width: 52%; }
+}
 .lv-app .lv-shots button[aria-pressed="true"] { background: var(--cam); color: var(--cam-ink); }
 .lv-monitor { container-type: inline-size; }
-@container (max-width: 520px) { .lv-shot { display: none; } }
 
 /* Stand-in photo on the monitor */
 .lv-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 35%; transition: transform .25s; }
 .lv-photo.is-close { transform: scale(1.45); }
 .lv-photo.is-flip { transform: scaleX(-1); }
 .lv-photo.is-close.is-flip { transform: scale(-1.45, 1.45); }
-.lv-photo-tag { position: absolute; right: 10px; top: 10px; padding: 3px 8px; border-radius: 6px; background: #0c0e10c9; color: #c9ced3; font-size: 11px; font-weight: 600; pointer-events: none; }
+.lv-photo-tag { padding: 3px 8px; border-radius: 6px; background: #0c0e10c9; color: #c9ced3; font-size: 11px; font-weight: 600; pointer-events: none; }
 
 /* Lesson steps: one line under the header. */
 .lv-goals { padding: 10px 14px; border-bottom: 1px solid var(--hair); background: #121518; }
@@ -332,3 +394,88 @@
 
 /* A pinned light's job, in one line under its name (lessons where the lights don't move). */
 .lv-app .lv-job { margin: 2px 16px 12px; color: #c9ced3; font-size: 13px; line-height: 1.45; max-width: 52ch; }
+
+/* Keep both pictures and the current framing readable when the dock narrows. */
+.lv-dock .lv-group, .lv-dock .lv-controls { min-width: 0; }
+.lv-dock .lv-insp-sub { line-height: 1.5; overflow-wrap: anywhere; }
+.lv-dock .lv-group h3, .lv-dock .lv-label { color: #aab3bc; }
+.lv-dock .lv-group-row > .lv-select { max-width: 100%; }
+.lv-dock .lv-field input { min-width: 0; }
+@media (max-width: 760px) {
+  .lv-work { grid-template-columns: minmax(0, 1fr); }
+  .lv-dock .lv-groups { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+  .lv-app .lv-dock .lv-insp-head { flex-wrap: nowrap; padding: 10px; gap: 6px; }
+  .lv-app .lv-dock .lv-insp-head .lv-quiet { flex-shrink: 0; padding: 0 4px; }
+  .lv-app .lv-dock .lv-insp-head .lv-spacer { flex: 1 0 0; }
+  .lv-app .lv-dock .lv-field input { height: 30px; }
+}
+.lv-dock .lv-hint { color: var(--tx2); }
+.lv-dock .lv-card-text, .lv-app .lv-dock .lv-card-pick { min-width: 0; }
+.lv-dock .lv-card-sub { white-space: normal; }
+.lv-dock .lv-card-power { flex-shrink: 0; }
+.lv-dock .lv-sound-body { padding: 8px 16px 14px; }
+
+/* A single department uses the whole dock. Keep the monitor near the controls. */
+.lv-dock:has(> .lv-rail[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.lv-dock .lv-rail-foot .lv-seg { width: 100%; flex-wrap: nowrap; }
+.lv-app .lv-rail-foot button { flex: 1 1 auto; padding-inline: 4px; }
+.lv-lesson .lv-dock:has(> .lv-controls[hidden]):has(> .lv-sound[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.lv-lesson .lv-dock:has(> .lv-controls[hidden]):has(> .lv-sound[hidden]) .lv-rail-cards { flex-direction: row; flex-wrap: wrap; }
+.lv-lesson .lv-card-add { justify-content: center; flex: 1; }
+.lv-monitor-foot:empty, .lv-monitor-foot:not(:has(> :not([hidden]))) { display: none; }
+.lv-goal-now .lv-goal-text { flex: 1 1 52%; }
+.lv-goal-now .lv-spacer { display: none; }
+.lv-goals .lv-goal-why { margin-top: 4px; }
+.lv-app .lv-goal-now .lv-quiet { background: var(--fill); }
+.lv-app .lv-rail .lv-card-power[aria-checked="false"] { color: #b4bbc2; }
+.lv-app .lv-card-power[aria-checked="true"] .lv-icon { filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 38%, transparent)); }
+.lv-app .lv-set-hint { color: #c5ccd3; }
+.lv-app:has(.lv-rail[hidden]) .lv-groups { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.lv-lesson .lv-groups:has(> :only-child) { max-width: 720px; }
+.lv-lesson .lv-controls:has(.lv-groups:empty) .lv-insp-head { padding-bottom: 12px; }
+.lv-lesson .lv-groups:empty { display: none; }
+.lv-lesson .lv-goals { border-top: 2px solid var(--light); }
+.lv-dock .lv-sound-body { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 12px; }
+.lv-dock .lv-mix-host { flex-basis: 100%; min-width: 0; }
+.lv-app .lv-mix-host:empty { display: none; }
+.lv-mix-host:only-child .lv-mix, .lv-sound-body:not(:has(.lv-sound-mics)) .lv-mix { border-top: none; padding-top: 0; }
+@media (min-width: 1001px) and (max-width: 1160px) {
+  .lv-dock { grid-template-columns: 246px minmax(0, 1fr); }
+  .lv-app .lv-rail-foot button { font-size: 12px; }
+  .lv-app .lv-dock .lv-groups { column-gap: 16px; }
+  .lv-app .lv-pane-head { gap: 5px; }
+  .lv-app .lv-view button { padding-inline: 7px; }
+}
+@media (min-width: 761px) and (max-height: 830px) {
+  /* Leave room for a full row of camera or lighting adjustments on a laptop. */
+  .lv-page:not(.lv-embedded) .lv-app { max-width: clamp(1080px, calc(355vh - 1495px), 1500px); }
+  .lv-app .lv-dock .lv-insp-head { padding-top: 7px; }
+  .lv-app .lv-dock .lv-group { gap: 5px; }
+}
+@media (max-width: 760px) {
+  .lv-app .lv-goal-now .lv-goal-text { flex-basis: 100%; order: 2; }
+  .lv-goal-now { justify-content: space-between; }
+  .lv-app .lv-goal-now .lv-quiet { min-height: 32px; }
+  .lv-insp-sub { font-size: 12px; }
+  .lv-dock .lv-title { flex-shrink: 1; }
+  .lv-view { flex: 1 1 308px; }
+  .lv-app .lv-view button { flex: 1 0 auto; white-space: nowrap; }
+}
+@media (max-width: 510px) {
+  .lv-app .lv-dock .lv-controls[data-dept="camera"] .lv-insp-head { display: grid; grid-template-columns: auto 1fr auto; }
+  .lv-app .lv-dock .lv-controls[data-dept="camera"] .lv-spacer { display: none; }
+  .lv-app .lv-dock .lv-insp-head [data-key="cam-reset"] { grid-column: 2 / -1; justify-self: end; }
+  .lv-app .lv-pane-head .lv-view { flex-basis: 100%; }
+  .lv-app .lv-view button { padding-inline: 4px; }
+  .lv-app .lv-pane-head .lv-pane-tag:not(.lv-monitor-tag) { display: none; }
+  .lv-app .lv-pane-head .lv-view button { min-width: 30px; }
+}
+@media (max-width: 540px) and (min-height: 690px) {
+  /* In the standalone room, keep the camera picture in sight down to the last slider. */
+  .lv-page:not(.lv-embedded) .lv-app:not(.photo-studio) { overflow: clip; }
+  .lv-page:not(.lv-embedded) .lv-app:not(.photo-studio) .lv-work { display: contents; }
+  .lv-page:not(.lv-embedded) .lv-pane { margin: 0 8px; padding-block: 6px; }
+  .lv-page:not(.lv-embedded) .lv-pane:last-child { position: sticky; top: 0; z-index: 2; background: #0f1113; }
+  .lv-page:not(.lv-embedded) .lv-dock { scroll-margin-top: calc(56.25vw + 120px); }
+  .lv-page:not(.lv-embedded) .lv-dock :is(input,button,select,summary) { scroll-margin-top: calc(56.25vw + 120px); }
+}

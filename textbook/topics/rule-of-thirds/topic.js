@@ -92,6 +92,6 @@
       'For a person, put the [[eye position]] on the top line.',
       'The [[rule of thirds]] is a starting point, not a law.'
     ],
-    realCamera: 'Turn on your phone’s grid. Take three photos of a friend: one dead centre, one with the eyes on the top line, and one on a power point. Which looks best?'
+    realCamera: 'Keep the phone and background still. Use the grid to place a friend in the center, then have them step to a vertical third. Predict where someone will look first in each photo. Show a partner and compare their first impressions with your prediction.'
   });
 })();

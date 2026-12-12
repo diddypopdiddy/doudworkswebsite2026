@@ -44,7 +44,7 @@
     teachTitle: 'Read the face and the room',
     intro: 'Compare the same interview at three simulated settings.',
     teach:
-      ["[[Exposure]] is how bright or dark the camera records the picture. Your eyes can see into a dark corner and out a bright window at the same time. A camera cannot. It has to choose one brightness for the whole frame.","If the picture is [[underexposed]], the shadows turn black and you lose the detail in a face. If it is [[overexposed]], bright areas such as a white wall or a sky turn pure white. That lost detail is gone. You cannot bring it back in the edit.","So set exposure for the most important thing, which is usually the face. Turn on [[zebras]] to see stripes over areas that are about to turn white. If the picture is too dark, add light to the scene first. Raising [[ISO]] also brightens the picture, but it adds grain."],
+      ["[[Exposure]] is how bright or dark the camera records the picture. Your eyes can see into a dark corner and out a bright window at the same time. A camera cannot. It has to choose one brightness for the whole frame.","If the picture is [[underexposed]], the shadows turn black and you lose the detail in a face. If it is [[overexposed]], bright areas such as a white wall or a sky turn pure white. That lost detail is gone. You cannot bring it back in the edit.","So set exposure for the most important thing, which is usually the face. Turn on [[zebras]] to see stripes over areas that are about to turn white. If the picture is too dark, add light to the scene first. Check that you can see detail on both cheeks."],
     practiceIntro: "Read each brief, then pick the frame with the right brightness.",
     practiceTitle: "Set the exposure",
     activities: [
@@ -82,12 +82,12 @@
           'Tap the face to meter it.',
           'Hold to lock focus and [[exposure]] if your phone supports it.',
           'Move the exposure control while watching bright surfaces.',
-          'For a noisy dark face, add light before raising [[ISO]].',
+          'If the face is still dark, turn the person toward a window.',
         ),
         {
           type: 'callout',
           kind: 'mistake',
-          html: 'Raising [[ISO]] can reveal grain. [[Zebras]] mark bright pixels near a chosen limit.',
+          html: 'A bright window can fool the camera into making the face too dark. Check the face again after you lock exposure.',
         },
       ),
     ],
@@ -143,7 +143,7 @@
     remember: [
       '[[Exposure]] sets the brightness you record.',
       '[[Underexposed]] shadows and [[overexposed]] highlights lose detail.',
-      'Use [[zebras]] to check highlights before raising [[ISO]].',
+      'Use [[zebras]] to check bright areas. Look for detail in the face.',
     ],
     realCamera: 'On a phone, hold on a face to lock exposure, then adjust brightness while checking a bright window. On a G97 with factory settings, hold AF/AE LOCK while watching for AEL. The practice camera has AF/AE Lock Hold on, so one press keeps the lock.',
     sketch: 'Sketch which detail you would save on a face near a window.',

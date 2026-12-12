@@ -4,11 +4,11 @@
   const one = (title, path, items, o) => D.win11({ crop: [4, 4, 212, 104], windows: [Object.assign({ x: 8, y: 8, w: 204, h: 92, title, path, items, cmd: false }, o)] });
   const half = (title, x, y, items, o) => Object.assign({ title, x, y, w: 148, h: 72, items, cmd: false }, o);
   const pics = {
-    b1: one('Project', ['This PC', 'The Note', 'Project'], [{ name: 'TheNote_edit.prproj' }]),
+    b1: one('Project', ['Documents', 'The Note', 'Project'], [{ name: 'TheNote_edit.drp' }]),
     b2: D.win11({ crop: [4, 4, 212, 128], windows: [{ x: 8, y: 8, w: 204, h: 92, cmd: false, title: 'Desktop', icon: 'desktop', pathIcon: 'desktop', path: ['Desktop'], items: [{ name: 'Project' }, { name: 'draft.txt', sel: true }] }],
       menu: { x: 64, y: 58, items: [{ label: 'Open', icon: 'open', bold: true, key: 'Enter' }, { label: 'Open with', icon: 'open', sub: true }, { label: 'Copy as path', icon: 'path', key: 'Ctrl+Shift+C' }, { label: 'Properties', icon: 'props', key: 'Alt+Enter' }] } }),
     b3: one('Source', ['This PC', 'Video', 'Shoot01', 'Source'], [{ name: 'S06_book.mp4' }]),
-    b4: one('Exports', ['This PC', 'The Note', 'Exports'], [{ name: 'TheNote_final.mp4' }]),
+    b4: one('Exports', ['Documents', 'The Note', 'Exports'], [{ name: 'TheNote_review.mp4' }]),
     b5: D.win11({ labels: [{ x: 82, y: 13, text: 'Before' }, { x: 238, y: 13, text: 'After' }], windows: [
       half('Desktop', 8, 19, [{ name: 'S06.mp4' }], { icon: 'desktop', pathIcon: 'desktop' }), half('Source', 8, 99, []),
       half('Desktop', 164, 19, [], { icon: 'desktop', pathIcon: 'desktop' }), half('Source', 164, 99, [{ name: 'S06.mp4' }])] }),

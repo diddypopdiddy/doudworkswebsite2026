@@ -13,7 +13,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "The logo is the right size but too far right. Which single control should change?",
+      "Which single control will fix the logo problem in this report?",
       "Horizontal position",
       "Scale",
       "Moving the logo keeps the letters their current size.",
@@ -70,7 +70,7 @@ Textbook.postTopic({
     "Identify which edge crosses a safe-area guide.",
     "Move and shrink a graphic to fit its space."
   ],
-  "realCamera": "Turn on a safe-area guide. Position a title and logo so every visible edge fits inside.",
+  "realCamera": "Move and resize a logo inside the guide. Play at the smallest delivery size. Check all four edges and read the smallest letters.",
   "notes": {
     "sketch": "Draw safe guides and the edges of the logo before and after adjustment.",
     "frames": 2,
@@ -87,5 +87,9 @@ Textbook.postTopic({
     "Two controls fix most problems. [[Position|position]] moves a graphic up, down, left or right without changing its size. [[Scale|scale]] makes it bigger or smaller around its anchor point, which is usually the centre.",
     "If a logo is the right size but too close to the edge, change the position. If a graphic is too wide to fit between the guides, reduce the scale. Then check every edge of the graphic, not just its centre point."
   ],
-  "practiceTitle": "Fit the graphic"
+  "practiceTitle": "Fit the graphic",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Sponsor logo   /   position check</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">Size   Approved</text><rect x=\"12\" y=\"77.3333\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">Vertical   Centered</text><rect x=\"12\" y=\"120.667\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">Right edge   24 px past guide</text></svg>",
+    "alt": "Sponsor logo   /   position check. Size   Approved. Vertical   Centered. Right edge   24 px past guide."
+  }
 });

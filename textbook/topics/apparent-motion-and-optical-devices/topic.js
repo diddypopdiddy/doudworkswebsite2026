@@ -37,7 +37,7 @@
         intro: 'Step through one picture at a time, then press play and speed it up.',
         blocks: [
           { type: 'text', html: '<p>A [[flip book]] is a pad of drawings, each a little different. Flip the pages quickly and the drawing moves. Each drawing is one [[frame]]. Slowly, you see separate pictures. Faster, your brain joins them into movement: [[apparent motion]].</p>' },
-          { type: 'flipbook', kind: 'ball', n: 12, fps: 2, strip: true, side: { title: 'Try this', html: '<p>Start at 1 picture a second. Speed up one step at a time. At what speed does the ball stop jumping and start bouncing?</p><p>Most people see smooth movement somewhere around 10 to 12 pictures a second.</p>', warm: true } }
+          { type: 'flipbook', kind: 'ball', n: 12, fps: 2, strip: true, side: { title: 'Try this', html: '<p>Play these 12 drawings at 2 pictures a second, then at 12. Watch one trip across the screen each time.</p><p>Which looks smoother? Which takes longer? Check the strip to see whether any pictures changed.</p>', warm: true } }
         ]
       },
       {

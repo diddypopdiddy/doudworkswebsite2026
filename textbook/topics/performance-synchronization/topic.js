@@ -19,7 +19,7 @@
     ],
     objectives: ['Calculate an offset from a shared clap.', 'Align two tracks within one video frame.'],
     teachTitle: 'Match a shared moment',
-    intro: 'Find the narrow clap in each source before watching the full performance.',
+    intro: 'Find the clap in each simulated source. Listen for a double hit before moving the recorder clip, then play the aligned tracks together.',
     teach:
       ["For music videos and interviews, picture and sound are often recorded on separate devices: a camera and an audio recorder. The two files start at different moments, so in the edit you have to line them up. When they match, they are in [[sync]].","A [[slate clap]] makes this easy. At the start of the take, someone claps once in view of the camera. The video shows the moment the hands meet, and the audio shows a tall, narrow spike. The time difference between the two is the [[offset]]. Slide the audio clip until the spike sits exactly under the frame where the hands touch.","Then check [[lip sync]] later in the take. Watch a word that starts with “p” or “b”, where the lips close. If the sound arrives before or after the lips, nudge it one frame at a time. Long takes can drift, so check near the end too."],
     practiceTitle: "Line it up",
@@ -73,7 +73,7 @@
               media: 'p9-performance-camera',
               track: 'A1',
               start: 1,
-              duration: 5,
+              duration: 8,
               volume: 1,
               name: 'Camera reference',
             },
@@ -81,7 +81,7 @@
               media: 'p9-performance-recorder',
               track: 'A2',
               start: 1.9,
-              duration: 5,
+              duration: 8,
               volume: 1,
               name: 'Separate recorder',
             },
@@ -90,7 +90,7 @@
         task: {
           title: 'Align the same clap',
           brief:
-            'The picture clap lands at 2.00 s. Keep the camera reference in place. Move the separate recorder clip until both peaks match.',
+            'The picture clap lands at 2.00 s. Keep the camera reference in place. Move the separate recorder clip until both peaks match. The audio continues beyond the picture. Listen for a single “b” in the second “book.” If the clap matches but later words separate, check for drift.',
           steps: [
             {
               text: 'Align the recorder within one frame of the camera clap.',
@@ -101,7 +101,7 @@
                   .clips('A2')
                   .some(
                     (c) =>
-                      c.media === 'p9-performance-recorder' &&
+                      c.media === 'p9-performance-recorder' && H.audibleClip(api, c) && c.in < 1.2 && c.out >= 7.85 &&
                       api.near(c.start + 1.2 - c.in, 2, 1 / api.fps + 0.00001),
                   ),
             },
@@ -112,7 +112,7 @@
               check: (api) =>
                 api
                   .clips('A1')
-                  .some((c) => c.media === 'p9-performance-camera' && api.near(c.start + 1 - c.in, 2)),
+                  .some((c) => c.media === 'p9-performance-camera' && H.audibleClip(api, c) && c.in < 1 && c.out >= 7.65 && api.near(c.start + 1 - c.in, 2, 1 / api.fps)),
             },
           ],
         },

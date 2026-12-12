@@ -14,7 +14,7 @@
       {
         title: 'Section A · Words and facts', note: '(Level 1)',
         items: [
-          { id: 'a-match', type: 'match', level: 1, topic: 'camera-judgment', stem: 'Match each description to a word. Two words are not used.',
+          { id: 'a-match', type: 'match', level: 1, obj: 0, topic: 'camera-judgment', stem: 'Match each description to a word. Two words are not used.',
             terms: ['rule of thirds', 'headroom', 'looking room', 'depth of field', 'f-stop', 'rack focus', 'pan', 'tilt', 'dolly', 'insert shot'],
             defs: [
               'The space between the top of the head and the top of the frame.',

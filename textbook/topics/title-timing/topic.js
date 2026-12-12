@@ -13,10 +13,10 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "Using words ÷ 3 + 1, what starting duration fits nine words?",
+      "Using words ÷ 3 + 1, how long would you first hold this entire title?",
       "4 seconds",
       "2 seconds",
-      "Nine divided by three is three; add one second.",
+      "The two lines contain nine words. Divide nine by three and add one second. Test that four-second hold with a new reader.",
       [
         [
           "9 seconds",
@@ -70,7 +70,7 @@ Textbook.postTopic({
     "Estimate a starting duration from a word count.",
     "Set two title durations and check them at normal speed."
   ],
-  "realCamera": "Time two titles in a short edit. Read them aloud and ask another viewer to try them silently.",
+  "realCamera": "Play a new title once. Ask a reader to repeat it before showing the timer. Adjust the hold and test with someone else.",
   "notes": {
     "sketch": "Write a three-word title and a six-word title inside the frames. Mark their estimated holds.",
     "frames": 2,
@@ -81,11 +81,15 @@ Textbook.postTopic({
     "think": "When would you allow more time than the estimate?"
   },
   "teachTitle": "Give viewers time to read",
-  "teachIntro": "Leave text up long enough to read it twice.",
+  "teachIntro": "Give a new reader time to finish the title comfortably.",
   "teach": [
-    "Text that disappears too quickly is worse than no text at all, because viewers feel they missed something. [[Reading time|reading-time]] is how long a viewer needs to read the words comfortably. [[On-screen time|on-screen-time]] is how long you actually leave them up.",
+    "[[Reading time|reading-time]] is how long a viewer needs to read the words comfortably. [[On-screen time|on-screen-time]] is how long the words actually stay visible. If the second number is smaller, viewers miss part of the message.",
     "A simple starting estimate: divide the number of words by three, then add one second. A six-word title needs about three seconds. Unfamiliar names, numbers and small text need more.",
     "The formula is only a start. Test the title on someone who has not seen it, at normal playback speed. If they cannot finish it twice, extend the hold or cut words."
   ],
-  "practiceTitle": "Time the titles"
+  "practiceTitle": "Time the titles",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Title card   /   field trip</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"60\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">Our class will meet</text><rect x=\"12\" y=\"99\" width=\"332\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">outside the museum at noon</text></svg>",
+    "alt": "Title card   /   field trip. Our class will meet. outside the museum at noon."
+  }
 });

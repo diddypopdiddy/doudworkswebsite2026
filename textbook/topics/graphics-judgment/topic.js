@@ -13,20 +13,21 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "The spelling is fixed. What test catches a title covering the mouth?",
-      "Watch the full shot with the title visible",
-      "Read the title text in the inspector",
-      "The collision occurs between the graphic and the moving picture.",
+      "When does the name first cover the mouth in this log?",
+      "3 seconds",
+      "0 seconds",
+      "The speaker leans at 2 seconds, but the collision first appears at 3. Move the graphic and replay the approach.",
       [
         [
-          "Check the font name",
-          "The problem is where it sits over the moving picture."
+          "2 seconds",
+          "The speaker starts leaning then."
         ],
         [
-          "Make the name shorter",
-          "Shortening does not move it off the mouth."
+          "It stays clear throughout",
+          "Check the final entry."
         ]
-      ]
+      ],
+      "The name starts below the chin."
     ],
     [
       "Which revision fixes white text over a moving bright window?",
@@ -70,7 +71,7 @@ Textbook.postTopic({
     "Locate errors in spelling, placement, contrast and duration.",
     "Repair a graphic and verify the result over the full shot."
   ],
-  "realCamera": "Review a classmate’s title at phone size. Give one time-stamped note and verify its revision.",
+  "realCamera": "Ask a partner to time one collision or rushed title. Replay the same moment after revision at the smallest planned viewing size.",
   "notes": {
     "sketch": "Sketch the rough name graphic and the corrected version. Label the changes a silent viewer would notice.",
     "frames": 2,
@@ -87,5 +88,9 @@ Textbook.postTopic({
     "Next, [[readability|readability]]. Is the text big enough on a phone? Does it have enough contrast through the whole shot? Is it inside the [[safe area|safe-area]] and clear of faces?",
     "Last, timing. Is the [[reading time|reading-time]] long enough for someone who has never seen it? Watch the exported video at the smallest viewing size, from start to finish, the way your audience will."
   ],
-  "practiceTitle": "Repair the graphic"
+  "practiceTitle": "Repair the graphic",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Name graphic   /   playback log</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">0 s   Name below chin</text><rect x=\"12\" y=\"77.3333\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">2 s   Speaker leans forward</text><rect x=\"12\" y=\"120.667\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">3 s   Mouth behind name</text></svg>",
+    "alt": "Name graphic   /   playback log. 0 s   Name below chin. 2 s   Speaker leans forward. 3 s   Mouth behind name."
+  }
 });

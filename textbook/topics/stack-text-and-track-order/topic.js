@@ -13,7 +13,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "Which order leaves the title readable over a box?",
+      "How should you stack these elements so we see the name over a blue box on the interview?",
       "Title on V3, box on V2, video on V1",
       "Box on V3, title on V2, video on V1",
       "The letters need to be the frontmost layer where the elements overlap.",
@@ -62,15 +62,15 @@ Textbook.postTopic({
     ]
   ],
   "remember": [
-    "A [[track|track]] holds clips at specific times.",
-    "An opaque [[layer|layer]] covers whatever lies directly behind it.",
+    "Read the [[stacking order|stacking-order]] from the highest visible track down.",
+    "A full-frame opaque [[overlay|overlay]] hides the image underneath.",
     "Put a text [[overlay|overlay]] above its backing box."
   ],
   "objectives": [
     "Read a stack from front to back.",
     "Arrange a name above a box and the interview."
   ],
-  "realCamera": "Make a title disappear behind an opaque box. Then change the track order to restore it.",
+  "realCamera": "Hide a title behind an opaque box. Change only the track order. Play both versions and point to the first frame where they differ.",
   "notes": {
     "sketch": "Draw three overlapping tracks in their original and corrected order. Label the top track.",
     "frames": 2,
@@ -87,5 +87,9 @@ Textbook.postTopic({
     "This front-to-back order is the [[stacking order|stacking-order]]. Put the interview on V1, a dark backing box on V2 and the name on V3. The box covers part of the interview, and the name sits on top of the box. Swap V2 and V3 and the box hides the name.",
     "An [[overlay|overlay]] only hides what is directly behind its solid parts. A small box in the corner leaves the rest of the picture visible. If something disappears, check two things: which track it is on, and whether its clip still covers the playhead."
   ],
-  "practiceTitle": "Order the layers"
+  "practiceTitle": "Order the layers",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Layers available at 3 seconds</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">Interview   /   full frame</text><rect x=\"12\" y=\"77.3333\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">Blue box   /   opaque</text><rect x=\"12\" y=\"120.667\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">White name   /   transparent edges</text></svg>",
+    "alt": "Layers available at 3 seconds. Interview   /   full frame. Blue box   /   opaque. White name   /   transparent edges."
+  }
 });

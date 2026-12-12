@@ -5,13 +5,13 @@
   T.topic({
     slug: 'record-and-verify-a-take',
     minutes: 12,
-    bigIdea: 'It isn’t recorded until you’ve played it back.',
+    bigIdea: 'Check the saved picture and sound before you move on.',
     hook: {
       pair: [ { svg: D.take({ kind: 'good', n: 1, len: '0:09' }), alt: 'Take 1: the person in the middle, a busy sound meter, 9 seconds long.', caption: 'Take 1' }, { svg: D.take({ kind: 'silent', n: 2, len: '0:09' }), alt: 'Take 2: the same picture, but the sound meter is flat.', caption: 'Take 2' } ],
       question: 'Both takes look the same on the camera screen. Which one would you keep?',
       options: ['Take 1', 'Take 2', 'Either one'],
       answer: 0,
-      reveal: 'Take 2’s sound meter is flat: it recorded no sound. You only find that out with [[playback]], by watching and listening right after the [[take]].'
+      reveal: 'Take 2’s sound meter is flat: it recorded no sound. Confirm the sound with [[playback]]. Watch and listen right after the [[take]].'
     },
     notes: {
       sketch: 'Draw the camera screen while recording. Label the record light and the timer.',
@@ -36,11 +36,12 @@
       },
       {
         title: 'Play it back',
-        intro: '[[Playback]] takes thirty seconds and saves a reshoot.',
+        intro: 'Use [[playback]] to catch problems while everyone is still there.',
         blocks: [
           { type: 'text', html: '<p>After each take, watch it on the camera with the sound on. Check four things: it recorded, it starts before and ends after the action, it is sharp, and you can hear it.</p><p>Only move to the next shot when one good take is safely on the card.</p>' },
-          { type: 'video-segments', media: 'p3-record-verify', label: 'Record and verify', caption: 'Record, stop, then play the take back with the sound on.' },
-          { type: 'callout', kind: 'mistake', html: 'Pressing record twice by accident stops the camera. You think you are filming, but nothing is saved. Always check for the red dot.' }
+          { type: 'steps', items: ['Use the setup from 3.01. Frame both hands apart. Press record and watch the timer start.', 'Hold for two seconds. Clap once, separate the hands and hold two more seconds. Stop.', 'Open the saved file. Watch from the first frame through the last. Can you see both holds and hear one clear clap as the hands meet?'] },
+          { type: 'quick-check', q: 'Playback starts with the hands already touching. The clap sounds clear. Keep it or roll again?', options: ['Keep it because the sound is clear', 'Roll again and wait before the clap', 'Roll again and wait longer only at the end'], answer: 1, explain: 'The start of the action is missing. Leave the editor room on both sides of the clap.' },
+          { type: 'callout', kind: 'mistake', html: 'Pressing record twice by accident stops the camera. You think you are filming, but you may have only a tiny clip. Always check for the red dot.' }
         ]
       },
       {
@@ -52,7 +53,7 @@
             start: { power: true }, callAction: true,
             tasks: [
               { text: 'Record from at least two seconds before the reader sits until two seconds after the note falls.',
-                hint: 'Start recording, then choose Call action. Wait until the note lands, count two, and stop.',
+                hint: 'Start recording, wait two seconds, then choose Call action. Wait until the note lands, count two, and stop.',
                 check: s => s.takes.some(t => t.covers('sit', 'noteFalls', 2) && !t.interrupted) },
               { text: 'Watch your complete take through to the end.',
                 hint: 'Open Playback, select the take, press Play and watch for the note.',
@@ -68,7 +69,7 @@
               { start: 0, end: 11, settings: { focusMode: 'MF', focusOn: 'shelves', focusDistance: 7 } }
             ],
             tasks: [
-              { text: 'Watch all four clips through to the end. Keep the sharp take that covers the whole action. Delete the other three.',
+              { text: 'Watch all four clips through to the end. Keep the sharp take that covers the whole action. Delete the other three from this practice card only.',
                 hint: 'Look for both the sit and the falling note. Compare the reader with the shelves. Use the delete control while viewing a failed clip.',
                 check: s => s.takes.some(t => t.n === 1 && t.reviewed) && [2, 3, 4].every(n => !s.takes.some(t => t.n === n) && s.did('delete', e => e.n === n && e.reviewed)) }
             ], doneText: 'The complete, sharp take is still on the card.'
@@ -77,16 +78,16 @@
       }
     ],
     check: [
-      { svg: D.take({ kind: 'none', n: 9, len: '0:00' }), alt: 'A black thumbnail: no file, 0:00.', q: 'You open this take for playback. What happened?', options: ['The camera never recorded', { text: 'The lens cap was on', clue: 'A covered lens still records a black picture with a length.' }, { text: 'The sound was off', clue: 'There is no file at all.' }], answer: 0, explain: 'No file and 0:00 means record never started.' },
+      { svg: D.take({ kind: 'good', n: 9, len: '0:03' }), alt: 'A centered subject and an active sound meter on a three-second recording.', q: 'The clap is visible and audible. Can this take include two seconds of extra time on both sides?', options: ['Yes, because the clap is clear', 'No, the clip only lasts three seconds', 'Yes, because the meter shows sound'], answer: 1, explain: 'Two seconds before plus two seconds after already requires four seconds, even before counting the action.' },
       { q: 'What does the record light show?', options: ['That the camera is recording right now', { text: 'That the battery is full', clue: 'The record light is about recording.' }, { text: 'That the shot is in focus', clue: 'Focus has its own signs.' }], answer: 0, explain: 'No red dot, no recording.' },
       { q: 'Why wait two seconds after pressing record before the action?', options: ['So the editor has room to start the shot cleanly', { text: 'To save battery', clue: 'It uses a little more battery, not less.' }, { text: 'Because cameras need to warm up', clue: 'The reason is for the editor.' }], answer: 0, explain: 'Extra seconds at both ends give the editor room to cut.' },
-      { q: 'When should you move on to the next shot?', options: ['After playback shows one good take', { text: 'As soon as you press stop', clue: 'You don’t know it worked until you watch it.' }, { text: 'After the actor says it went well', clue: 'Check it yourself on the camera.' }], answer: 0, explain: 'It isn’t recorded until you’ve played it back.' }
+      { q: 'When should you move on to the next shot?', options: ['After playback shows one good take', { text: 'As soon as you press stop', clue: 'You don’t know it worked until you watch it.' }, { text: 'After the actor says it went well', clue: 'Check it yourself on the camera.' }], answer: 0, explain: 'Check the saved picture and sound before you move on.' }
     ],
     remember: [
       'Check the [[record light]] every time you press record.',
       'Start each [[take]] before the action and stop after it.',
       'Use [[playback]] to check every take before moving on.'
     ],
-    realCamera: 'Film three takes of a friend clapping once. In one, press stop too early. Play all three back and pick the best. Say why the others fail.'
+    realCamera: 'Compare two takes of a clap. Stop the first right as the hands meet. Hold the second for two seconds on either side. Replay both with sound. Give the take number you would keep and point to the first and last frames that helped you decide.'
   });
 })();

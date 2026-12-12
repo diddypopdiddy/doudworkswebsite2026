@@ -2,7 +2,7 @@ window.TEXTBOOK_PROJECT = {
   "part": "words-graphics-and-captions",
   "title": "Titled and captioned interview",
   "time": "Three class periods",
-  "brief": "<p>Prepare a 60-second interview for viewers watching on a classroom screen or a phone, including people watching silently. Build the graphics around a verified speaker name, role and transcript.</p><p>Submit the exported interview and a cue sheet listing graphic text, timing and placement. Ask an unfamiliar viewer to watch silently once. Use their feedback to revise any graphic they missed.</p>",
+  "brief": "<p>Prepare a 60-second interview for viewers watching on a classroom screen or a phone, including people watching silently. Build the graphics around a verified speaker name, role and transcript.</p><p>Show the timeline and submit a cue sheet listing graphic text, timing and placement. Ask an unfamiliar viewer to watch silently once. Have them name the speaker, role and main point. Fix a missed cue, then check timing with sound. Export after lesson 12.05.</p>",
   "requirements": [
     "Introduce the story with an [[opening title|opening-title]].",
     "Identify the speaker with an accurate name and role in a [[lower third|lower-third]].",
@@ -12,14 +12,8 @@ window.TEXTBOOK_PROJECT = {
     "Set [[on-screen time|on-screen-time]] from the word count and confirm it in playback.",
     "Write accurate [[captions|captions]] for speech and meaningful sounds; verify [[caption timing|caption-timing]]."
   ],
-  "shotListColumns": [
-    "In / out",
-    "Graphic or caption text",
-    "Position / backing",
-    "Source checked"
-  ],
-  "shotListRows": 9,
-  "storyboardFrames": 4,
+  "taskSheet": {"title": "Cue sheet", "columns": ["#", "In / out", "Graphic or caption text", "Position / backing", "Source checked"], "rows": 12},
+  "storyboardFrames": 0,
   "checklist": [
     "Opening title names the story.",
     "Speaker verified the spelling of their name and role.",
@@ -28,7 +22,7 @@ window.TEXTBOOK_PROJECT = {
     "Faces, hands and important objects remain visible.",
     "A phone viewer can finish every title.",
     "Captions match speech, meaningful sounds and timing.",
-    "A silent playback of the export passed the viewer check."
+    "A viewer understood the silent timeline. I checked cue timing again with sound."
   ],
   "rubricLevels": [
     "4 · Deliberate",

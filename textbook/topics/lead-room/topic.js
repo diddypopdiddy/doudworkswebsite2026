@@ -82,6 +82,6 @@
       'A moving subject needs [[lead room]] ahead of the movement.',
       'Turn the subject around and the space has to move too.'
     ],
-    realCamera: 'Film a friend walking past the camera twice: once with space ahead of them and once with them near the front edge. Watch both. Which feels like they are going somewhere?'
+    realCamera: 'Film a walker moving to the right with space ahead of them. Reverse the walk. Before recording again, predict where the extra space belongs. Pause both takes halfway through and compare the gap from the nose to the frame edge ahead.'
   });
 })();

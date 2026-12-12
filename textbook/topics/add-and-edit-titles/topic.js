@@ -13,10 +13,10 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "What changes the words without replacing the footage?",
+      "Which edit fixes the mismatch while leaving the interview intact?",
       "Edit the title clip’s text field",
       "Trim the underlying picture",
-      "The graphic and picture are separate elements.",
+      "The approved name is Jo Rivera. Change the text on V2 and leave V1 in place.",
       [
         [
           "Re-record the interview",
@@ -70,7 +70,7 @@ Textbook.postTopic({
     "Correct a title against an approved source.",
     "Add an editable title above the picture."
   ],
-  "realCamera": "Add a title to ten seconds of footage. Have the named person or your approved source confirm the spelling.",
+  "realCamera": "Correct a name in a title over ten seconds of footage. Compare every letter with the approved name and play the result.",
   "notes": {
     "sketch": "Sketch the title as received and as approved. Circle the letters that changed.",
     "frames": 2,
@@ -84,8 +84,12 @@ Textbook.postTopic({
   "teachIntro": "A title is only useful if every letter is correct.",
   "teach": [
     "A [[title|title]] is any text shown on screen: a show name, a person’s name, a location. In the editor, a title sits in its own [[text box|text-box]] on a track above the video, so you can change the words without touching the footage.",
-    "Accuracy comes first. A misspelled name is disrespectful to the person and embarrassing for the production. Copy names and roles from an approved source, such as a signed release form or a list from the teacher, and check every letter. A spellchecker cannot tell Chen from Chne in a name.",
+    "Copy the name and role from a teacher-approved list or ask the speaker to confirm them. Compare the graphic letter by letter. Two different spellings can both pass a spellcheck.",
     "Then choose how the letters look. The [[font|font]] is the design of the letters. Simple, clean fonts stay readable on small screens. Decorative fonts can make letters such as 1 and I look alike."
   ],
-  "practiceTitle": "Fix the title"
+  "practiceTitle": "Fix the title",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Interview   /   name check</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">Approved spelling     Jo Rivera</text><rect x=\"12\" y=\"77.3333\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">V2   Title                   Jo Rivrea</text><rect x=\"12\" y=\"120.667\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">V1   Interview picture</text></svg>",
+    "alt": "Interview   /   name check. Approved spelling     Jo Rivera. V2   Title                   Jo Rivrea. V1   Interview picture."
+  }
 });

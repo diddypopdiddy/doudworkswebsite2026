@@ -1,0 +1,55 @@
+/* Mixing board in the Live Studio's mint sound department. */
+.lv-mix {
+  --accent: var(--sound);
+  --accent-soft: var(--sound-soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--hair);
+  padding-top: 10px;
+}
+.lv-mix-top, .lv-mix-buttons { display: flex; align-items: center; gap: 6px; }
+.lv-mix-top { flex-wrap: wrap; margin-bottom: 8px; }
+.lv-mix button {
+  min-height: 44px;
+  min-width: 48px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.lv-mix button:hover:not(:disabled) { background: var(--fill2); }
+.lv-mix button:disabled { opacity: .5; }
+.lv-mix button[aria-pressed="true"] { color: var(--sound-ink); background: var(--sound); text-decoration: underline; text-underline-offset: 3px; }
+.lv-mix button.lv-mix-mute[aria-pressed="true"] { color: #260e0c; background: #ffa89e; }
+.lv-mix button.lv-mix-roll { min-width: 72px; background: var(--sound); color: var(--sound-ink); }
+.lv-mix button.lv-mix-roll:hover:not(:disabled), .lv-mix button[aria-pressed="true"]:hover:not(:disabled) { background: #edfff9; }
+.lv-mix :focus-visible { outline: 3px solid #9db4ff; outline-offset: 2px; }
+.lv-mix-clock, .lv-mix-peak { margin-inline: 6px; font-weight: 600; }
+.lv-mix-peak.is-hot { color: #ffa89e; }
+.lv-mix-status { color: var(--tx2); margin-left: auto; }
+.lv-mix-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr)); gap: 6px; }
+.lv-mix-strip {
+  display: grid;
+  grid-template-rows: 1fr auto auto auto;
+  gap: 6px;
+  padding: 9px;
+  border-radius: 9px;
+  background: var(--well);
+  min-width: 0;
+}
+.lv-mix-master { background: var(--sound-soft); }
+.lv-mix-title { display: flex; flex-wrap: wrap; align-content: start; justify-content: space-between; gap: 0 6px; overflow-wrap: anywhere; }
+.lv-mix-title span, .lv-mix-scale { color: var(--tx2); }
+.lv-mix-meter { height: 6px; background: #ffffff17; border-radius: 3px; overflow: hidden; }
+.lv-mix-meter i { display: block; width: 0; height: 100%; background: var(--sound); }
+.lv-mix-peak.is-hot, .lv-mix-master strong { font-weight: 700; }
+.lv-mix .lv-field { display: flex; flex-wrap: wrap-reverse; gap: 3px 8px; align-items: center; }
+.lv-mix .lv-field input { flex: 1 1 100px; margin-inline: 2px; height: 30px; min-width: 0; }
+.lv-mix-gain { color: var(--tx); white-space: nowrap; }
+.lv-mix-buttons button { flex: 1; padding: 0 4px; }
+.lv-mix-strip.is-closed .lv-mix-title strong { color: var(--tx2); }
+.lv-mix-scale { display: grid; min-height: 44px; align-items: center; }
+.lv-mix summary { cursor: pointer; color: var(--tx2); padding-block: 10px; width: fit-content; }
+.lv-mix summary:hover { color: var(--tx); }
+.lv-mix details p { max-width: 80ch; margin-bottom: 7px; }

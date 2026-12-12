@@ -13,7 +13,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "The narrator tells a long story about joining the team. What graphic supplies useful evidence?",
+      "Which graphic would answer this viewer’s question while the speaker tells their story?",
       "A three-date tryout schedule",
       "An unrelated paragraph in small print",
       "A short schedule answers a question the audience can act on.",
@@ -23,8 +23,8 @@ Textbook.postTopic({
           "A logo does not answer a question."
         ],
         [
-          "The full script word for word",
-          "Too much to read while listening."
+          "The full narration as a second graphic",
+          "Captions can carry the words. The extra graphic should supply the dates."
         ]
       ]
     ],
@@ -70,7 +70,7 @@ Textbook.postTopic({
     "Select information that adds to the voice-over.",
     "Condense a long graphic while retaining its action and deadline."
   ],
-  "realCamera": "Shorten a school announcement graphic to five words. Check that the time or place still makes sense.",
+  "realCamera": "Cut a school notice to five words. Play it once and ask a viewer where or when to show up. Restore any missing detail.",
   "briefs": [
     [
       "The voice describes the whole trip. The audience needs the meeting place. Which graphic helps?",
@@ -107,5 +107,9 @@ Textbook.postTopic({
     "Pick the [[key words|key-words]] that answer the viewer’s question. “Photo walk, Friday 3:15, Room 12” is more useful than a long sentence. Repeating every spoken word on screen is [[redundancy|redundancy]], and it makes the screen busy without adding meaning.",
     "This is different from captions. [[Captions|captions]] show the spoken words for viewers who cannot hear the sound, so keep them accurate and complete even when the graphic is short."
   ],
-  "practiceTitle": "Trim the graphic"
+  "practiceTitle": "Trim the graphic",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Recruitment video</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"60\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">Voice   “I joined as a freshman.”</text><rect x=\"12\" y=\"99\" width=\"332\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"134\" font-size=\"14\" font-weight=\"600\">Viewer question   “When can I try out?”</text></svg>",
+    "alt": "Recruitment video. Voice   “I joined as a freshman.”. Viewer question   “When can I try out?”."
+  }
 });

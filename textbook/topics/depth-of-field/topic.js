@@ -39,7 +39,7 @@
         title: 'Small number, big blur',
         intro: 'The f-stop scale feels backwards at first.',
         blocks: [
-          { type: 'text', html: '<p>Think of the [[f-stop]] as a fraction: f/2 is a big opening, f/16 is a tiny one. A big opening lets in lots of light and gives shallow depth of field. A tiny opening lets in less light and gives deep depth of field.</p><p>Phones have tiny lenses, so almost everything is sharp. Portrait mode fakes shallow depth of field with software.</p>' },
+          { type: 'text', html: '<p>Think of the [[f-stop]] as a fraction: f/2 is a big opening, f/16 is a tiny one. A big opening lets in lots of light and gives shallow depth of field. A tiny opening lets in less light and gives deep depth of field.</p><p>Many phones keep a large range sharp in normal mode. Portrait mode can add background blur with software. Look closely at hair and glasses for edges the software missed.</p>' },
           { type: 'figure-row', items: [
             { media: 'p3-focus-person', caption: '<strong>Shallow, like f/1.8.</strong> Just the person is sharp.' },
             { media: 'p3-focus-middle', caption: '<strong>In between, like f/5.6.</strong> The mug and shelves show more detail.' },
@@ -61,7 +61,7 @@
       },
       {
         id: 'camera-practice', title: 'Choose what stays sharp',
-        intro: 'Make two versions of the same library shot. Leave ISO on Auto so you can compare focus.',
+        intro: 'Make two versions of the same library shot. Keep the camera in place and compare what stays sharp.',
         blocks: [{
           type: 'camera-sim', title: 'Separate the reader from the shelves', body: 'g97', level: 3, scene: 'note-library',
           start: { power: true, mode: 'video', settings: { exposureMode: 'M', iso: 'AUTO', focusOn: 'reader' } },
@@ -87,6 +87,6 @@
       'A small [[f-stop]] number means a wide [[aperture]] and [[shallow depth of field]].',
       'Use shallow to make one thing stand out, and [[deep depth of field]] to show everything.'
     ],
-    realCamera: 'Use your phone’s portrait mode, then normal mode, on the same friend in front of a busy background. Compare the two. Then try normal mode with your friend far from the wall.'
+    realCamera: 'Keep a friend the same distance from the camera. Take a normal photo with a wall just behind them. Move both of you away from the wall, match the framing and focus on their eyes again. Compare wall detail. Now try portrait mode from the second spot. Which change came from distance and which from software?'
   });
 })();

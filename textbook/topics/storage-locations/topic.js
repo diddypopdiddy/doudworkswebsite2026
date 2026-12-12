@@ -179,18 +179,18 @@
   ],
   "check": [
     {
-      "q": "The student left the USB plugged into the missing laptop. Why did it offer little protection?",
+      "q": "The edit PC is offline for repairs. Which take can you still retrieve on a second school PC?",
       "options": [
         {
-          "text": "USB always erases when unplugged",
-          "clue": "Read where the USB was kept."
+          "text": "Dance_02.mp4",
+          "clue": "A waiting upload has no copy on the school drive yet."
         },
-        "Both devices traveled together"
+        "Dance_01.mp4"
       ],
       "answer": 1,
-      "explain": "Both copies were in the missing bag.",
-      "svg": D.editCards("Laptop missing after school", [["In laptop bag", "Laptop SSD", "Attached USB stick"], ["Elsewhere", "School server: saved", "Cloud: upload done"]]),
-      "alt": "Both copies were in the missing bag."
+      "explain": "Only the first take finished uploading. Sign in on another PC to get it from the school drive.",
+      "svg": D.editCards("School drive upload log", [["Dance_01.mp4", "Upload complete", "Verified online"], ["Dance_02.mp4", "Upload waiting", "Local disk only"]]),
+      "alt": "The school drive log shows Dance_01.mp4 verified online. Dance_02.mp4 is waiting to upload and exists only on the local disk."
     },
     {
       "q": "A cloud icon says Waiting to upload. Is the latest edit already protected online?",
@@ -223,6 +223,6 @@
     "Check [[file sync]] completion and access before relying on [[cloud storage]]."
   ],
   "realCameraTitle": "Try it on your computer",
-  "realCamera": "List the actual locations of your last project. Check which files would be accessible from another computer."
+  "realCamera": "Save a practice file locally and another on your school drive. Predict which you can reach from a second PC. Sign in there and check."
 });
 })();

@@ -2,15 +2,15 @@ window.TEXTBOOK_PROJECT = {
   "part": "getting-started",
   "title": "Set up and hand off",
   "time": "One class period",
-  "brief": "<p>Prepare the library shoot for a second editor. The practice USB contains three camera takes, one editable project and one exported review video. Use the simulator below or a teacher-provided drive with equivalent files.</p><p>The shoot date is November 21, 2026. Use TheNote_Shot_Take_Date for camera copies. When your folder is ready, ask a partner to find shot 05 take 02, the editable project and the review video in under one minute.</p>",
+  "brief": "<p>Use the five files on the practice desktop below. If your teacher assigned the real computer task, use the five files on the class share. The Resolve footage ZIP is a different exercise. Prepare three takes, a Resolve project export (.drp) and a review MP4 for another editor. The simulator only models the handoff. It cannot run Resolve.</p><p>For this exercise, rename unlinked camera copies before editing. Use TheNote_S04_T01_2026-11-21.mp4 as your model. Keep filenames unchanged for media already linked to an edit.</p>",
   "requirementsTitle": "Your handoff must include",
   "requirements": [
-    "Build The Note with one [[subfolder]] each for Source, Project and Exports.",
-    "[[Copy]] the five USB files into the correct working folders and keep all five USB originals.",
+    "In your assigned work area, build The Note with one [[subfolder]] each for Source, Project and Exports.",
+    "[[Copy]] the five class files into the correct working folders and keep all five originals on the share.",
     "Use the class [[naming convention]] for all three working camera takes. Keep each extension.",
     "[[Open]] each camera file from the destination and record its [[file path]].",
-    "Give the partner a project path and three search targets. Time the independent search.",
-    "Copy the whole project to the separate school drive. Open the exported video there and log the backup path."
+    "Give a partner only the folder path. Time how long they take to find S05 T02, the .drp and the review MP4. Aim for one minute.",
+    "Copy The Note to your school drive. Show your teacher the backup path. On a second PC, have your partner play all three clips and the review from the backup."
   ],
   "taskSheet": {
     "title": "File and handoff record",
@@ -28,7 +28,7 @@ window.TEXTBOOK_PROJECT = {
     "Source contains three correctly named camera takes.",
     "Project contains the editable file.",
     "Exports contains the review video.",
-    "Five original files remain on USB.",
+    "Five originals remain on the class share.",
     "All three working takes open from the destination.",
     "A partner found three targets and recorded the elapsed time.",
     "The school-drive backup contains the whole project and the export opens."
@@ -70,9 +70,9 @@ window.TEXTBOOK_PROJECT = {
     {
       "criterion": "Findability",
       "levels": [
-        "Partner opens all three targets in under a minute unaided.",
-        "Partner finds all three with extra time.",
-        "Partner needs hints or finds only two.",
+        "Partner finds all three unaided and records the time.",
+        "Partner finds all three with one hint.",
+        "Partner needs several hints or finds only two.",
         "Partner cannot identify the project or delivery."
       ]
     },
@@ -91,70 +91,37 @@ window.TEXTBOOK_PROJECT = {
     "If the class computer failed tomorrow, give the restore path and the first check you would run."
   ],
   "desktop": {
-    "type": "desktop-sim",
-    "fs": {
-      "drives": [
-        {
-          "id": "pc",
-          "label": "This PC",
-          "children": []
-        },
-        {
-          "id": "usb",
-          "label": "USB Drive",
-          "children": [
-            {
-              "name": "S04_T01.mp4",
-              "media": "room-wide"
-            },
-            {
-              "name": "S05_T02.mp4",
-              "media": "sit-medium"
-            },
-            {
-              "name": "S06_T01.mp4",
-              "media": "book-close"
-            },
-            {
-              "name": "TheNote_edit.prproj"
-            },
-            {
-              "name": "TheNote_review.mp4"
-            }
-          ]
-        },
-        {
-          "id": "net",
-          "label": "School drive",
-          "children": []
-        }
-      ]
-    },
-    "start": "pc",
-    "tasks": [
-      {
-        "text": "Create The Note on This PC with sibling folders Source, Project and Exports.",
-        "check": s => ["Source","Project","Exports"].every(n=>s.locate("This PC > The Note > "+n)?.folder),
-        "sticky": true
-      },
-      {
-        "text": "Copy the five USB items and file the working copies by their jobs. Rename the three source copies using the class rule.",
-        "check": s => ["Source > TheNote_S04_T01_2026-11-21.mp4", "Source > TheNote_S05_T02_2026-11-21.mp4", "Source > TheNote_S06_T01_2026-11-21.mp4", "Project > TheNote_edit.prproj", "Exports > TheNote_review.mp4"].every(p=>s.locate("This PC > The Note > "+p)) && ["S04_T01.mp4", "S05_T02.mp4", "S06_T01.mp4", "TheNote_edit.prproj", "TheNote_review.mp4"].every(p=>s.locate("USB Drive > "+p)),
-        "sticky": true
-      },
-      {
-        "text": "Open all three renamed camera files from the working Source folder.",
-        "check": s => ["TheNote_S04_T01_2026-11-21.mp4", "TheNote_S05_T02_2026-11-21.mp4", "TheNote_S06_T01_2026-11-21.mp4"].every(n=>s.previewed.includes("This PC > The Note > Source > "+n)),
-        "sticky": true
-      },
-      {
-        "text": "Copy the complete The Note folder to School drive. Open the export from this backup.",
-        "check": s => ["Source > TheNote_S04_T01_2026-11-21.mp4", "Source > TheNote_S05_T02_2026-11-21.mp4", "Source > TheNote_S06_T01_2026-11-21.mp4", "Project > TheNote_edit.prproj", "Exports > TheNote_review.mp4"].every(p=>s.locate("School drive > The Note > "+p)) && s.previewed.includes("School drive > The Note > Exports > TheNote_review.mp4"),
-        "sticky": true
-      }
+    type: 'desktop-sim',
+    open: ['Class share', 'Documents'],
+    drives: [
+      { name: 'Class share', kind: 'network', letter: 'S', children: [
+        { name: 'S04_T01.mp4', media: 'p8-note-wide' },
+        { name: 'S05_T02.mp4', media: 'p8-note-medium' },
+        { name: 'S06_T01.mp4', media: 'p8-note-detail' },
+        'TheNote_edit.drp',
+        { name: 'TheNote_review.mp4', media: 'the-note' }
+      ] },
+      { name: 'School drive', kind: 'network', letter: 'H', children: [] }
+    ],
+    tasks: [
+      { text: 'In Documents, create The Note. Inside it, create Source, Project and Exports.',
+        check: s => ['Source','Project','Exports'].every(n => s.isFolder('Documents > The Note > ' + n)), sticky: false },
+      { text: 'Copy the five Class share files into their folders. Rename only the camera copies, like TheNote_S04_T01_2026-11-21.mp4.',
+        check: s => completeFolder(s, 'Documents') && originals.every(n => s.exists('Class share > ' + n)), sticky: false },
+      { text: 'Open each renamed clip from Documents > The Note > Source.',
+        check: s => workingTakes.every(n => s.previewed('Documents > The Note > Source > ' + n)) },
+      { text: 'Copy The Note from Documents to School drive. Open the review MP4 from that backup.',
+        check: s => completeFolder(s, 'School drive') && s.previewed('School drive > The Note > Exports > TheNote_review.mp4'), sticky: false }
     ]
   }
 };
+
+const originals = ['S04_T01.mp4', 'S05_T02.mp4', 'S06_T01.mp4', 'TheNote_edit.drp', 'TheNote_review.mp4'];
+const workingTakes = originals.slice(0, 3).map(name => 'TheNote_' + name.replace('.mp4', '_2026-11-21.mp4'));
+function completeFolder(s, drive) {
+  const paths = workingTakes.map(name => 'Source > ' + name).concat('Project > TheNote_edit.drp', 'Exports > TheNote_review.mp4');
+  return paths.every(path => s.exists(drive + ' > The Note > ' + path));
+}
 
 if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => {
   const exercise = document.createElement('section');

@@ -11,7 +11,7 @@
       question: 'Watch the person sit down. What looks strange?',
       options: ['They sit down twice', 'They disappear', 'Nothing. It’s smooth.'],
       answer: 0,
-      reveal: 'They were almost seated in the wide shot, then started sitting again in the medium. That’s called double action. Cutting in the middle of the move fixes it.'
+      reveal: 'They were almost seated in the wide shot, then started sitting again in the medium. That’s called double action. Start the medium shot farther into the sit so the person continues down instead of rising back up.'
     },
     notes: {
       sketch: 'Sketch the last frame of Shot 1 and the first frame of Shot 2 for a cut on action as someone opens a door.',
@@ -71,12 +71,25 @@
         title: 'Practice: make the cut',
         intro: 'Set where Shot 1 ends and where Shot 2 begins. Play it. When it’s smooth, lock it.',
         blocks: [
-          { type: 'challenge', actionLabel: 'Lock the cut', speaker: 'The editor says', closing: 'Three cuts on action. Nobody will see them.',
+          { type: 'challenge', actionLabel: 'Lock the cut', speaker: 'The editor says', closing: 'Three cuts on action. Play them back and check that each move happens once.',
             briefs: [
               { tool: 'cut', a: 'room-wide', b: 'sit-medium', action: 'sit', pA: -0.5, pB: -0.5, text: 'Cut from the wide to the medium as the person sits down.', success: 'They start sitting in one shot and land in the next. Invisible.' },
               { tool: 'cut', a: 'sit-medium', b: 'book-close', action: 'book', pA: -0.5, pB: -0.5, text: 'Now cut to the close-up as the book opens.', success: 'The move carries the viewer straight into the close-up.' },
               { tool: 'cut', a: 'room-wide', b: 'book-close', action: 'book', pA: 1.3, pB: -0.5, text: 'Skip the medium. Cut straight from the wide to the close-up as the book opens.', success: 'A big jump in shot size, and the move still hides it.' }
             ] }
+        ]
+      },
+      {
+        title: 'Cut a different action',
+        intro: 'A student zips a backpack from left to right. Your wide shot ends just as the zipper reaches the center seam.',
+        blocks: [
+          { type: 'quick-check', q: 'Where should the close-up start to keep the zipper moving smoothly?',
+            options: [
+              { text: 'Back at the left edge', clue: 'The first half would play twice. Start later in the close-up.' },
+              'At the seam, continuing to the right',
+              { text: 'At the far right, already closed', clue: 'You would skip the last half. Start earlier in the close-up.' }
+            ], answer: 1, explain: 'The seam gives you a visible match. The zipper keeps going in the same direction.' },
+          { type: 'callout', kind: 'try', html: 'Record the whole zip twice, once wide and once close. Show a partner the last wide frame and the first close frame. Play the cut. If the zipper repeats or skips, adjust the start of the close-up and replay it.' }
         ]
       }
     ],

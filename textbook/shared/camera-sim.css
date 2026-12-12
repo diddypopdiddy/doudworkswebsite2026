@@ -124,6 +124,7 @@
   max-height: 195px;
 }
 .cam-view {
+  container-type: inline-size;
   position: relative;
   width: 100%;
   background: #d6dbd3;
@@ -150,70 +151,67 @@
   padding: 0;
   appearance: none;
   z-index: 6;
-  border: 1.5px solid #fcf7dfb0;
-  border-radius: 50%;
-  background: #10242315;
-  box-shadow: 0 0 0 1px #07150e60;
-  transition: background 0.12s;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
 }
-.cam-control:hover,
+.cam-control.cam-located,
 .cam-control:focus-visible {
-  background: #f0bf4470;
-  border-color: #fff5c1;
+  background: #ffd76730;
+  box-shadow: inset 0 0 0 2px #ffdc70, inset 0 0 0 3px #122219, 0 0 0 1px #122219;
 }
-.cam-control-label {
-  position: absolute;
-  bottom: calc(100% + 5px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: 150px;
-  background: #102b25;
-  color: #fffbea;
-  padding: 4px 6px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.2;
-  box-shadow: 0 2px 4px #0004;
-  opacity: 0;
-  pointer-events: none;
-  white-space: normal;
-  z-index: 10;
+.cam-finder,
+.cam-instruments {
+  max-width: 740px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
-.cam-control:hover .cam-control-label,
-.cam-control:focus-visible .cam-control-label,
-.cam-labels .cam-control-label {
-  opacity: 1;
+.cam-finder {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 650;
 }
-.cam-labels .cam-control {
-  background: #d5a43850;
+.cam-finder select {
+  min-width: 0;
+  max-width: 100%;
+  background: #fffdf7;
+  border: 1px solid #aab5ad;
+  border-radius: 7px;
+  padding: 6px;
+  min-height: 36px;
+  color: #223932;
 }
-.cam-record-control {
-  border-color: #ffb8a9;
-  background: #ba331b55;
+.cam-caption {
+  flex: 1 1 185px;
+  min-height: 2.8em;
+  display: flex;
+  align-items: center;
+  color: #173f38;
+}
+.cam-instruments:not(:empty) {
+  margin-top: 10px;
+}
+.cam-rings {
+  flex: 1 1 200px;
+  display: grid;
+  gap: 8px;
 }
 .cam-ring {
-  position: absolute;
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 28px;
-  color: #fff;
-  background: #172b24c9;
-  border-radius: 5px;
-  padding: 3px 5px;
-  font-size: 11px;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  font-size: 13px;
+  font-weight: 650;
 }
 .cam-ring input {
   width: 100%;
   min-width: 0;
-  accent-color: #f2c364;
-  height: 20px;
-}
-.cam-ring span {
-  font-weight: 700;
+  margin: 0;
+  min-height: 28px;
+  accent-color: var(--cam-accent);
 }
 .cam-monitor {
   position: absolute;
@@ -294,14 +292,15 @@
   pointer-events: none;
 }
 .cam-small-monitor {
-  left: 2%;
-  bottom: 2%;
-  width: 36%;
+  position: relative;
+  flex: 1 1 180px;
+  max-width: 240px;
   aspect-ratio: 16/9;
-  box-shadow: 0 2px 8px #0006;
+  margin: 0 auto;
+  cursor: default;
 }
 .cam-small-monitor .cam-readouts {
-  font-size: 9px;
+  display: none;
 }
 .cam-close-monitor {
   position: relative !important;
@@ -318,28 +317,20 @@
   font-size: clamp(12px, 2.4cqw, 18px);
 }
 .cam-playback-controls {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 5px;
-  background: #091611ed;
+  flex: 1 0 100%;
   display: flex;
-  gap: 3px;
+  gap: 6px;
   flex-wrap: wrap;
-  z-index: 9;
 }
 .cam-playback-controls button {
-  font-size: 10px;
-  min-height: 25px;
-  padding: 4px 5px;
-  flex: 1;
+  flex: 1 1 80px;
+  padding: 6px;
 }
 .cam-playback-controls input {
   flex-basis: 100%;
-  width: 100%;
-  height: 14px;
-  accent-color: #eecc70;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--cam-accent);
 }
 .cam-aside {
   padding: 18px 17px;
@@ -428,8 +419,7 @@
 }
 .cam-drop-target {
   background: #f1d26f66;
-  outline: 3px solid #ffe99c;
-  outline-offset: 3px;
+  box-shadow: inset 0 0 0 3px #ffe99c;
 }
 .cam-footer {
   display: flex;
@@ -561,8 +551,8 @@
 .cam-fallback .cam-body-image {
   display: none;
 }
-.cam-fallback .cam-control-label {
-  opacity: 1;
+.cam-fallback .cam-control {
+  border: 1px solid #deded8;
 }
 .cam-missing {
   position: absolute;
@@ -778,13 +768,22 @@
   .cam-kit-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .cam-control {
-    min-width: 24px;
-    min-height: 24px;
+  .cam-finder {
+    gap: 0;
+    margin-bottom: 2px;
   }
-  .cam-control-label {
-    font-size: 10px;
-    max-width: 95px;
+  .cam-phone-capture {
+    gap: 8px;
+    padding: 12px 7px;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+  }
+  .cam-phone .cam-button {
+    padding: 6px;
+    min-width: 0;
+  }
+  .cam-sim.cam-closer .cam-aside {
+    display: block;
   }
   .cam-body-name {
     margin-left: 0;
@@ -842,13 +841,36 @@
   max-height: none;
 }
 .cam-action-cue {
-  position: absolute;
-  left: 15%;
-  right: 15%;
-  top: 18%;
-  text-align: center;
-  font-size: 0.85em;
-  white-space: normal;
+  align-self: center;
+  font-size: 13px;
+  font-weight: 650;
+}
+.cam-action-cue:empty,
+.cam-readout-compact {
+  display: none;
+}
+/* On a small LCD, keep time, battery and free space readable. Look closer
+   restores the full readout once the monitor has room for it. */
+@container (max-width: 212px) {
+  .cam-view .cam-readout-tl,
+  .cam-view .cam-readout-tr,
+  .cam-view .cam-readout-bottom {
+    display: none;
+  }
+  .cam-view .cam-readout-compact {
+    display: block;
+    position: absolute;
+    inset: 4% 4% auto;
+    font-size: 9px;
+  }
+  .cam-view .cam-meter {
+    bottom: 5%;
+  }
+}
+@container (max-width: 130px) {
+  .cam-view .cam-meter {
+    display: none;
+  }
 }
 .cam-standin {
   font-size: 10px;
@@ -932,6 +954,8 @@
 .cam-control[data-cam-control='front-dial'] {
   z-index: 4;
 }
+.cam-control[data-cam-control='power'],
+.cam-control[data-cam-control='battery-door'],
 .cam-control[data-cam-control='menu'],
 .cam-control[data-cam-control='aelock'],
 .cam-control[data-cam-control='shutter'] {
@@ -951,13 +975,14 @@
 .cam-closer .cam-top {
   max-width: 420px;
 }
-.cam-closer .cam-main {
+.cam-closer .cam-main,
+.cam-closer .cam-finder {
   max-width: none;
 }
 .cam-top .cam-crop {
   box-shadow: 0 2px 6px #263b2920;
 }
-.cam-top:before {
+.cam-top:not(:empty):before {
   content: 'TOP';
   position: absolute;
   left: 8px;
@@ -1026,28 +1051,9 @@
 .cam-small-monitor .cam-meter {
   display: none;
 }
-.cam-ring input {
-  height: 24px;
-  min-height: 24px;
-}
 .cam-control:disabled {
   opacity: 0;
   pointer-events: none;
-}
-.cam-ring {
-  background: transparent;
-  pointer-events: none;
-}
-.cam-ring span {
-  background: #172b24d9;
-  padding: 3px 4px;
-  border-radius: 4px;
-  align-self: flex-start;
-}
-.cam-ring input {
-  pointer-events: auto;
-  background: #14291dd9;
-  border-radius: 10px;
 }
 .cam-cover-actions {
   position: absolute;
@@ -1085,9 +1091,6 @@
   overflow: hidden;
   border-radius: 10px;
 }
-.cam-rotated-top .cam-control-label {
-  transform: translateX(-50%) rotate(-90deg);
-}
 .cam-playback-controls input {
   height: 24px;
   min-height: 24px;
@@ -1115,3 +1118,97 @@
   position: static;
   max-width: none;
 }
+
+.cam-review,
+.cam-scene-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 650;
+}
+.cam-review {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--cam-line);
+  background: #f8f7ef;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.cam-review span { flex: 1 1 180px; }
+.cam-scene-picker select {
+  padding: 6px;
+  min-height: 36px;
+  max-width: 100%;
+  color: inherit;
+  border-radius: 6px;
+  background: white;
+}
+.cam-sim button:disabled { cursor: default; }
+.cam-review button[aria-pressed="true"] { background: #dbeee0; }
+.cam-sim .cam-playback-controls button:disabled { opacity: .55; }
+
+/* The socket inset shares the model's full-resolution layers in lessons and free practice. */
+.cam-detail {
+  display: block; aspect-ratio: 1.8; position: relative; overflow: hidden;
+  border-radius: 9px; background: #d6dbd3; isolation: isolate; width: 100%;
+}
+.cam-detail-layers,.cam-lever-shade { position: absolute; }
+.cam-detail-layers img { max-width: none; }
+.cam-lever-shade {
+  background: radial-gradient(ellipse at center, #17191b, #222427);
+  clip-path: polygon(12% 88%, 35% 40%, 36% 5%, 90% 5%, 90% 42%, 72% 95%, 48% 95%);
+}
+.cam-moving-lever { z-index: 2; }
+.cam-sim:not([data-cam-headphones="true"]) .cam-headphone-lead,
+.cam-sim:not([data-cam-mic="shotgun"]) .cam-shotgun-rig,
+.cam-sim:not([data-cam-mic="wireless"]) .cam-wireless-lead { display: none !important; }
+.cam-port { max-width: 308px; margin: 12px auto 0; width: 100%; }
+.cam-port-title { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:4px; font-size:14px; }
+.cam-port-title span { color:#245750; font-size:12px; font-weight:650; }
+.cam-sim .cam-port-action {
+  width:100%; padding:0; display:block; color:#fff; background:#145952;
+  border:1px solid #18443b; border-radius:10px; font-size:14px; font-weight:650;
+}
+.cam-port-action .cam-detail { border-bottom-left-radius:0; border-bottom-right-radius:0; }
+.cam-port-action span { display:block; padding:8px 6px; }
+.cam-port-action:hover { background:#103c37; }
+.cam-port-action:disabled { background:#354c48; }
+.cam-control.cam-port-target { box-shadow: inset 0 0 0 3px #ffdf68, inset 0 0 0 4px #171f22; }
+.cam-still-notice {
+  position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%,-50%);
+  color:white; background:#0c1919eb; border-radius:5px; padding:4px 7px;
+  font:650 clamp(10px,4.5cqw,16px)/1.25 system-ui,sans-serif; white-space:nowrap; pointer-events:none;
+}
+.cam-rec-time {
+  position:absolute; z-index:4; left:50%; top:4%; transform:translateX(-50%);
+  white-space:nowrap; padding:2px 5px; font:700 clamp(9px,3.5cqw,15px)/1.25 ui-monospace,monospace;
+  font-variant-numeric:tabular-nums; color:white; background:#190808dd; border-radius:4px; pointer-events:none;
+}
+.cam-rec-time:before {content:''; display:inline-block; width:.76em; height:.76em; background:#ff4838; border-radius:50%; margin-right:.4em; }
+.cam-sim[data-cam-recording="true"] :is(.cam-readout-compact,.cam-readout-tl) { display:none; }
+@container (max-width: 190px) {
+  .cam-sim[data-cam-recording="true"] .cam-readout-tr { display:none; }
+}
+.cam-state-layer[data-media$="mode-dial"] { transition: transform .28s; }
+@media (prefers-reduced-motion: reduce) {
+  .cam-state-layer[data-media$="mode-dial"] { transition: none; }
+}
+/* Keep the cable and its plug. The rectangular render patches also contain
+   the original closed cover and lighting, which would obscure the open flap. */
+.cam-state-layer[src*='g97/left-mic-plug'] { clip-path:polygon(45% 20%,55% 20%,39% 36%,24% 69%,18% 86%,27% 90%,27% 99%,1% 99%,1% 88%,9% 86%,17% 62%,27% 39%,37% 27%); }
+.cam-state-layer[src*='fz300/left-mic-plug'] { clip-path:polygon(40% 24%,53% 24%,41% 46%,32% 88%,43% 91%,43% 99%,10% 99%,10% 90%,21% 87%,30% 46%); }
+.cam-state-layer[src*='hcx1600/grip-mic-plug'] {clip-path:circle(9% at 89% 93%)}
+.cam-state-layer[src*='g97/left-headphone-plug'] {clip-path:circle(39% at 52% 50%)}
+.cam-hardware { position:absolute; pointer-events:none; container-type:inline-size; }
+.cam-hc-lever { left:10%; top:33%; width:3.2%; height:22%; background:linear-gradient(95deg,#131517,#28292b 72%,#46484a); box-shadow:inset 1px 1px 4px #030303,0 1px 1px #5a5c61; border-radius:38% / 14%; }
+.cam-hc-lever:after { content:''; position:absolute; left:-5%; top:15%; width:112%; height:45%; border-radius:13% 24% 16% 14%; background:linear-gradient(90deg,#37383b,#13141688),repeating-linear-gradient(#414245 0 8%,#121316 9% 14%); box-shadow:-1px -1px 1px #606166,2px 3px 4px #0c0d0e; transition:top .3s; }
+.cam-sim[data-cam-cap=false] .cam-hc-lever:after { top:48%; }
+.cam-sim[data-cam-lcd=true] .cam-hc-lever {display:none;}
+.cam-hc-jack { left:62.45%; top:56.27%; width:3.28%; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle at 51% 53%,#050609 0 31%,#272725 33% 36%,#08090a 40% 46%,#868781 49%,#24272a 55%,#121316 60% 65%,#4b4d51 69%,#18191b 71%);
+  box-shadow:1px 2px 3px #151517; }
+.cam-hc-jack:after {content:'MIC'; position:absolute; color:#dadbda; left:50%; transform:translateX(-50%); bottom:106%; font:600 39cqw/1 system-ui,sans-serif; }
+.cam-sim:not([data-cam-mic="camera"]) .cam-hc-jack {display:none;}
+@media(prefers-reduced-motion:reduce) { .cam-hc-lever:after { transition:none; } }

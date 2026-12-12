@@ -141,18 +141,18 @@
   ],
   "check": [
     {
-      "q": "Who should correct a boom microphone that slips into frame?",
+      "q": "Who can check whether a quiet speaker will be easy to hear at 3 pm?",
       "options": [
         {
-          "text": "The director asks the Reader to ignore it",
-          "clue": "Find who holds the boom and who sees the frame."
+          "text": "The camera operator compares the light in both rooms.",
+          "clue": "Both rooms have enough light. What changes when practice begins?"
         },
-        "The recordist adjusts it with the camera operator"
+        "The sound recordist listens for noise in both rooms."
       ],
       "answer": 1,
-      "explain": "Both picture and microphone positions matter.",
-      "media": "p7-set-roles",
-      "alt": "Both picture and microphone positions matter."
+      "explain": "A recording test during practice reveals whether the bouncing balls cover speech.",
+      "svg": D.editCards("Interview scout · 3 pm", [["Gym", "Good light", "Basketball practice"], ["Study room", "Good light", "Quiet reading"]]),
+      "alt": "At 3 pm both locations have good light. The gym has basketball practice and the study room has quiet reading."
     },
     {
       "q": "Which scout detail can change during the day?",
@@ -184,6 +184,6 @@
     "The [[camera operator]] and [[sound recordist]] check different signals.",
     "A [[location scout]] tests the place at the planned shooting time."
   ],
-  "realCamera": "Scout an available school location. Photograph the empty space and note permission, noise, light, power and room for the crew."
+  "realCamera": "Scout an approved space. Name a noise problem, who will listen for it and a quieter backup location."
 });
 })();

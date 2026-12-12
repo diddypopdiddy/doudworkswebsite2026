@@ -42,7 +42,7 @@
       "blocks": [
         {
           "type": "text",
-          "html": "<p>Alice Guy directed early story films for Gaumont in France. Guy later described an 1896 version of <em>The Cabbage Fairy</em>. Gaumont catalogs the surviving film here as 1900.</p><p>In 1910 Guy-Blaché helped found Solax in the United States. As a [[producer]], Guy-Blaché organized work and resources. As a director, the filmmaker shaped performances and staged the action. A [[studio]] could support both jobs.</p>"
+          "html": "<p>Alice Guy directed early story films for Gaumont in France. Guy later described an 1896 version of <em>The Cabbage Fairy</em>. The Gaumont catalogue dates its version to 1900.</p><p>In 1910 Guy-Blaché helped found Solax in the United States. As a [[producer]], Guy-Blaché organized work and resources. As a director, the filmmaker shaped performances and staged the action. A [[studio]] could support both jobs.</p>"
         },
         {
           "type": "figure",
@@ -53,47 +53,32 @@
       ]
     },
     {
-      "title": "A fairy presents a discovery",
-      "intro": "The staging directs our attention inside one frame.",
+      "title": "Plan a reveal",
+      "intro": "In The Cabbage Fairy, a fairy presents babies among cabbages. Plan a classroom version with a doll.",
       "blocks": [
         {
-          "type": "text",
-          "html": "<p>A performer reveals babies among the cabbages. Think about where the props must sit and when the performer should lift one into view.</p>"
+          type: 'figure',
+          svg: D.editCards('Classroom plan for a reveal', [['Before filming', 'Borrow a doll.', 'Find large paper leaves.', 'Book the room.'], ['During the take', 'Look down.', 'Part the leaves.', 'Lift the doll into view.']]),
+          alt: 'One list covers borrowing props and booking a room. Another gives the performer three actions.',
+          caption: 'An original class plan inspired by <a href="https://www.gaumont.com/en/movie/la-fee-aux-choux">The Cabbage Fairy</a>.',
         },
         {
-          "type": "video-segments",
-          "media": "pd-p7-cabbage-fairy",
-          "caption": "The Cabbage Fairy, Alice Guy, Gaumont. Surviving 1900 version. <a href=\"https://www.gaumont.com/en/movie/la-fee-aux-choux\">Gaumont catalogue</a>.",
-          "pauses": [
-            {
-              "at": 4,
-              "prompt": "What does the performer do to draw attention to a prop?"
-            }
-          ],
-          "segments": []
+          type: 'quick-check', q: 'Your room is booked but the doll is missing. Which job needs attention first?',
+          options: ['Producing', { text: 'Directing the gesture', clue: 'Can the performer rehearse the lift without the prop?' }],
+          answer: 0, explain: 'The producer can arrange a replacement. The director can then decide when the performer should reveal it.',
         }
       ]
     },
     {
-      "title": "A child tries to stop autumn",
-      "intro": "An action makes an invisible idea visible.",
+      "title": "Show what the child believes",
+      "intro": "In Falling Leaves, a child hears that her sister may die when the last leaf falls.",
       "blocks": [
         {
-          "type": "text",
-          "html": "<p>In <em>Falling Leaves</em>, a child hears that a sister may die when the last leaf falls. Tying leaves to a tree shows how literally the child understands those words.</p>"
+          type: 'quick-check', q: 'Direct a silent scene. Which action shows the child thinks she can save her sister by keeping the leaves in place?',
+          options: [{ text: 'Sweep the fallen leaves into a pile', clue: 'What would keep a leaf on the tree?' }, 'Tie a fallen leaf back onto a branch'],
+          answer: 1, explain: 'Tying leaves to the tree makes the child’s thinking visible. A director can ask the performer to hold the knot in view.',
         },
-        {
-          "type": "video-segments",
-          "media": "pd-p7-falling-leaves",
-          "caption": "Falling Leaves, Alice Guy-Blaché, Solax, 1912. <a href=\"https://catalog.afi.com/Film/66063-FALLING-LEAVES\">AFI catalogue and synopsis</a>.",
-          "pauses": [
-            {
-              "at": 4,
-              "prompt": "Which gesture lets us infer what the child believes?"
-            }
-          ],
-          "segments": []
-        }
+        { type: 'callout', kind: 'try', html: 'Plan your own shot with a paper leaf. Write one request for the producer and one instruction for the performer. Compare your plan with the <a href="https://catalog.afi.com/Film/66063-FALLING-LEAVES">story summary for <i>Falling Leaves</i></a>.' }
       ]
     },
     {
@@ -118,18 +103,18 @@
   ],
   "check": [
     {
-      "q": "In this credit card, which entry names the studio?",
+      "q": "The lobby poster needs the studio name. Which credit goes on that line?",
       "options": [
         {
-          "text": "Alice Guy-Blaché",
-          "clue": "Find the production-company column."
+          "text": "Sam Lee",
+          "clue": "Look for the company that made the film. The director gets a separate credit."
         },
-        "Solax"
+        "Cedar Street Films"
       ],
       "answer": 1,
-      "explain": "Solax is identified as the company.",
-      "svg": D.editCards("Falling Leaves  •  production credits", [["Director", "Alice Guy-Blaché", "1912"], ["Production company", "Solax", "United States"]]),
-      "alt": "Solax is identified as the company."
+      "explain": "Cedar Street Films is the production company. Sam Lee directed this fictional short.",
+      "svg": D.editCards("Class film · sample credits", [["Directed by", "Sam Lee"], ["Production company", "Cedar Street Films"]]),
+      "alt": "Sample credits for a class film read directed by Sam Lee and production company Cedar Street Films."
     },
     {
       "q": "Which decision is mainly producing work?",

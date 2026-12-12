@@ -51,12 +51,19 @@
         q('An editor reads H.264 but not H.265. Which is likely to open here?', 'A', [['B', 'Check the codec on the bottom line.'], ['Both', 'The extension is shared. Check what each video uses inside.']], 'A uses H.264, which this editor can decode.', props)))
     ],
     check: [
-      q('Which clip runs longer?', 'A', [['B', 'Compare seconds, not megabytes.'], ['Both run equally long', 'The duration rows give different times.']], 'A runs 12 seconds. B runs 8 seconds.', props),
+      q('Your sequence is 1920 × 1080 at 30 fps. Which file matches both settings?', 'Clip B',
+        [['Clip A', 'Clip A has the right dimensions. Check its frame rate.'], ['Both clips', 'Compare the frame rate row in each panel.']],
+        'Both images are 1920 × 1080. Only B runs at 30 frames per second.',
+        {
+          svg: D.win11({ labels: [{ x: 82, y: 13, text: 'Clip A' }, { x: 238, y: 13, text: 'Clip B' }],
+            props: [details(8, '00:00:16', '1920', '1080', 24, 'H.264', '22 MB'), details(164, '00:00:05', '1920', '1080', 30, 'H.264', '9 MB')] }),
+          alt: 'Clip A is 1920 by 1080, 24 fps, 16 seconds and 22 MB. Clip B is 1920 by 1080, 30 fps, 5 seconds and 9 MB. Both use H.264.'
+        }),
       q('What does 30 fps describe?', 'Thirty pictures play each second', [['Thirty seconds of footage', 'Duration is in seconds.'], ['Thirty pixels across', 'Resolution is a pixel width and height.']], 'Frames per second measures frame rate.'),
       q('What can you check first when one MP4 plays and another does not?', 'The codec the editor must decode', [['Only the last three letters', 'Both names end in .mp4.'], ['The color of the icon', 'Icons come from the operating system.']], 'The codec can differ even when two files share an extension.')
     ],
     remember: ['Read [[resolution]] as width × height in pixels.', 'Read [[duration]] in time and [[file size]] in bytes.', 'Check the [[codec]] when playback fails.'],
-    realCameraTitle: 'Try it', realCamera: 'Inspect the properties of a clip from your phone. Write down the pixel size, frame rate and duration.',
+    realCameraTitle: 'Try it', realCamera: 'In File Explorer, select a class clip. Open Properties, then Details. Read frame width, height, frame rate and length. Check the duration in playback.',
     notes: { sketch: 'Draw a small properties card. Label one value in pixels and one in seconds.', frames: 1, frameLabels: ['Details'], think: 'Why might two clips with the same name need different amounts of space?' }
   });
 })();

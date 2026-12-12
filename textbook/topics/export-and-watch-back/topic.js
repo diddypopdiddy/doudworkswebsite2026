@@ -37,7 +37,7 @@
       q('The timeline has sound but the exported MP4 is silent. What should you do?', 'Fix the audio export or mute settings, then reopen the new MP4.', [['Upload it because the timeline works.', 'The audience plays the MP4, not the timeline.'], ['Only rename the video.', 'Renaming cannot restore missing sound.']], 'Verify the finished file itself.')
     ],
     remember: ['Choose [[export settings]] for a specific destination.', 'Check [[format]], pixel size and [[bitrate]] against the brief.', 'Watch the exact [[export]] that you plan to share.'],
-    realCameraTitle: 'Try it', realCamera: 'Export one short video for a class site and for a larger display. Record both sizes and check how each version plays.',
+    realCameraTitle: 'Try it', realCamera: 'Export two versions for the assigned screens. Play both files outside the editor. Verify the first frame, captions, sound and ending. Log each filename and result.',
     notes: { sketch: 'Draw a delivery settings card. Include format, size and the playback conditions.', frames: 1, frameLabels: ['Delivery settings'], think: 'Why is watching your timeline different from watching the final export?' }
   });
 })();

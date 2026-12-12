@@ -9,14 +9,14 @@
     frames: frames,
     captions: ['Music masks the line', 'Voice leads'],
     hook: [
-      'Which version makes the words easier to follow?',
+      'Where does the note tell the reader to go? Which mix makes that easier to hear?',
       ['A', 'B'],
       1,
-      'The bed is lower in B. [[Ducking]] lowers [[background music]] under speech in a [[mix]].',
+      'The reader should come back through the hallway. In B, the music falls just before the first word and comes back after “hallway.” The voice stays the same. [[Ducking]] lowers [[background music]] under speech in a [[mix]].',
     ],
     objectives: ['Balance voice against audible music.', 'Explain when to duck a music bed.'],
     teachTitle: 'Find the sentence first',
-    intro: 'Try repeating the sentence while both layers play.',
+    intro: 'Listen for the last instruction. Then follow the drums for the last two seconds.',
     teach:
       ["In a [[mix]], every layer has a volume, and the most important layer must win. When someone is speaking, that is almost always the voice. [[Background music]] should support the words, not fight them.","Start by setting the voice at a comfortable level. Then bring the music up slowly until you can just hear it under the voice. Test it: ask someone who has not heard the script to repeat what was said. If they miss words, the music is too loud.","Music can be louder when nobody is talking. [[Ducking]] means lowering the music while a person speaks and letting it rise again in the gaps. You can do it by hand with volume keyframes, or some editors do it automatically. Adjust only the music track, so the voice stays where you set it."],
     practiceTitle: "Balance the mix",
@@ -24,9 +24,9 @@
       H.section(
         'Explore the two layers',
         'A listener should be able to follow the words and still notice the bed.',
-        H.text('Mute each layer, compare their jobs, then listen together.'),
+        H.text('Play both tracks at 100% with ducking off. Replay with ducking on. Watch the music percentage as the voice begins and ends. Which words become easier to follow?'),
         H.mixer([
-          ['voice', 'p5-layer-voice', 'Voice', 28],
+          ['voice', 'p5-layer-voice', 'Voice', 100],
           ['music', 'p5-layer-music', 'Music', 100],
         ]),
       ),
@@ -69,14 +69,15 @@
     hookMedia: H.audioHook(['p9-mix-mask', 'A'], ['p9-mix-clear', 'B']),
     realCameraTitle: 'Try it',
     practice: [
+      H.text('Bring the voice forward. Keep a strong musical opening and ending, with a dip under speech. Listen through the last word before checking your settings.'),
       H.mixer(
         [
           ['voice', 'p5-layer-voice', 'Voice', 28],
           ['music', 'p5-layer-music', 'Music', 100],
         ],
-        { voice: [65, 100], music: [12, 38] },
+        { voice: [65, 100], music: [50, 100] },
       ),
-      H.text('Listen once more for the change between words and gaps.'),
+      H.text('Play your mix for a partner without showing the transcript. Ask where the reader needs to go and what happens to the music after the last word.'),
       H.quiz(
         H.q(
           null,

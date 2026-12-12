@@ -32,7 +32,7 @@
   const hasPickup = api => api.clips('V1').some(c => c.media === pick && api.near(c.start, at));
   // Walkthrough: park at the marker, choose the pickup, then press the edit button.
   const editAt = (button, key) => api => !api.near(api.playhead, at) ? { at: 'marker:1', say: 'Click the ruler at the marker to park the playhead at ' + at + ' seconds.' }
-    : api.poolSelection !== pick ? { at: 'media:' + pick, say: 'Click <b>Note · insert</b> in the Media Pool.' }
+    : api.poolSelection !== pick ? [{ at: 'media:' + pick, say: 'Click <b>Note · insert</b> in the Media Pool.' }, { at: 'button:Media Pool', say: 'Open the <b>Media Pool</b> to find the insert.' }]
     : { at: 'button:' + button, say: 'Click <b>' + button.split(' ')[0] + '</b>, or press ' + key + '.' };
   T.topic({
     slug: 'insert-versus-overwrite', minutes: 12, bigIdea: "Insert pushes clips later. Overwrite replaces what's there.",
@@ -43,7 +43,7 @@
       teach('Same start, different result', 'Both edits start at the playhead. The clips after it tell you which operation happened.',
         '<p>An [[insert edit]] makes room for the new clip and pushes the footage to its right later. An [[overwrite edit]] writes into the time already there.</p><p>If an overwrite fits within the edit, the total [[duration]] stays the same. If it goes past the end, the edit gets longer.</p>',
         { type: 'figure-row', items: [inserted, overwritten] }),
-      practice('Try both edits', 'Choose Note · insert in the Media Pool. Use the full take for both edits at the 2-second marker.',
+      practice('Try both edits', 'Select Note · insert in the Media Pool. Use the full take for both edits at the 2-second marker. If you marked a range in Source, click Source and press Alt+X to clear it.',
         exercise(2, [a, b, pick], { video: 1, audio: 1, clips: base, markers: [at] },
           'Choose the kind of edit', '“Add the note take as extra time. Then try using it to replace the beginning of Sit.”', [
             step('Insert at the marker. Reach ' + insertEnd + ' seconds.', 'Park at 2 seconds, select Note · insert and use Insert (F9). The Sit clip should stay whole.', api =>
@@ -56,11 +56,11 @@
     ],
     check: [
       q('What happened to the Sit clip in Edit B?', 'Its first ' + noteLength + ' seconds were replaced.', [['It kept all ' + sitLength + ' seconds.', 'The Sit block now starts at ' + noteEnd + ' seconds.'], ['It moved later and stayed whole.', 'Edit A keeps the whole Sit clip.']], 'The last three seconds of Sit are still in the edit.', overwritten),
-      q('Which edit keeps every existing shot but gives the new shot extra time?', 'Insert', [['Overwrite', 'An overwrite puts the new material into existing time.'], ['Normal delete', 'Delete removes a shot.']], 'Insert makes extra room at the playhead.'),
+      q('Which edit keeps every existing shot but gives the new shot extra time?', 'Insert', [['Overwrite', 'An overwrite puts the new material into existing time.'], ['Normal delete', 'A normal delete leaves an empty space.']], 'Insert makes extra room at the playhead.'),
       q('A PSA must stay exactly 30 seconds. You want to replace two seconds in the middle. Which edit fits?', 'Overwrite with a two-second clip.', [['Insert a two-second clip.', 'Insert adds time to the timeline.'], ['Append at the end.', 'Appending extends the end.']], 'An overwrite stays within the existing 30 seconds.')
     ],
     remember: ['An [[insert edit]] makes room for new footage.', 'An [[overwrite edit]] uses time already there.', 'Check [[duration]] and play across the edit after you choose.'],
-    realCameraTitle: 'Try it', realCamera: 'Make a practice sequence with the same shot added by Insert and Overwrite. Label the two results and compare their lengths.',
+    realCameraTitle: 'Try it', realCamera: 'On two copies, insert or overwrite with the same shot at the same frame. Compare the lengths. Which original frames disappeared?',
     notes: { sketch: 'Draw the same Note take inserted and overwritten at the middle cut.', frames: 2, frameLabels: ['Insert', 'Overwrite'], think: 'Which edit would you choose for a fixed-length announcement and why?' }
   });
 })();

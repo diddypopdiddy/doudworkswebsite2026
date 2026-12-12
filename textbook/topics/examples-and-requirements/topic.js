@@ -14,7 +14,7 @@
   ] };
   const sheet = card('Assignment: 45-second PSA', 'Turn in one MP4, 40 to 50 seconds, with captions. Rubric: clear action, intended viewer, and readable captions.', [['Hand in', 'One MP4', '40–50 seconds', 'Captions required'], ['Scored on', 'Clear action', 'Audience fit', 'Readable captions']]);
   const watch = (title, id, a, b) => teach(title, 'Look for the first moment you understand the main request.',
-    '<p>This storyboard stand-in shows how a PSA starts, develops and ends. Pause to compare what the viewer knows at both points.</p>',
+    '<p>Follow the silent boards. Pause at 9 and 27 seconds. When does the viewer know what to do?</p>',
     { type: 'video-segments', media: id, label: title, pauses: [{ at: 9, prompt: a }, { at: 27, prompt: b }] });
   T.topic({
     slug: 'examples-and-requirements', minutes: 12,
@@ -22,11 +22,11 @@
     vocab: ['requirements', 'deliverable', 'run-time', 'rubric'],
     objectives: ['Name one difference between a clearer and weaker PSA opening.', 'Pull the deliverable, run time and scoring criteria from a brief.'],
     sections: [
-      watch('Watch the clearer example', 'p2-strong-psa', 'What problem would a viewer recognize at the table?', 'What one action is the viewer about to see or try?'),
-      watch('Watch the weaker example', 'p2-weak-psa', 'What do you know after the opening names?', 'What action should the ending name instead of “Be responsible”?'),
+      watch('A · Clearer draft (36 seconds)', 'p2-strong-psa', 'What problem would a viewer recognize at the table?', 'What one action is the viewer about to see or try?'),
+      watch('B · Weaker draft (36 seconds)', 'p2-weak-psa', 'What do you know after the opening names?', 'What action should the ending name instead of “Be responsible”?'),
       teach('Read the assignment sheet', 'The assignment tells you what to deliver before you begin shooting.',
         '<p>The [[requirements]] are what you must meet. The [[deliverable]] is what you turn in. [[Run time]] is how long the finished work plays.</p><p>A [[rubric]] describes how the work will be judged. Make the action visible enough that somebody can score it.</p>',
-        figure(sheet, 'Sample assignment sheet.')),
+        figure(sheet, 'Both 36-second drafts fall short of this sample’s 40–50 second range. For your Part 2 pitch, plan 45 seconds. Part 7 gives you a shorter slot.')),
       practice('Practice: pull out the requirements', 'Use the assignment sheet above.',
         quiz(
           q('What is the required deliverable?', 'One captioned MP4', [['A screenplay only', 'Read the Hand in column.'], ['Two sound recordings', 'The sheet asks for one video.']], 'The sheet lists one MP4 and captions.'),
@@ -39,7 +39,7 @@
       q('How can you use the rubric before filming?', 'Plan at least one visible action that meets the intended message.', [['Ignore it until you have exported.', 'You may have to reshoot if the action is unclear.'], ['Only copy the example framing.', 'You still need an action that fits your purpose.']], 'A rubric tells you what evidence your video should contain.')
     ],
     remember: ['Check the [[deliverable]] and [[run time]] before shooting.', 'Turn the [[requirements]] into things the crew can check.', 'Use the [[rubric]] to decide what the audience should be able to see or hear.'],
-    realCameraTitle: 'Look for it', realCamera: 'Find a school PSA. Write when you first understand the problem, what makes the action clear, and how the closing asks you to respond.',
+    realCameraTitle: 'Look for it', realCamera: 'Mark a time in the clearer draft when you can see what to do. How would you use nine more seconds to show the result?',
     notes: { sketch: 'Write a still and one short line for an opening that gets to the point fast.', frames: 2, frameLabels: ['Problem', 'Action'], think: 'Which requirement could cost a reshoot if you read it too late?' }
   });
 })();

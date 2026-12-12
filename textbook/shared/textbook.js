@@ -14,7 +14,6 @@
   /* ------------------------------------------------------------------ DOM helpers */
   function el(tag, attrs) {
     const n = document.createElement(tag);
-    if ((tag === 'video' || tag === 'audio') && /^https?:$/.test(location.protocol)) n.crossOrigin = 'anonymous';
     Object.entries(attrs || {}).forEach(([k, v]) => {
       if (v == null || v === false) return;
       if (k === 'className') n.className = v;
@@ -36,6 +35,38 @@
   T.feedback = (node, message, good) => { node.innerHTML = T.rich(message); node.className = 'feedback ' + (good ? 'good' : 'bad'); };
   T.stage = (left, right) => el('div', { className: 'stage' }, left, el('div', { className: 'panel' }, right));
   T.url = path => new URL(path, ROOT).href;
+  // Only pages with editing practice need the Edit workspace. Classic scripts
+  // keep a fully extracted classroom copy usable from a file: URL.
+  const loadedAssets = new Map();
+  function asset(path) {
+    if (!loadedAssets.has(path)) loadedAssets.set(path, new Promise((resolve, reject) => {
+      const css = path.endsWith('.css'), url = T.url(path)+'?v=20261212-simulator-refresh';
+      if ([...document.querySelectorAll(css ? 'link[rel="stylesheet"]' : 'script[src]')]
+          .some(n => (css ? n.href : n.src) === url)) return resolve();
+      const node = css ? el('link', { rel:'stylesheet', href:url }) : el('script', { src:url });
+      if (!css) node.async = false;
+      node.onload = resolve;
+      node.onerror = () => reject(new Error('Could not load ' + path));
+      document.head.append(node);
+    }));
+    return loadedAssets.get(path);
+  }
+  T.editorAssets = () => Promise.all([
+    'shared/editor/nle.css', 'shared/editor-exercise.css', 'shared/editor/nle.js', 'shared/editor-exercise.js',
+    ...['source.css','media.css','mixer.css','workspace.css','tutorials.css','replay.css',
+      'waves.js','media.js','mixer.js','source.js','filmstrips.js','tutorials.js','replay.js','troubleshoot.js','workspace.js']
+      .map(file => 'practice-editor/' + file),
+    'shared/lesson-editor.js'
+  ].map(asset));
+  function editorPractice(page, part, type, topic) {
+    if (![6,8,9,10,11,12].includes(part.number)) return;
+    const key = topic?.id || part.number;
+    Promise.all(['shared/editor-practice.js','shared/lesson-editor.js'].map(asset)).then(() => {
+      const practice = T.editorPractice[type][key];
+      if (practice) return Promise.all(['practice-editor/tutorials.js','practice-editor/troubleshoot.js'].map(asset))
+        .then(() => T.lessonEditor.addPractice(page, type, practice));
+    }).catch(error => console.error(error));
+  }
   T.stopPlayers = except => T.players.forEach(p => { if (p !== except && p.stop) p.stop(); });
   T.uid = (p => () => p + Math.random().toString(36).slice(2, 8))('tb-');
   T.svg = (markup, cls, label) => {
@@ -127,16 +158,17 @@
       document.head.append(link);
     }
   };
-  T.placeholderBox = (rec, small) => {
-    const what = /photo/.test(rec.type) ? 'Photos needed' : 'Clip needed';
-    return el('div', { className: 'placeholder' + (small ? ' small' : ''), role: 'img', 'aria-label': what + ': ' + (rec.alt || rec.need) },
-      el('strong', { text: what }), el('span', { text: rec.need || rec.alt || '' }), small ? null : el('code', { text: rec.file }));
-  };
+  T.placeholderBox = (rec,small) => el('div',{className:'placeholder'+(small?' small':'')},
+    el('strong',{text:'Try the example with your own material'}),
+    el('span',{text:rec.alt || 'Use the task below and ask a partner to compare the results.'}),DEBUG ? el('code',{text:rec.file}):null);
   function missingBox(rec) {
-    return el('div', { className: 'placeholder', role: 'img', 'aria-label': 'Missing media file' },
-      el('strong', { text: 'Media file not found' }), el('span', { text: 'Add this file to the media folder:' }), el('code', { text: rec.file }));
+    return el('div',{className:'placeholder',role:'status'},
+      el('strong',{text:'This example could not load.'}),
+      el('span',{text:rec.alt || 'Try reopening this lesson. If the problem continues, tell your teacher the topic number.'}),
+      DEBUG ? el('code',{text:rec.file}):null);
   }
-  T.standinTag = () => el('span', { className: 'standin-tag', title: 'Temporary stand-in. Vince’s footage will replace it.' }, 'Stand-in');
+  T.missingBox=missingBox;
+  T.standinTag = () => el('span',{className:'standin-tag',title:'This example models a production choice.'},'Simulation');
   // A crop of a photo (v1 F6). frame = [x, y, w] in as-seen source pixels; mirror flips left to right.
   T.crop = (rec, frame, mirror) => {
     const box = el('div', { className: 'crop' });
@@ -189,8 +221,138 @@
   T.monitor = label => el('div', { className: 'monitor' }, label ? el('span', { className: 'pill', text: label }) : null);
 
   /* ------------------------------------------------------------------ Page shell (B4) */
+  /* Plain-language symptoms. Each repair gives the student a first action and a way to verify it.
+     References below are resolved against the course catalog. No search or progress is sent anywhere. */
+  const proofQuestions = {
+    "select-open-and-close": "Can you find the same file after closing the player?",
+    "right-click-and-drag": "Can you rename the folder without changing what’s inside?",
+    "file-explorer-navigation": "Can someone reach the take using your path alone?",
+    "create-and-find-folders": "Could another editor tell where the original, the edit and the playable file belong?",
+    "copy-versus-move": "Can you open both copies after the transfer?",
+    "storage-locations": "Which copy can you reach at a different workstation?",
+    "organize-source-project-and-export-files": "Which file would you play for the class, and which one would you use to keep editing?",
+    "audience-purpose-and-project-type": "Can your partner name both the viewer and the intended action?",
+    "examples-and-requirements": "At what second does the viewer first know what to do?",
+    "concept-treatment-and-script": "Do the rows add up to the time you were given?",
+    "teamwork-and-individual-understanding": "Do two crew members describe the same ending?",
+    "camera-readiness": "Did the test clip capture all five seconds and every spoken number?",
+    "record-and-verify-a-take": "Can you see and hear the clap with time on both sides?",
+    "shot-sizes": "Which frame proves the lace broke?",
+    "common-shot-types": "Which view puts us in the reader’s place?",
+    "rule-of-thirds": "Where did your viewer look first?",
+    "headroom": "What do you lose if you crop the frame tighter?",
+    "lead-room": "Can you point to the space the walker is about to enter?",
+    "camera-height-and-angles": "How did the same person look different when camera height changed?",
+    "focus": "Can you see the sharp edge move from the object to the person?",
+    "depth-of-field": "Where does the background start to lose detail?",
+    "layered-composition-and-deep-focus": "What is happening in the front, middle and back of the frame?",
+    "apparent-motion-and-optical-devices": "How did the same drawings look different the second time?",
+    "motion-photography-and-muybridge": "Which neighboring frames prove you found the top of the jump?",
+    "frame-rate-and-shutter-speed": "Does a viewer see more time, more blur or both?",
+    "locked-shot-pan-and-tilt": "Was the camera still, turning sideways or tilting up and down?",
+    "early-cinema": "What changed without a cut?",
+    "zoom-versus-camera-movement": "What happened to the background when the face stayed the same size?",
+    "shot-purpose": "Can a viewer tell why the student changed course?",
+    "camera-judgment": "What would make you call for another take?",
+    "exposure": "Can you still see detail in the face?",
+    "light-direction": "Which shadow tells you where the light was?",
+    "lotte-reiniger-and-silhouette-animation": "Can a partner identify the action from the outline alone?",
+    "hard-and-soft-light": "Where is the shadow edge easiest to see?",
+    "fill-shadows-and-contrast": "Which side of the face changed when you added the card?",
+    "three-point-lighting": "Can you point to one visible job for each light?",
+    "white-balance-and-color-temperature": "Does the same white object look neutral in both places?",
+    "color-consistency-between-shots": "Is the color shift visible when the angle changes?",
+    "color-and-mood": "Which detail made your partner describe that mood?",
+    "backgrounds": "What stopped competing with the person’s face?",
+    "visual-contrast-and-balance": "What balances the person on the other side of the frame?",
+    "emphasis-and-visual-hierarchy": "Did the viewer notice the thing you intended first?",
+    "build-a-frame-for-a-purpose": "Which change improved the picture most?",
+    "sound-layers": "Can a listener separate the page turn from the room?",
+    "sound-and-synchronization-history": "Do both claps match the picture?",
+    "microphone-placement": "Which take has less room sound compared with the voice?",
+    "gain-levels-and-headphone-monitoring": "Which recording preserves the loudest word cleanly?",
+    "sound-clarity": "Which noise disappeared when you moved?",
+    "establishing-shots-and-locations": "Can a viewer place the action before the close-up?",
+    "screen-direction": "Does the person keep moving the same way on screen?",
+    "180-degree-rule": "Can you point out where each person is looking after the cut?",
+    "exits-and-entrances": "Which edges of the two frames connect the walk?",
+    "eyeline-matching": "Can a viewer tell what caught the person’s eye?",
+    "early-cuts-and-connected-spaces": "What connects the two places in the viewer’s mind?",
+    "match-action": "Does one movement happen exactly once?",
+    "action-coverage": "Where could you switch angles without missing part of the action?",
+    "stop-motion-and-constructed-action": "Which change affected speed, and which created the trick?",
+    "continuity-check": "Which detail gives the change away?",
+    "storyboard-and-shot-list": "Does every panel point to a shot someone can actually film?",
+    "plan-sound-and-music": "Does the cue land when the viewer sees contact?",
+    "roles-locations-props-and-equipment": "Who will check the problem before you roll?",
+    "alice-guy-blach-and-production-work": "Which decision did you associate with each credit?",
+    "schedule-rehearse-and-prepare": "Can everyone finish and put the gear away on time?",
+    "check-picture-and-sound": "Would you keep this take after hearing it on headphones?",
+    "record-coverage-and-takes": "Can someone find your chosen take without asking you?",
+    "interview-setup": "Can a viewer tell where the interviewer is sitting?",
+    "portable-video-and-access": "Which fact did the report check independently?",
+    "continuity-notes-pickups-and-handoff": "Can the next crew name what still needs to be recorded?",
+    "file-types-and-relationships": "Which file opens the edit and which one plays the result?",
+    "file-properties": "Which values describe the image, time and motion?",
+    "ingest-and-verify-media": "Can you play every copy from its destination?",
+    "editor-layout": "Can you point to the source, the current picture and the edited sequence?",
+    "tape-workflows-and-nonlinear-editing": "Which pieces had to move when you changed the order?",
+    "import-and-place-clips": "Did the original files stay where you put them?",
+    "playback-scrubbing-and-frame-stepping": "Is this the first frame with daylight between hand and ball?",
+    "timeline-zoom-and-sizing": "Did the view change while the running time stayed the same?",
+    "move-and-reorder-clips": "What does a viewer know sooner?",
+    "trim-beginnings-and-endings": "Did the trim leave the entire action visible?",
+    "split-remove-and-close-gaps": "Can you hear both sentences without the tap or a clipped word?",
+    "ripple-trimming": "What happened to the clips that came after the deletion?",
+    "insert-versus-overwrite": "Which version replaced the original frames?",
+    "linked-video-and-audio": "Do the first and last claps still line up?",
+    "layers-and-b-roll-tracks": "Can you hear the whole voice while the picture changes?",
+    "opacity-picture-fades-and-keyframes": "How does the longer fade change the feeling of the ending?",
+    "restore-and-relink-media": "Can you play the restored shot at two points in the edit?",
+    "reading-waveforms": "Which part of the waveform matches the pause?",
+    "music-and-voice-balance": "Can the listener repeat the words and still hear the music?",
+    "volume-between-clips": "Can you hear a distracting jump with your eyes closed?",
+    "audio-fades-and-crossfades": "Did the click disappear without losing part of the sound?",
+    "music-choice": "Where did you find the permission and credit terms?",
+    "performance-synchronization": "Do both the first clap and a later word line up?",
+    "mute-unwanted-performance-audio": "Can you hear a single performance with no doubled sound?",
+    "sound-judgment": "Can your partner hear the improvement at the time you marked?",
+    "shot-order-and-meaning": "What did a new viewer think caused the glance?",
+    "kuleshov-effect": "Which detail changed the meaning of the same face?",
+    "montage-and-context": "What idea appeared only when the two pictures played together?",
+    "j-cuts": "What do you know before you see the next room?",
+    "l-cuts": "Can a listener repeat the last word over the reaction?",
+    "cuts-dissolves-and-effects": "Which version suggests that more time passed?",
+    "shot-length-and-new-information": "At what point could the viewer read the whole title?",
+    "pace-and-rhythm": "Which shot lengths changed the pace?",
+    "editing-on-the-beat": "Can a viewer tap the two picture changes without seeing the timeline?",
+    "performance-a-b-editing": "Does the gesture continue on beat three?",
+    "b-roll-relevance": "Which picture proves the actual words?",
+    "openings-and-endings": "What question did each opening put in the viewer’s mind?",
+    "performance-story-and-conceptual-balance": "Can you name what each of the three shots adds?",
+    "edit-judgment": "Can the editor find the exact moment and try one fix?",
+    "add-and-edit-titles": "Does every letter match the approved spelling?",
+    "position-and-resize-graphics": "Can you see all four edges without covering an important detail?",
+    "stack-text-and-track-order": "Which track needs to be on top?",
+    "opening-titles-lower-thirds-and-credits": "Can you identify the film, the speaker and the people who made it?",
+    "title-timing": "Can a new viewer read each title once at playback speed?",
+    "text-size-and-readability": "Which words survived both screen sizes?",
+    "text-contrast": "Can you read every word at the brightest frame?",
+    "text-placement": "What did moving the name protect?",
+    "information-on-screen": "Can a viewer still tell where and when to go?",
+    "caption-accuracy-and-timing": "Do the cue changes match the words without covering important action?",
+    "graphics-judgment": "Can your partner see the difference at the same timestamp?",
+    "assemble-refine-and-finish": "Which change most improved what the viewer understands?",
+    "feedback-revision-and-final-checks": "Which note led to a change your viewer can see or hear?",
+    "rights-privacy-and-representation": "What is the widest audience you can confirm is approved?",
+    "accessibility-and-audience-access": "What information is now available in both passes?",
+    "export-and-watch-back": "Do both saved files start and end where you intended?",
+    "sharing-and-approvals": "Who has to approve this audience before you share?",
+    "backup-and-handoff": "Does every shot play from the restored copy?",
+    "reflect-and-archive": "Could someone identify the approved cut without asking you?"
+  };
   const repairs = [
-    ['8.06', 'I have no footage to practice with', 'Open the sample timeline in the Practice Editor. Match the sit across the wide shot and the medium shot. Replay the cut and check that the action happens only once.', 'no footage practice files zip sample footage download no clips need pack','files'],
+    ['8.06', 'I have no footage to practice with', 'Use The Note practice files. Extract the ZIP first, then import clips from Source into a new practice project. Match the sit across shots 04 and 05. Keep these classroom files in the approved workspace.', 'no footage practice files zip sample footage download no clips need pack','files'],
     ['8.17', 'My clips say “Media Offline”', 'Open the folder that holds your original clips. If it moved, reconnect the missing clips to that folder using Relink. Check one frame near the start and one near the end before you keep cutting.', 'offline red disconnected missing files relink cant find video red screen resolve'],
     ['8.11', 'There’s a flash of black between clips', 'Zoom in at the flash. Check the lowest visible video track for a gap. Close it, then play across the join and check that the sound still lines up.', 'black screen gap space empty blank middle deleted'],
     ['9.02', 'I can’t hear the voice over the music', 'Play the sentence with music muted. If the words are clear, bring the music back lower under the voice. Have someone repeat the last few words without reading captions.', 'voice quiet music loud too low buried narration ducking background song volume cant hear talking'],
@@ -316,7 +478,7 @@
     ['Windows desktop', 'desktop/index.html', '1.03', /^(?:windows(?: desktop)?|desktop|files?|file explorer)(?: sim(?:ulator)?| practice)?$/, 'Explore File Explorer, folders and drives. All files are practice copies.'],
     ['Practice Editor', 'practice-editor/index.html', '8.06', /^(?:nle(?: editor)?|practice editor|editor|(?:davinci )?resolve(?: edit(?: page|or)?)?|editing timeline|timeline simulator|edit(?:ing|or)? sim(?:ulator)?|video editor)(?: practice)?$/, 'Explore the Edit page, follow a tutorial or troubleshoot a broken edit.'],
     ['Camera simulators', 'cameras/index.html', '3.02', /^cameras? (?:controls|practice|sim(?:ulator)?s?|lab)$/, 'Choose a camera, frame a subject, record a short take and check playback.'],
-    ['Production Studio', 'production-studio/index.html', '5.03', /^(?:production room|production studio|studio|studio practice|sound simulator|microphone simulator|mixer|mixing board|(?:3d|live|live 3d|lighting)(?: room| studio| simulator| sim| lab)?)$/, 'Frame a shot, aim a light or turn on Sound to mix microphones. Compare the monitor before and after a change.']
+    ['Production Studio', 'production-studio/index.html', '5.03', /^(?:production room|production studio|studio|studio practice|sound simulator|microphone simulator|mixer|mixing board|(?:3d|live|live 3d|lighting)(?: room| studio| simulator| sim| lab)?)$/, 'Frame a shot, aim a light or turn on Sound to mix microphones. Save a setup, change one thing and swap to compare.']
   ];
   function findHelp(raw) {
     const q = plain(raw);
@@ -397,9 +559,9 @@
         if(action) {
           const details=el('details',{open:!!q&&i===0},el('summary',{},el('span',{text:problem})),
             el('p',{text:action}),toolPath ? el('a',{href:T.url(toolPath),text:'Open '+problem+' →',target:inDialog?'_blank':null,rel:'noopener'}) :
-            special==='files' ? practiceLink(inDialog) : special==='project' ?
+            special==='files' ? practiceLink() : special==='project' ?
               el('a',{href:T.partURL(T.findTopic(t.slug).part).replace('index.html','project.html#project-editor'),text:'Open The Note project →',target:inDialog?'_blank':null,rel:'noopener'}) :
-              lessonLink(t,'See '+title+' →'));
+              lessonLink(t,'See '+title+' →','#example'));
           row.append(details);
         } else {
           row.append(lessonLink(t,title+' →'),el('p',{text:String(t.bigIdea||'').replace(/\[\[([^|\]]+)(?:\|[^\]]+)?\]\]/g,'$1')}));
@@ -442,9 +604,8 @@
   }
   T.helpButton = helpButton;
 
-  function practiceLink(inDialog=false) {
-    return el('a',{className:'practice-files', href:T.url('practice-editor/index.html#sample'),
-      text:'Open sample timeline →',target:inDialog?'_blank':null,rel:'noopener'});
+  function practiceLink() {
+    return el('a',{className:'practice-files', href:T.url('practice-editor/index.html#sample'),text:'Open practice footage in the editor'});
   }
   function projectGuide() {
     const select=el('select',{id:'route-choice','aria-label':'Choose a project'},routes.map(([name],i)=>el('option',{value:String(i),text:name})));
@@ -626,31 +787,41 @@
   }
   function askOne(q, host, onRight, opts) {
     const answers = el('div', { className: 'answers', role: 'group', 'aria-label': 'Answers' });
-    const fb = el('div', { 'aria-live': 'polite' });
+    const fb = el('div', { 'aria-live': 'polite', 'aria-atomic':'true',id:T.uid() });
+    answers.setAttribute('aria-describedby',fb.id);
     let missed = false, done = false;
     // Show options in a stable shuffled order (seeded by the question text) so the right answer isn't always first.
     let seed = 0; String(q.q || '').split('').forEach(ch => { seed = (seed * 31 + ch.charCodeAt(0)) >>> 0; });
+    const random = () => {
+      seed += 0x6D2B79F5;
+      let t = seed;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
     const order = q.options.map((_, i) => i);
-    if (!q.keepOrder) for (let k = order.length - 1; k > 0; k--) { seed = (seed * 1103515245 + 12345) >>> 0; const j = seed % (k + 1); [order[k], order[j]] = [order[j], order[k]]; }
+    if (!q.keepOrder) for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
     const btns = [];
     order.forEach(i => { const o = q.options[i]; btns[i] = make(o, i); });
     function make(o, i) {
       const b = T.button(optionText(o), () => {
-        if (done) return;
+        if (done || b.disabled) return;
         if (i === q.answer) {
           done = true; b.classList.add('good'); btns.forEach(x => { x.disabled = true; });
           T.feedback(fb, 'Yes. ' + (q.explain || ''), true);
           onRight(!missed);
         } else {
           missed = true; b.classList.add('bad'); b.disabled = true;
-          T.feedback(fb, 'Not quite. ' + (optionClue(o) ? optionClue(o) + ' ' : '') + 'Look again.', false);
+          T.feedback(fb, 'Not quite. ' + (optionClue(o) ? optionClue(o) + ' ' : '') + 'Try another answer.', false);
+          const another=answers.querySelector('button:not(:disabled)');
+          if(another) another.focus({preventScroll:true});
         }
       });
       answers.append(b);
       return b;
     }
     host.append(el('p', { className: 'q', html: T.rich(q.q) }), answers, fb);
-    return { focus: () => answers.firstElementChild && answers.firstElementChild.focus() };
+    return { focus: () => answers.firstElementChild?.focus({preventScroll:true}) };
   }
   function quickCheck(b) {
     const ask = el('div', { className: 'qc-ask' }, el('div', { className: 'label', text: 'Quick check' }));
@@ -662,6 +833,11 @@
   T.quiz = (host, items, opts) => {
     opts = opts || {};
     let index = 0, score = 0;
+    const revisit = new Map();
+    const keepInView = node => {
+      const box=node.getBoundingClientRect();
+      if(box.top<68 || box.bottom>innerHeight-12) node.scrollIntoView({block:'start'});
+    };
     function render(focus) {
       host.replaceChildren();
       const q = items[index];
@@ -669,16 +845,25 @@
       const right = el('div', {}, el('p', { className: 'label', text: 'Question ' + (index + 1) + ' of ' + items.length }));
       const next = T.button(index === items.length - 1 ? 'See your result' : 'Next →', () => { if (index === items.length - 1) showScore(); else { index++; render(true); } }, 'primary next');
       next.hidden = true;
-      const asked = askOne(q, right, firstTry => { if (firstTry) score++; next.hidden = false; next.focus(); });
+      const asked = askOne(q,right,firstTry=>{
+        if(firstTry) score++;
+        else if(q.reviewTopic) revisit.set(q.reviewTopic.id,q.reviewTopic);
+        next.hidden=false; next.focus({preventScroll:true});
+        const b=next.getBoundingClientRect();
+        if(b.bottom>innerHeight-12 || b.top<64)next.scrollIntoView({block:'nearest'});
+      });
       right.append(next);
       host.append(el('div', { className: 'quiz' + (media ? '' : ' no-media') }, media ? el('div', {}, media) : null, right));
-      if (focus) asked.focus();
+      if (focus) { asked.focus();keepInView(host.firstElementChild); }
     }
     function showScore() {
-      host.replaceChildren(el('div', { className: 'quiz-score' },
+      host.replaceChildren(el('div', { className: 'quiz-score',tabindex:'-1',role:'status' },
         el('div', { className: 'big', text: score + ' of ' + items.length }),
         el('p', { text: 'right on the first try.' + (score === items.length ? ' Perfect.' : '') }),
-        el('div', { className: 'actions' }, T.button('Try again', () => { index = 0; score = 0; render(true); }), opts.nextHref ? el('a', { className: 'button primary', href: opts.nextHref, text: opts.nextLabel || 'Next topic →' }) : null)));
+        revisit.size ? el('div',{className:'review-again'},el('strong',{text:'Worth another look'}),Array.from(revisit.values(),t=>el('a',{href:T.topicURL(t),text:t.id+' '+t.title}))) : null,
+        el('div', { className: 'actions' }, T.button('Try again', () => { index = 0; score = 0; revisit.clear(); render(true); }), opts.nextHref ? el('a', { className: 'button primary', href: opts.nextHref, text: opts.nextLabel || 'Next topic →' }) : null)));
+      host.firstElementChild.focus({preventScroll:true});
+      keepInView(host.firstElementChild);
     }
     render(false);
   };
@@ -687,12 +872,113 @@
   // T.mode: 'page' (default) renders the topic; 'notes' renders printable guided notes; 'collect' only stores the data.
   T.mode = T.mode || 'page';
   T.collected = [];
+  // Each prompt needs a term that appears in this sheet’s word bank.
+  const notePrompts = {
+    "ingest-and-verify-media": { "2": "If you cannot [[verify|verify]] a copy, tell your teacher and leave the card and originals alone." },
+    "lotte-reiniger-and-silhouette-animation": { "2": "In [[silhouette animation|silhouette-animation]], backlighting can separate a dark cutout from its background." },
+    "camera-readiness": {
+      "2": "Play a short test clip to confirm the camera can record to the [[memory card|memory-card]]."
+    },
+    "shot-sizes": {
+      "2": "Choose your [[framing|framing]] around the detail the viewer needs to see."
+    },
+    "headroom": {
+      "1": "After zooming in, check the [[headroom|headroom]] above the person again."
+    },
+    "lead-room": {
+      "2": "When a walker turns around, move the [[lead room|lead-room]] to the new direction of travel."
+    },
+    "camera-height-and-angles": {
+      "2": "To look up at a subject from below, choose a [[low angle|low-angle]]."
+    },
+    "layered-composition-and-deep-focus": {
+      "2": "An action in the [[background|background]] can change how we read the person nearest us."
+    },
+    "motion-photography-and-muybridge": {
+      "2": "Play a [[sequence|sequence]] of still pictures quickly to create the impression of motion."
+    },
+    "locked-shot-pan-and-tilt": {
+      "2": "Start and end a sideways [[pan|pan]] with a moment of stillness."
+    },
+    "three-point-lighting": {
+      "1": "A fill light reveals detail in the shadows left by the [[key light|key-light]]."
+    },
+    "backgrounds": {
+      "0": "Scan behind the subject for a [[distraction|distraction]] before recording."
+    },
+    "screen-direction": {
+      "1": "Keep the same [[screen direction|screen-direction]] across a cut unless we see the person turn."
+    },
+    "180-degree-rule": {
+      "1": "Keep both cameras on one side of the [[axis of action|axis-of-action]] to preserve left and right.",
+      "2": "When [[crossing the line|crossing-the-line]], show the camera moving to the other side."
+    },
+    "exits-and-entrances": {
+      "2": "After leaving on the right, [[enter the frame|enter-the-frame]] from the left to keep moving right."
+    },
+    "eyeline-matching": {
+      "2": "Match each speaker’s [[eyeline|eyeline]] to the other person’s position and height."
+    },
+    "early-cuts-and-connected-spaces": {
+      "0": "A single view can show a room. Several views can suggest one [[connected space|connected-space]]."
+    },
+    "stop-motion-and-constructed-action": {
+      "2": "A [[substitution splice|substitution-splice]] can make a prop appear in a single instant."
+    },
+    "continuity-check": {
+      "2": "Check the position of each [[prop|prop]] across a cut, even when the action matches."
+    },
+    "file-types-and-relationships": {
+      "2": "Keep every linked [[video file|video-file]] with the project so its pictures still load."
+    },
+    "move-and-reorder-clips": {
+      "1": "In [[selection mode|selection-mode]], drag the body of the clip to move it."
+    },
+    "split-remove-and-close-gaps": {
+      "2": "Play across the [[split|split]] to check what you see and hear at the cut."
+    },
+    "ripple-trimming": {
+      "0": "Use [[ripple delete|ripple-delete]] to close the space as you remove a clip."
+    },
+    "insert-versus-overwrite": {
+      "2": "After an [[insert edit|insert-edit]], check how far later clips moved."
+    },
+    "layers-and-b-roll-tracks": {
+      "2": "After adding a picture to an upper [[video track|video-track]], listen for unwanted sound."
+    },
+    "reading-waveforms": {
+      "1": "A narrow spike in the [[waveform|waveform]] can mark a clap."
+    },
+    "accessibility-and-audience-access": {
+      "1": "Test [[accessibility|accessibility]] by watching silently with captions on."
+    },
+    "export-and-watch-back": {
+      "2": "Check the [[export settings|export-settings]] against the brief, then play the saved file."
+    },
+    "backup-and-handoff": {
+      "2": "Include opening instructions with the [[backup|backup]] so another editor can restore it."
+    }
+  };
+  function withNotePrompts(data) {
+    const prompts = notePrompts[data.slug];
+    if (!prompts) return data;
+    const ids = data.vocab?.length ? data.vocab : data.review || [];
+    return { ...data, remember: data.remember.map((line, index) => {
+      const prompt = prompts[index];
+      if (!prompt) return line;
+      const hasTerm = s => Array.from(s.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g))
+        .some(([, shown, id]) => ids.includes(id ? id.trim() : byWord[shown.trim().toLowerCase()]?.id));
+      return !hasTerm(line) && hasTerm(prompt) ? prompt : line;
+    }) };
+  }
+
   T.topic = data => {
+    data = withNotePrompts(data);
     const found = T.findTopic(data.slug);
     if (!found) throw new Error('Topic not in toc.js: ' + data.slug);
     if (T.mode === 'collect') { T.collected.push(Object.assign({ _topic: found.topic, _part: found.part }, data)); return; }
     if (T.mode === 'notes') { T.notesPage(data, found); return; }
-    const { part, topic, prev, next } = found;
+    const { part, topic, next } = found;
     document.body.dataset.topic = topic.slug;
     document.title = topic.id + ' ' + topic.title + ' · ' + (CFG.title || TOC.title);
     const page = T.shell(part, topic.slug);
@@ -704,8 +990,6 @@
       el('p', { className: 'big-idea', html: T.rich(data.bigIdea || topic.bigIdea) }),
       el('div', { className: 'meta' }, el('span', { text: 'About ' + data.minutes + ' minutes' }), topic.optional ? el('span', { className: 'label', text: 'Optional primer' }) : null, T.modes(topic.modes),
         el('a', { className: 'notes-link', href: T.url('notes/index.html?t=' + topic.slug), text: 'Guided notes (print)' }))));
-    const note = el('p', { className: 'standin-note', hidden: true });
-    page.querySelector('.topic-header').append(note);
     if (data.hook) page.append(hookCard(data.hook));
 
     // Words to know (V2)
@@ -733,36 +1017,31 @@
     const jumps=el('nav',{className:'lesson-jumps no-print','aria-label':'Jump within this lesson'},
       step?.crumb, example ? linkTo(example.id,'Example') : null,
       practice && practice!==example ? linkTo(practice.id,'Practice') : null,
-      linkTo('check-yourself','Check yourself'), part.number===8 ? el('a',{href:T.url('practice-editor/index.html'),target:'_blank',rel:'noopener',text:'Practice Editor ↗'}) : part.number===1 ? el('a',{href:T.url('desktop/index.html'),target:'_blank',rel:'noopener',text:'Windows desktop ↗'}) : null);
+      linkTo('check','Check yourself'),linkTo('apply','Use it'));
     page.querySelector('.topic-header').append(jumps);
-
-
-    const check = el('section', { className: 'check', 'aria-labelledby': 'check-yourself' }, el('h2', { id: 'check-yourself', text: 'Check yourself' }), el('p', { className: 'intro', text: 'Answer each question. Nothing is saved or graded.' }));
-    const quizHost = el('div');
-    check.append(quizHost);
-    page.append(check);
-    T.quiz(quizHost, data.check || [], { nextHref: next ? T.topicURL(next.topic) : T.partURL(part), nextLabel: next ? 'Next: ' + next.topic.id + ' ' + next.topic.title + ' →' : 'Back to Part ' + part.number });
-
-    page.append(el('div', { className: 'lesson-end' },
-      el('section', { className: 'remember' }, el('h2', { text: 'Remember' }), el('ul', {}, (data.remember || []).map(r => el('li', { html: T.rich(r) })))),
-      data.realCamera ? el('div', { className: 'real-camera' }, T.card(data.realCameraTitle || 'Try it with a real camera', data.realCamera, 'warm')) : null));
-
-    page.append(el('nav', { className: 'next-nav', 'aria-label': 'Next and previous topic' },
-      prev ? el('a', { className: 'button', href: T.topicURL(prev.topic), text: '← ' + prev.topic.id + ' ' + prev.topic.title }) : el('a', { className: 'button', href: T.partURL(part), text: '← Part ' + part.number }),
-      next ? el('a', { className: 'button primary', href: T.topicURL(next.topic), text: 'Next: ' + next.topic.id + ' ' + next.topic.title + ' →' }) : el('a', { className: 'button primary', href: T.testURL(part), text: 'Part ' + part.number + ' test →' })));
-
-    if (step) page.querySelector('.next-nav').append(step.next);
-    // Stand-in / placeholder notice, after all media has been rendered.
-    const statuses = Array.from(T.mediaUsed).map(id => MEDIA[id] && MEDIA[id].status);
-    const nStand = statuses.filter(s => s === 'standin').length, nHold = statuses.filter(s => s === 'placeholder').length;
-    if (nStand || nHold) {
-      note.hidden = false;
-      note.textContent = [nStand ? 'Some media are temporary stand-ins.' : '', nHold ? 'Striped boxes mark media still to be recorded.' : ''].join(' ').trim();
-    }
+    const check=el('section',{className:'check',id:'check','aria-labelledby':'check-yourself'},
+      el('h2',{id:'check-yourself',text:'Check yourself'}),
+      el('p',{className:'intro',text:'Try '+data.check.length+' questions. Your first try counts for practice. No score is saved.'}));
+    const quizHost=el('div');
+    check.append(quizHost);page.append(check);
+    T.quiz(quizHost,data.check,{nextHref:'#apply',nextLabel:'Apply it to your work ↓'});
+    const task=el('section',{id:'apply',className:'real-camera',tabindex:'-1'},
+      el('h2',{text:'Use it in your work'}),
+      el('p',{html:T.rich(data.realCamera||data.objectives.at(-1))}),
+      el('p',{className:'proof'},el('strong',{text:'Show or explain'}),proofQuestions[topic.slug] || 'What did you change, and what happened?'));
+    page.append(el('div',{className:'lesson-end'},task,
+      el('section',{className:'remember'},el('h2',{text:'Remember'}),el('ul',{},(data.remember||[]).map(r=>el('li',{html:T.rich(r)}))))));
+    const same=next?.part===part;
+    const partPath=T.partURL(part).replace('index.html','');
+    page.append(el('nav',{className:'next-nav','aria-label':'After this lesson'},
+      el('a',{href:T.url('index.html'),text:'Find another topic'}),
+      same ? null : el('a',{className:'button',href:partPath+'review.html',text:'Review Part '+part.number}),
+      !same ? el('a',{className:'button'+(step?'':' primary'),href:partPath+'project.html',text:'Part '+part.number+' project →'}) : null,
+      step?.next || (same ? el('a',{className:'button',href:T.topicURL(next.topic),text:'Next · '+next.topic.id+' '+next.topic.title+' →'}) : null)));
     if (DEBUG) page.append(debugPanel());
-    try { localStorage.setItem('textbook:last', topic.slug); } catch (e) { /* storage unavailable: fine */ }
-    T.page = { part, topic, data };
-    if (location.hash && location.hash.length > 1) requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
+    try { localStorage.setItem('textbook:last', topic.slug); } catch {}
+    T.page = {part,topic,data};
+    editorPractice(page, part, 'topics', topic);
   };
 
   /* ------------------------------------------------------------------ Think first (hook, T1 item 2) */
@@ -779,7 +1058,8 @@
       const player = { stop: () => audio.pause() };
       T.players.add(player);
       audio.addEventListener('play', () => T.stopPlayers(player));
-      return el('figure', { className: 'hook-audio' }, audio, el('figcaption', { text: example.label }));
+      return el('figure',{className:'hook-audio'},audio,el('figcaption',{text:example.label}),
+        record.transcript ? el('details',{className:'hook-transcript'},el('summary',{text:'Transcript'}),el('p',{text:record.transcript})):null);
     });
     const reveal = el('div', { className: 'hook-reveal', hidden: true, 'aria-live': 'polite' });
     const answers = el('div', { className: 'answers' });
@@ -791,6 +1071,8 @@
         reveal.innerHTML = T.rich(verdict + h.reveal);
         reveal.append(el('a', { className: 'button small', href: '#words-to-know', text: 'Start the lesson ↓' }));
         reveal.hidden = false;
+        reveal.querySelector('a.button')?.focus({preventScroll:true});
+        if(reveal.getBoundingClientRect().bottom > innerHeight-10)reveal.scrollIntoView({block:'nearest'});
       });
       answers.append(b);
       return b;
@@ -850,7 +1132,7 @@
     const kit=el('section',{className:'practice-kit'},
       el('div',{className:'kit-frames','aria-hidden':'true'}, ['still-room-sit','still-medium-sit','still-book-close'].map(id=>
         el('img',{src:T.mediaURL(MEDIA[id]),alt:'',width:160,height:90}))),
-      el('div',{},el('h2',{text:'Try a six-shot edit'}),el('p',{text:'Watch the cut from the wide shot to the medium shot. Trim one clip to make the action flow.'}),practiceLink()));
+      el('div',{},el('h2',{text:'Need footage?'}),el('p',{text:'Edit The Note in Resolve. Extract the ZIP to get the footage, sound and captions. Start a new project.'}),practiceLink()));
     start.append(kit);
     const contents=el('section',{className:'catalog',id:'contents','aria-label':'Textbook contents'});
     contents.append(el('h2',{text:'All topics'}));
@@ -894,11 +1176,16 @@
       el('section', { className: 'part-card ready part-topics' }, el('h2', { text: 'Topics' }), topicList(p)),
       info && info.storyline ? el('div', { className: 'card warm part-story' }, el('h3', { text: 'The story in this part' }), el('p', { html: T.rich(info.storyline) })) : null));
     const terms = GLOSSARY.filter(g => p.topics.some(t => t.slug === g.introducedIn));
+    editorPractice(page, p, 'parts');
     if (terms.length) page.append(el('section', { className: 'part-words' }, el('h2', { text: 'Words in this part' }), el('dl', { className: 'word-grid' }, terms.map(g => el('div', {}, el('dt', { text: g.term }), el('dd', { text: g.def }))))));
   };
   /* ------------------------------------------------------------------ Loading topic data for notes and review */
   T.loadScripts = (srcs, done) => {
-    const next = i => { if (i >= srcs.length) { done(); return; } const s = document.createElement('script'); s.src = srcs[i]; s.onload = () => next(i + 1); s.onerror = () => { console.error('Could not load ' + srcs[i]); next(i + 1); }; document.body.append(s); };
+    const next = i => { if (i >= srcs.length) { done(); return; } const s = document.createElement('script'); s.src = srcs[i] + (srcs[i].includes('?') ? '&' : '?') + 'v=20261212-simulator-refresh'; s.onload = () => next(i + 1); s.onerror = () => {
+      const dest=document.getElementById('app');
+      if(dest && !dest.querySelector('.load-warning')) dest.prepend(el('p',{className:'load-warning',role:'alert',text:'Some topics could not load. Reopen this page before continuing or printing.'}));
+      console.error('Could not load ' + srcs[i]); next(i + 1);
+    }; document.body.append(s); };
     next(0);
   };
   const builtTopics = p => p.topics.filter(t => t.built);
@@ -938,6 +1225,7 @@
       }
       list.forEach(d => {
         const qs = (d.check || []).map(q => Object.assign({}, q, {
+          reviewTopic:d._topic,
           q: '<span class="muted" style="font-size:13px;font-weight:600">' + d._topic.id + ' ' + d._topic.title + '</span><br>' + q.q
         }));
         shuffle(qs);
@@ -946,8 +1234,11 @@
       });
       shuffle(first);
       shuffle(remaining);
-      const host = el('div'); quizHost.append(host);
-      T.quiz(host, first.concat(remaining).slice(0, 14), { nextHref: T.testURL(p), nextLabel: 'Go to the Part ' + p.number + ' test →' });
+      const host=el('div');quizHost.append(host);
+      if(!first.length) {host.append(el('p',{text:'The questions could not load. Reopen the review and try again.'}));return;}
+      const total=Math.min(Math.max(first.length,14),first.length+remaining.length);
+      quizHost.querySelector('.intro').textContent=total+' questions in mixed order. You’ll get a link back to any topic you miss.';
+      T.quiz(host, first.concat(remaining).slice(0, total), { nextHref: T.testURL(p), nextLabel: 'Go to the Part ' + p.number + ' test →' });
     });
   };
   function flashcards(terms) {
@@ -970,6 +1261,9 @@
     document.title = 'Project · Part ' + p.number + ' · ' + (CFG.title || TOC.title);
     const app = document.getElementById('app');
     app.append(el('div', { className: 'test-tools no-print' }, el('a', { className: 'button small', href: T.partURL(p), text: '← Part ' + p.number }), T.button('Print', () => window.print(), 'primary small'), data.editor ? el('a', { className: 'button small', href: '#project-editor', text: 'Open the exercise' }) : null, el('span', { className: 'muted', style: 'font-size:14px', text: 'Brief, planning sheets and rubric. Prints on US Letter.' })));
+    app.querySelector('.test-tools').append(helpButton());
+    if(p.number===8) app.querySelector('.test-tools').append(el('details',{className:'project-download'},
+      el('summary',{text:'Using Resolve instead?'}),el('p',{text:'The browser exercise below already has the clips. For a separate Resolve edit, extract the practice folder and import the takes from Source. A timeline JSON file reopens only in the browser exercise.'}),practiceLink()));
     const pg = el('main', { className: 'test-page project' });
     app.append(pg);
     pg.append(el('header', { className: 'test-head' }, el('div', {}, el('div', { className: 'eyebrow', text: 'Part ' + p.number + ' project · ' + p.title }), el('h1', { text: data.title }), el('div', { className: 'muted', style: 'font-size:13px', text: data.time })), el('div', { className: 'who' }, ['Name', 'Team', 'Due'].map(w => el('span', {}, w, el('i'))))));
@@ -987,6 +1281,7 @@
       const exercise = T.renderBlock(Object.assign({ type: 'editor-exercise' }, data.editor));
       app.append(el('section', { id: 'project-editor', className: 'project-editor no-print' }, el('h2', { text: 'Edit your sequence' }), exercise.node));
     }
+    editorPractice(app, p, 'projects');
   };
 
   T.glossaryPage = () => {
@@ -998,7 +1293,7 @@
     const sorted = GLOSSARY.slice().sort((a, b) => a.term.localeCompare(b.term));
     function draw() {
       const q = input.value.trim().toLowerCase();
-      list.replaceChildren(...sorted.filter(g => !q || g.term.includes(q) || g.def.toLowerCase().includes(q)).map(g => {
+      list.replaceChildren(...sorted.filter(g => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q)).map(g => {
         const f = T.findTopic(g.introducedIn);
         return el('div', { className: 'g' }, el('div', {}, el('strong', { text: g.term }), f ? el('small', {}, f.topic.built ? el('a', { href: T.topicURL(f.topic), text: f.topic.id + ' ' + f.topic.title }) : f.topic.id + ' ' + f.topic.title) : null), el('span', { text: g.def }));
       }));

@@ -45,13 +45,13 @@
     teachTitle: 'Leave room for louder words',
     intro: 'Find the highest peak during the loudest phrase.',
     teach:
-      ["[[Gain]] sets how strongly the camera or recorder captures sound. The [[audio level]] meter shows the result, jumping up and down as someone speaks. Each high point is a [[peak]].","If gain is too high, the loudest words hit the top of the meter and get cut off. That harsh distortion is [[clipping]], and you cannot repair it in the edit. If gain is too low, the voice is weak and turning it up later adds hiss. Aim for normal speech peaking around −12 dB, which leaves room for a laugh or a shout.","Set gain during a rehearsal, using the loudest line in the scene. Then keep listening with headphones the whole time. [[Monitoring]] catches what a meter cannot show, such as clothing rubbing on the mic, a buzzing light or a plane overhead. The headphone volume knob only changes what you hear, not what is recorded."],
+      ["[[Gain]] sets how strongly the camera or recorder captures sound. The [[audio level]] meter shows the result, jumping up and down as someone speaks. Each high point is a [[peak]].","If gain is too high, the loudest words hit the top of the meter and get cut off. That harsh distortion is [[clipping]], and you cannot repair it in the edit. If gain is too low, the voice is weak and turning it up later also raises any hiss. Aim for normal speech peaking around −12 dB, which leaves room for a laugh or a shout.","Set gain during a rehearsal, using the loudest line in the scene. Then keep listening with headphones the whole time. [[Monitoring]] catches what a meter cannot show, such as clothing rubbing on the mic, a buzzing light or a plane overhead. The headphone volume knob only changes what you hear, not what is recorded."],
     practiceTitle: "Set the level",
     activities: [
       H.section(
         'Set the gain',
-        'The meters show the recorded signal as the line plays.',
-        H.text('Slide through three recorded levels, play each and watch the meter follow the words.'),
+        'The meter follows the simulated recording. Start with a comfortable playback volume.',
+        H.text('Play the working level first. Compare low and clipped at the same headphone setting. Watch for the ceiling and listen for rough syllables.'),
         {
           type: 'meter-sim',
           takes: [
@@ -116,7 +116,7 @@
       'Use headphone [[monitoring]] as well as the [[audio level]] meter.',
     ],
     realCamera:
-      'Record a short line and a clap. Watch the meter and listen back at a comfortable headphone level.',
+      'Record the loudest line twice. Adjust the gain between takes and keep headphone volume fixed. Show your partner the peak reading and play the cleaner take.',
     sketch: 'Draw safe peaks and flattened peaks.',
     frameLabels: ['Before', 'After'],
     afterTeach: [

@@ -2,7 +2,7 @@ window.TEXTBOOK_PROJECT = {
   "part": "editing-choices-and-story",
   "title": "Music video or recut",
   "time": "Three class periods",
-  "brief": "<p>Make a 60-second edit for a school screening. Either cut two synchronized takes of a song with story or conceptual shots, or recut The Note so the reader’s actions take on a new meaning.</p><p>Before cutting, write the feeling or idea a viewer should take away. Submit the edit and a short log explaining three decisions with timecodes. Ask a classmate what they understood before sharing your plan.</p>",
+  "brief": "<p>Make a 60-second edit for a school screening. Recut The Note from the class share to change what the reader’s actions mean. If you have two synchronized performance takes and permission to use the song, you can cut those with story or conceptual shots instead.</p><p>Before cutting, write the feeling or idea a viewer should take away. Submit the edit and a short log explaining three decisions with timecodes. Hide the timeline. Ask a viewer what changed and which sound continued into the next shot.</p>",
   "requirements": [
     "Choose a [[sequence|sequence]] that lets the audience follow your intended idea.",
     "For music, switch between two aligned takes using [[A/B editing|a-b-editing]]; for The Note, show how [[juxtaposition|juxtaposition]] changes a reaction.",
@@ -12,14 +12,8 @@ window.TEXTBOOK_PROJECT = {
     "Check the [[relevance|relevance]] of cover footage against the lyric, interview line or action.",
     "Record three timecodes with the original choice, revision and viewer effect."
   ],
-  "shotListColumns": [
-    "Time / shot",
-    "Picture and sound",
-    "Why this belongs",
-    "Source / take"
-  ],
-  "shotListRows": 8,
-  "storyboardFrames": 6,
+  "taskSheet": {"title": "Decision log", "columns": ["#", "Time / shot", "Original choice", "Revision", "Viewer response"], "rows": 8},
+  "storyboardFrames": 0,
   "checklist": [
     "Target runtime and intended feeling are recorded.",
     "The first shot gives the viewer a reason to watch.",
@@ -28,7 +22,7 @@ window.TEXTBOOK_PROJECT = {
     "The split edit crosses the intended picture boundary.",
     "The transition and shot lengths fit the changes in the story.",
     "Cover shots illustrate a specific lyric, line or action.",
-    "The exported cut and three time-stamped log entries are ready."
+    "I can play the cut and show three time-stamped log entries."
   ],
   "rubricLevels": [
     "4 · Deliberate",

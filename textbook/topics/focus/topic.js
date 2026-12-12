@@ -45,7 +45,7 @@
         title: 'Autofocus and manual focus',
         intro: 'The camera can choose for you, or you can choose.',
         blocks: [
-          { type: 'text', html: '<p>With [[autofocus]], the camera picks what to make sharp. It is fast, but it often guesses wrong: it may grab the background, or hunt back and forth when someone moves.</p><p>With [[manual focus]], you choose by turning the focus ring on the lens, or by tapping the screen on a phone. On a phone, press and hold to turn on [[focus lock]], so the camera stops changing its mind mid-shot.</p>' },
+          { type: 'text', html: '<p>With [[autofocus]], the camera picks what to make sharp. It is fast, but it often guesses wrong: it may grab the background, or hunt back and forth when someone moves.</p><p>With [[manual focus]], you set the distance yourself using a ring or slider. Tapping a phone screen usually tells autofocus where to aim. On many phones you can press and hold for [[focus lock]] to keep that distance.</p>' },
           { type: 'steps', items: [ 'Frame the shot.', 'Tap the subject’s eyes on the screen.', 'Press and hold until you see “AE/AF Lock” or a lock icon.', 'Record. The focus stays put.' ] },
           { type: 'callout', kind: 'mistake', html: 'Autofocus “hunting” (the picture going soft, then sharp, then soft) ruins a take. Lock the focus before you press record.' }
         ]
@@ -55,7 +55,7 @@
         intro: 'Moving focus during a shot moves the viewer’s eyes.',
         blocks: [
           { type: 'text', html: '<p>A [[rack focus]] shifts the sharp area from one thing to another while the camera rolls. It can reveal something in the background, or move attention from an object to a person’s reaction, all without a cut.</p>' },
-          { type: 'video-segments', media: 'p3-rack-focus', label: 'Rack focus', caption: 'The focus moves from the mug to the person.' }
+          { type: 'camera-study', study: 'focus', label: 'Rack focus', prompt: 'Follow the stripe on the mug, then the reader’s eyes. Drag back to the moment both look soft. Which edges of the picture moved?', answer: 'The stripe softens as the reader gets sharp. The frame stays still. To send attention back to the mug, reverse the pull.' }
         ]
       },
       {
@@ -83,7 +83,7 @@
     check: [
       { media: SHELF, alt: 'The shelves are sharp; the person is blurry.', q: 'This is an interview. What went wrong?', options: ['The focus is on the background, not the person', { text: 'Nothing. It looks fine.', clue: 'Is the person sharp?' }, { text: 'The camera is too high', clue: 'Look at what is sharp.' }], answer: 0, explain: 'Focus on the eyes.' },
       { q: 'What is a rack focus?', options: ['Moving the sharp area from one thing to another during a shot', { text: 'Letting the camera focus by itself', clue: 'That is autofocus.' }, { text: 'Zooming in on a detail', clue: 'A rack focus changes what is sharp, not the size.' }], answer: 0, explain: 'It moves viewers’ eyes without a cut.' },
-      { q: 'On a phone, how do you stop the focus from changing mid-shot?', options: ['Press and hold to lock focus', { text: 'Shake the phone', clue: 'That would make it worse.' }, { text: 'Zoom all the way in', clue: 'Zoom doesn’t lock focus.' }], answer: 0, explain: 'Focus lock holds the sharp area in place.' },
+      { q: 'On the practice phone, how do you stop the focus from changing mid-shot?', options: ['Press and hold to lock focus', { text: 'Shake the phone', clue: 'That would make it worse.' }, { text: 'Zoom all the way in', clue: 'Zoom doesn’t lock focus.' }], answer: 0, explain: 'Focus lock holds the sharp area in place.' },
       { q: 'Where should you focus for a person talking to camera?', options: ['On their eyes', { text: 'On the wall behind them', clue: 'Viewers would look at the wall.' }, { text: 'On their shoes', clue: 'Viewers watch the face.' }], answer: 0, explain: 'Sharp eyes look alive.' }
     ],
     remember: [

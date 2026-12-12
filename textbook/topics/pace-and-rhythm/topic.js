@@ -13,7 +13,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "Which pattern accelerates toward a reveal?",
+      "Which row accelerates toward a reveal?",
       "4 s, 2 s, 1 s",
       "1 s, 2 s, 4 s",
       "The time between cuts keeps getting shorter.",
@@ -64,13 +64,13 @@ Textbook.postTopic({
   "remember": [
     "[[Pace|pace]] changes with the amount of time between cuts.",
     "[[Rhythm|rhythm]] can repeat or break a pattern of shot lengths.",
-    "The music’s [[tempo|tempo]] can guide an edit without requiring a cut on every beat."
+    "Let the music guide the [[rhythm|rhythm]] without cutting on every beat."
   ],
   "objectives": [
     "Compare the pace of two edits of the same material.",
     "Choose shot lengths that build or release energy."
   ],
-  "realCamera": "Recut three shots twice. Make one version calm and one urgent without changing their order.",
+  "realCamera": "Cut three shots twice in the same order. Ask which version feels urgent. Identify the change in shot lengths that produced that feeling.",
   "briefs": [
     [
       "A calm classroom gradually becomes a rush to finish. Which pattern builds that change?",
@@ -107,5 +107,9 @@ Textbook.postTopic({
     "[[Rhythm|rhythm]] is the pattern the shot lengths make. A pattern that gets shorter and shorter (4 seconds, 2, 1) speeds up toward a climax. A pattern that gets longer slows things down. Once viewers feel a rhythm, breaking it stands out: one long shot in the middle of fast cuts makes the audience stop and pay attention.",
     "Music can guide the rhythm. A fast [[tempo|tempo]] invites quicker cuts, but you do not need to cut on every beat. Choose pace from the feeling the scene needs, then watch the whole sequence at normal speed to feel it."
   ],
-  "practiceTitle": "Set the pace"
+  "practiceTitle": "Set the pace",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Shot lengths   /   seconds</text><rect x=\"12\" y=\"34\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"52\" font-size=\"15\" font-weight=\"600\">A</text><rect x=\"96\" y=\"34\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"103.0\" y=\"52\" font-size=\"15\" font-weight=\"600\">4</text><rect x=\"180\" y=\"34\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"187.0\" y=\"52\" font-size=\"15\" font-weight=\"600\">2</text><rect x=\"264\" y=\"34\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#e1d7f3\"/><text x=\"271.0\" y=\"52\" font-size=\"15\" font-weight=\"600\">1</text><rect x=\"12\" y=\"66.5\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"85\" font-size=\"15\" font-weight=\"600\">B</text><rect x=\"96\" y=\"66.5\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"103.0\" y=\"85\" font-size=\"15\" font-weight=\"600\">1</text><rect x=\"180\" y=\"66.5\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#e1d7f3\"/><text x=\"187.0\" y=\"85\" font-size=\"15\" font-weight=\"600\">2</text><rect x=\"264\" y=\"66.5\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"271.0\" y=\"85\" font-size=\"15\" font-weight=\"600\">4</text><rect x=\"12\" y=\"99\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"117\" font-size=\"15\" font-weight=\"600\">C</text><rect x=\"96\" y=\"99\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#e1d7f3\"/><text x=\"103.0\" y=\"117\" font-size=\"15\" font-weight=\"600\">3</text><rect x=\"180\" y=\"99\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"187.0\" y=\"117\" font-size=\"15\" font-weight=\"600\">3</text><rect x=\"264\" y=\"99\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"271.0\" y=\"117\" font-size=\"15\" font-weight=\"600\">3</text><rect x=\"12\" y=\"131.5\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#e1d7f3\"/><text x=\"19.0\" y=\"150\" font-size=\"15\" font-weight=\"600\">D</text><rect x=\"96\" y=\"131.5\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"103.0\" y=\"150\" font-size=\"15\" font-weight=\"600\">1</text><rect x=\"180\" y=\"131.5\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"187.0\" y=\"150\" font-size=\"15\" font-weight=\"600\">4</text><rect x=\"264\" y=\"131.5\" width=\"80\" height=\"27.5\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"271.0\" y=\"150\" font-size=\"15\" font-weight=\"600\">1</text></svg>",
+    "alt": "Shot lengths   /   seconds. A → 4 → 2 → 1. B → 1 → 2 → 4. C → 3 → 3 → 3. D → 1 → 4 → 1."
+  }
 });

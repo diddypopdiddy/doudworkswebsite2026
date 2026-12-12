@@ -104,18 +104,18 @@
   ],
   "check": [
     {
-      "q": "Where would a second camera clip belong in Folder B?",
+      "q": "Where should you create Day 2 to keep it beside Day 1?",
       "options": [
         {
-          "text": "Inside Project with edit.prproj",
-          "clue": "Follow the folder containing another camera original."
+          "text": "Inside Day 1",
+          "clue": "Check which folder the address bar ends with. The highlighted row is still closed."
         },
-        "Beside VID1.mp4 in Source"
+        "In the open Source folder"
       ],
       "answer": 1,
-      "explain": "Source groups the original camera clips.",
-      "svg": foldersPic,
-      "alt": "Source groups the original camera clips."
+      "explain": "A new folder created in Source sits beside Day 1. Opening Day 1 first would put Day 2 inside it.",
+      "svg": D.win11({"crop": [4, 4, 226, 111], "windows": [{"x": 8, "y": 8, "w": 218, "h": 102, "title": "Source", "path": ["Documents", "Race", "Source"], "cmd": false, "cols": [], "items": [{"name": "Day 1", "sel": true}]}]}),
+      "alt": "The window path is Documents, Race, Source. A single folder named Day 1 is highlighted in the list."
     },
     {
       "q": "Your address ends in The Note > Project. Where will New folder put Exports?",
@@ -148,6 +148,6 @@
     "Start a [[search]] high enough to include the missing file."
   ],
   "realCameraTitle": "Try it on your computer",
-  "realCamera": "Build a dated practice folder on your school drive. Create Source, Project and Exports inside it."
+  "realCamera": "Build Source, Project and Exports inside a new project folder on your school drive. Close the window. Find all three again."
 });
 })();

@@ -20,7 +20,15 @@
     teach:
       ["When sound starts or stops suddenly in the middle of a wave, the speaker jumps and you hear a small click, called a [[pop]]. Pops happen at the beginning and end of clips, and wherever you cut two sounds together.","An [[audio fade]] fixes this by changing the volume gradually. A fade-in starts at silence and rises. A fade-out falls to silence. Even a fade of a few frames is enough to remove a pop without anyone noticing it.","A [[crossfade]] joins two clips that overlap: the first fades out while the second fades in, so neither cuts off abruptly. It is the standard way to blend two pieces of music or two background sounds. Keep fades short on speech. A long fade-in can swallow the first word of a sentence."],
     practiceTitle: "Smooth the joins",
-    activities: [],
+    activities: [
+      H.section(
+        'Hear the overlap',
+        'The same two music clips meet at four seconds.',
+        H.text('Listen from second 3 to second 5 in each version. In the second version, trace the outgoing sound with one hand and the incoming sound with the other.'),
+        H.audio('p9-join-cut', 'Straight cut', [{ label: 'Replay the join', from: 3, to: 5 }]),
+        H.audio('p9-join-blend', 'Half-second crossfade', [{ label: 'Replay the join', from: 3, to: 5 }]),
+      ),
+    ],
     rounds: [],
     questions: [
       [
@@ -75,29 +83,29 @@
         task: {
           title: 'Smooth the music join',
           brief:
-            'The beds already overlap from 3.5 to 4 seconds. Apply audio transitions at the outer edges and on both sides of the overlap.',
+            'The beds already overlap from 3.5 to 4 seconds. Apply audio transitions at the outer edges and on both sides of the overlap. Play through the join. What sound did the fade soften or hide?',
           steps: [
             {
               text: 'Fade in the first bed.',
-              hint: 'Drag an Audio Transition from the Effects Library to its left edge.',
+              hint: 'Open Effects and choose Audio Transitions. Drag Cross Fade 0 dB to the left edge of Opening bed.',
               target: T.editorGuide.transition('in', 'Opening bed', 'Cross Fade 0 dB', 'atrans'),
               check: (api) =>
-                api.clips().some((c) => c.name === 'Opening bed' && /^afade/.test(c.transitionIn || '')),
+                api.clips().some((c) => c.name === 'Opening bed' && H.audibleClip(api, c) && api.near(c.end, 4, 1 / api.fps) && /^afade/.test(c.transitionIn || '')),
             },
             {
               text: 'Crossfade the overlapping beds.',
-              hint: 'Fade the first bed out and the second in at the overlap.',
-              target: (api) => api.clips().some((c) => c.name === 'Opening bed' && /^afade/.test(c.transitionOut || '')) ? T.editorGuide.transition('in', 'Closing bed', 'Cross Fade 0 dB', 'atrans') : T.editorGuide.transition('out', 'Opening bed', 'Cross Fade 0 dB', 'atrans'),
+              hint: 'Drag Cross Fade 0 dB to the right edge of Opening bed and the left edge of Closing bed.',
+              target: (api) => api.clips().some((c) => c.name === 'Opening bed' && H.audibleClip(api, c) && api.near(c.end, 4, 1 / api.fps) && /^afade/.test(c.transitionOut || '')) ? T.editorGuide.transition('in', 'Closing bed', 'Cross Fade 0 dB', 'atrans') : T.editorGuide.transition('out', 'Opening bed', 'Cross Fade 0 dB', 'atrans'),
               check: (api) =>
-                api.clips().some((c) => c.name === 'Opening bed' && /^afade/.test(c.transitionOut || '')) &&
-                api.clips().some((c) => c.name === 'Closing bed' && /^afade/.test(c.transitionIn || '')),
+                api.clips().some((c) => c.name === 'Opening bed' && H.audibleClip(api, c) && api.near(c.end, 4, 1 / api.fps) && /^afade/.test(c.transitionOut || '')) &&
+                api.clips().some((c) => c.name === 'Closing bed' && H.audibleClip(api, c) && api.near(c.start, 3.5, 1 / api.fps) && /^afade/.test(c.transitionIn || '')),
             },
             {
               text: 'Fade out the closing bed.',
-              hint: 'Place an Audio Transition at its right edge.',
+              hint: 'Drag Cross Fade 0 dB to the right edge of Closing bed.',
               target: T.editorGuide.transition('out', 'Closing bed', 'Cross Fade 0 dB', 'atrans'),
               check: (api) =>
-                api.clips().some((c) => c.name === 'Closing bed' && /^afade/.test(c.transitionOut || '')),
+                api.clips().some((c) => c.name === 'Closing bed' && H.audibleClip(api, c) && api.near(c.start, 3.5, 1 / api.fps) && /^afade/.test(c.transitionOut || '')),
             },
           ],
         },

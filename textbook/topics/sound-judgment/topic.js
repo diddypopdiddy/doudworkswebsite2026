@@ -21,9 +21,21 @@
     teachTitle: 'Check the whole mix',
     intro: 'Listen once for meaning and again for the exact faults.',
     teach:
-      ["This review puts Part 9 together. Listen to the whole sequence once for meaning, as a viewer would. Then listen again with headphones and stop at every problem. Use the [[waveform]] to find each moment quickly.","Diagnose before you fix, because each fault has its own repair. Rough, crackly words mean the source clipped when it was recorded. Lowering the volume will not fix it, so use a clean take. Words lost under music need [[ducking]]. A line that jumps louder or quieter needs its [[clip volume]] matched to the rest.","Then check every join. A click at a cut needs a short [[audio fade]]. Watch the lips on a later word to confirm [[sync]]. Finally, play the whole [[mix]] from start to finish without stopping, the way the audience will."],
+      ["This review puts Part 9 together. Listen to the whole sequence once for meaning, as a viewer would. Then listen again with headphones and stop at every problem. Use the [[waveform]] to find each moment quickly.","Diagnose before you fix, because each fault has its own repair. Rough words can mean clipping. Solo the source and check whether the distortion remains at a lower volume. Lowering the volume will not fix it, so use a clean take. Words lost under music need [[ducking]]. A line that jumps louder or quieter needs its [[clip volume]] matched to the rest.","Then check every join. A click at a cut needs a short [[audio fade]]. Watch the lips on a later word to confirm [[sync]]. Finally, play the whole [[mix]] from start to finish without stopping, the way the audience will."],
     practiceTitle: "Repair the mix",
-    activities: [],
+    activities: [
+      H.section(
+        'Find the fault by ear',
+        'Play each section. Name the symptom before choosing a repair. Compare the voice with the clean recording below.',
+        H.audio('p9-four-problems', 'Four faults', [
+          { label: '0–2 s', from: 0, to: 2 },
+          { label: '2–4 s', from: 2, to: 4 },
+          { label: '4–6 s', from: 4, to: 6 },
+          { label: '6–10 s', from: 6, to: 10 },
+        ]),
+        H.audio('p9-interview-good', 'Clean sentence'),
+      ),
+    ],
     rounds: [],
     questions: [
       [
@@ -56,7 +68,7 @@
       'Set [[clip volume]] and [[ducking]] for a clear [[mix]].',
       'Check [[audio fade]] edges and [[sync]] before export.',
     ],
-    realCamera: 'Run the listening checklist on a recent edit. Write down the time and fix for one fault.',
+    realCamera: 'Trade edits with a partner. Find one fault without a label. Log the time, cause and repair. Play the same few seconds before and after the change to show what improved.',
     sketch: 'Draw a problem and its corrected waveform or mix setting.',
     frameLabels: ['Before', 'After'],
     hookMedia: H.audioHook(['p9-four-problems', 'Four-fault reel']),
@@ -92,7 +104,7 @@
           'The abrupt edge creates the click.',
         ],
       ),
-      H.text('Apply four repairs to the project timeline.'),
+      H.text('Apply four repairs. Then listen across the join at 5 seconds. The final instruction should follow the first two sentences without a level jump.'),
       {
         type: 'editor-exercise',
         level: 2,
@@ -105,7 +117,7 @@
               media: 'p5-gain-clipped',
               track: 'A1',
               start: 0,
-              duration: 4,
+              duration: 5,
               volume: 1,
               name: 'Damaged original',
             },
@@ -113,12 +125,12 @@
               media: 'p5-gain-good',
               track: 'A2',
               start: 0,
-              duration: 4,
+              duration: 5,
               volume: 0.68,
               name: 'Clean replacement',
             },
-            { media: 'p5-gain-good', track: 'A2', start: 4, duration: 2, volume: 0.18, name: 'Quiet pickup' },
-            { media: 'p9-music-bed', track: 'A3', start: 0, duration: 6, volume: 1, name: 'Music bed' },
+            { media: 'p5-gain-good', track: 'A2', start: 5, in: 5, duration: 3, volume: 0.18, name: 'Quiet pickup' },
+            { media: 'p9-music-bed', track: 'A3', start: 0, duration: 8, volume: 1, name: 'Music bed' },
           ],
         },
         task: {
@@ -133,31 +145,32 @@
               check: (api) =>
                 api.tracks().some((t) => t.name === 'A1' && t.muted) &&
                 api.tracks().some((t) => t.name === 'A2' && !t.muted) &&
-                api.clips('A2').some((c) => c.name === 'Clean replacement' && !c.disabled && c.volume > 0.5),
+                api.clips('A2').some((c) => c.name === 'Clean replacement' && H.audibleClip(api, c) && c.volume > 0.5 && c.start === 0 && c.end === 5),
             },
             {
               text: 'Bring the quiet pickup within range of the replacement.',
-              hint: 'In Inspector, set the pickup volume near 0.68.',
+              hint: 'Select Quiet pickup. Open Inspector and set Volume near 0.68.',
               target: T.editorGuide.volume('Quiet pickup', 0.68),
               check: (api) =>
                 api
                   .clips('A2')
-                  .some((c) => c.name === 'Quiet pickup' && !c.disabled && Math.abs(c.volume - 0.68) <= 0.06),
+                  .some((c) => c.name === 'Quiet pickup' && H.audibleClip(api, c) && c.in === 5 && c.start === 5 && c.end === 8 &&
+                    api.clips('A2').some(r => r.name === 'Clean replacement' && Math.abs(r.volume - c.volume) <= 0.06)),
             },
             {
               text: 'Leave an audible bed below the voice.',
-              hint: 'Reduce the music clip to about 0.20.',
+              hint: 'Select Music bed and set Volume to about 0.20 in Inspector.',
               target: (api) => api.tracks().some((t) => t.name === 'A3' && t.muted) ? { at: 'mute:A3', say: 'Turn <b>M</b> off on A3.' } : T.editorGuide.volume('Music bed', 0.2)(api),
               check: (api) =>
                 api
                   .clips('A3')
                   .some(
-                    (c) => c.name === 'Music bed' && !c.disabled && c.volume >= 0.12 && c.volume <= 0.3,
+                    (c) => c.name === 'Music bed' && H.audibleClip(api, c) && c.start === 0 && c.end === 8 && c.volume >= 0.12 && c.volume <= 0.3,
                   ) && api.tracks().some((t) => t.name === 'A3' && !t.muted),
             },
             {
               text: 'Smooth the abrupt start of the music.',
-              hint: 'Apply an Audio Transition on the left edge of Music bed.',
+              hint: 'Open Effects and choose Audio Transitions. Drag Cross Fade 0 dB to the left edge of Music bed.',
               target: T.editorGuide.transition('in', 'Music bed', 'Cross Fade 0 dB', 'atrans'),
               check: (api) =>
                 api.clips().some((c) => c.name === 'Music bed' && /^afade/.test(c.transitionIn || '')),

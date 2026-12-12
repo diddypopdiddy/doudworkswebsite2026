@@ -31,14 +31,14 @@
         title: 'How often: frame rate',
         intro: 'Video is a fast run of still frames. Frame rate is how many each second.',
         blocks: [
-          { type: 'text', html: '<p>[[Frame rate]] is how many pictures the camera takes each second, measured in [[frames per second]] (fps). Films use 24 fps. Phones and TV often use 30 fps, and sports use 60 fps for smoother movement.</p><p>All four balls below move at the same speed. Only the frame rate is different. Watch how smooth each one looks.</p>' },
+          { type: 'text', html: '<p>[[Frame rate]] is how many pictures the camera takes each second, measured in [[frames per second]] (fps). Many films use 24 fps. Phones and TV often use 30 fps, and sports use 60 fps for smoother movement.</p><p>All four balls below move at the same speed. Only the frame rate is different. Watch how smooth each one looks.</p>' },
           { type: 'fps-demo', rates: [6, 12, 24, 60], caption: 'Low frame rates jump. Higher frame rates look smoother.' },
-          { type: 'callout', kind: 'onset', html: 'Pick one frame rate for the whole project and set it before the first shot. Mixing rates causes stutters in the edit.' }
+          { type: 'callout', kind: 'onset', html: 'Pick a playback rate for the project. Shoot at that rate for regular action. Plan any higher rates you need for slow motion.' }
         ]
       },
       {
         title: 'How blurry: shutter speed',
-        intro: 'Slide the shutter speed and watch the streak.',
+        intro: 'Keep the camera at 24 fps. In these illustrations, only shutter speed changes. Follow the ball’s edge.',
         blocks: [
           { type: 'text', html: '<p>[[Shutter speed]] is how long each picture is exposed to light. A slow shutter, like 1/30 of a second, lets moving things smear: [[motion blur]]. A fast shutter, like 1/1000, freezes them.</p><p>For normal-looking video, use a shutter speed about double the frame rate: at 24 fps, about 1/50. A little blur makes movement look natural.</p>' },
           { type: 'slider-demo', label: 'Illustrated shutter speed', noteLabel: 'Example shutter setting', ends: ['Slow (more blur)', 'Fast (frozen)'], value: 1, stops: [
@@ -46,7 +46,7 @@
             { label: '1/50 second', media: 'p3-shutter-middle', alt: 'A short streak.', note: '<p>The usual choice at 24 fps. A little blur looks natural on screen.</p>' },
             { label: '1/125 second', media: 'p3-shutter-slight', note: '<p>The ball keeps its shape with a faint smear at the edge.</p>' },
             { label: '1/500 second', media: 'p3-shutter-almost', note: '<p>Nearly frozen. A fast speed like this can keep a sports photo sharp.</p>' },
-            { label: '1/1000 second', media: 'p3-shutter-fast', alt: 'Frozen.', note: '<p>Frozen solid. Every drop of water would be sharp.</p>' }
+            { label: '1/1000 second', media: 'p3-shutter-fast', alt: 'Frozen.', note: '<p>At this speed the ball travels very little during each exposure.</p>' }
           ] }
         ]
       },
@@ -54,8 +54,8 @@
         title: 'Slow motion',
         intro: 'Film fast, play back slow.',
         blocks: [
-          { type: 'text', html: '<p>[[Slow motion]] comes from filming at a high frame rate and playing back at a normal one. Film at 60 fps and play at 24 fps, and everything takes two and a half times longer. Film at 120 fps for even slower motion.</p><p>Because each picture is exposed for a shorter time, slow motion needs more light.</p>' },
-          { type: 'video-segments', media: 'p3-fps', label: '24 fps and slow motion', caption: 'The same ball toss at normal speed, then filmed at 60 fps and played back slowly.' }
+          { type: 'text', html: '<p>[[Slow motion]] comes from filming at a high frame rate and playing back at a normal one. Capture one second at 60 fps. Show all 60 frames at 24 fps and the toss lasts 2.5 seconds. Play those same frames at 60 fps and the toss lasts one second. Film at 120 fps for even slower motion.</p><p>At high capture rates you have less time for each exposure. A faster shutter may mean you need more light.</p>' },
+          { type: 'camera-study', study: 'toss', label: 'One-second toss', prompt: 'Play both tosses together. Drag to 1.00 s. Where is the lower ball when the upper clip ends? Drag to the end and compare durations.', answer: 'At one second the second clip has shown 24 of its 60 frames. The ball is still rising. It takes 2.5 seconds to show all 60 at 24 fps.' }
         ]
       },
       {
@@ -94,12 +94,12 @@
       { media: 'p3-shutter-slow', alt: 'A ball smeared into a streak.', q: 'What caused the streak?', options: ['A slow shutter speed', { text: 'A high frame rate', clue: 'Frame rate is how many pictures per second.' }, { text: 'Bad focus', clue: 'The goal post is sharp.' }], answer: 0, explain: 'The ball moved while the picture was exposed.' },
       { q: 'What does frame rate measure?', options: ['How many pictures the camera takes each second', { text: 'How long each picture is exposed', clue: 'That is shutter speed.' }, { text: 'How big the picture is', clue: 'That is resolution.' }], answer: 0, explain: 'Measured in frames per second.' },
       { q: 'At 24 fps, which shutter speed looks most natural?', options: ['About 1/50 second', { text: '1/1000 second', clue: 'Too sharp: movement looks choppy.' }, { text: '1 second', clue: 'Everything would smear.' }], answer: 0, explain: 'Double the frame rate.' },
-      { q: 'How is slow motion made?', options: ['Film at a high frame rate, play back at a normal one', { text: 'Film at a low frame rate', clue: 'That makes movement jumpy or fast.' }, { text: 'Use a slow shutter', clue: 'That makes blur.' }], answer: 0, explain: 'More frames each second stretch out the action.' }
+      { q: 'How is slow motion made?', options: ['Play every frame at a lower rate than capture', { text: 'Film at a low frame rate', clue: 'That makes movement jumpy or fast.' }, { text: 'Use a slow shutter', clue: 'That makes blur.' }], answer: 0, explain: 'Playing 60 captured frames at 24 fps takes 2.5 seconds.' }
     ],
     remember: [
       '[[Frame rate]] is how many pictures each second, in [[frames per second]].',
       '[[Shutter speed]] sets [[motion blur]]: slow smears, fast freezes.',
-      'Film at a high frame rate and play back normally for [[slow motion]].'
+      'For [[slow motion]], show all the frames at a lower rate than you captured them.'
     ],
     realCamera: 'Find your phone’s slow-motion mode. Film a friend tossing a ball, then film it again in normal video. Compare how each one looks.'
   });

@@ -2,9 +2,9 @@ window.TEXTBOOK_PROJECT = {
   "part": "plan-and-shoot",
   "title": "Phones Down at Lunch: shoot packet",
   "time": "About 3 class periods: plan, rehearse, shoot and hand off",
-  "brief": "<p>Plan and shoot a 30-second <strong>Phones Down at Lunch</strong> PSA. A student notices friends at lunch, puts a phone face down and joins the conversation. Help a viewer understand what changes by showing the phone, the student and the group.</p><p>One crew will plan and record the action. Another editor must be able to assemble it from your footage and packet. Keep the same shot number on the storyboard, shot list, slate and continuity log. Include directions for finding the preferred takes.</p>",
+  "brief": "<p>Plan and shoot a 30-second <strong>Phones Down at Lunch</strong> PSA. A student notices friends at lunch, puts a phone face down and joins the conversation. Help a viewer understand what changes by showing the phone, the student and the group.</p><p>One crew will plan and record the action. Another editor must be able to assemble it from your footage and packet. Keep the same shot number on the storyboard, shot list, slate and continuity log. Mark where you saved 15 seconds from the 45-second pitch in lesson 2.03. Give another crew the packet and the path to the teacher’s shared footage. Have them find a preferred take and flag any missing angle.</p>",
   "requirements": [
-    "A 6-panel [[storyboard]] and a numbered [[shot list]] that match.",
+    "A six-panel [[storyboard]] timed to 30 seconds. Match each number to a [[shot list]] row.",
     "A [[sound plan]] naming dialogue or [[voiceover]], room tone, effects and any [[music cue]].",
     "Crew roles: [[director]], [[camera operator]], [[sound recordist]] and a location check.",
     "A [[call sheet]] with time, place, people, gear and props.",
@@ -27,7 +27,7 @@ window.TEXTBOOK_PROJECT = {
     "Crew roles and gear are clear before setup.",
     "We rehearsed the blocking.",
     "We checked frame, focus, exposure and sound before each setup.",
-    "Every take number is on the log.",
+    "Every take has a filename and log row. Use extra sheets as needed.",
     "We have master, closer coverage and B-roll.",
     "The log names the preferred take and any pickup.",
     "Another editor can find every file and note."
@@ -89,7 +89,7 @@ window.TEXTBOOK_PROJECT = {
     "Which document saved the most time on set? Give a specific example.",
     "What would an editor still need from you after reading your continuity log?"
   ],
-  "requirementsTitle": "Hand in the packet and original footage",
+  "requirementsTitle": "Hand in the packet and footage path",
   "worksheets": [
     {
       "title": "Sound plan",

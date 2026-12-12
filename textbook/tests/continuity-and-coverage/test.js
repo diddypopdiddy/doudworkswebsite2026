@@ -11,7 +11,7 @@
       {
         title: 'Section A · Words and facts', note: '(Level 1)',
         items: [
-          { id: 'a-match', type: 'match', level: 1, topic: 'continuity-check', stem: 'Match each description to a word. Two words are not used.',
+          { id: 'a-match', type: 'match', level: 1, obj: 0, topic: 'continuity-check', stem: 'Match each description to a word. Two words are not used.',
             terms: ['establishing shot', 'screen direction', 'axis of action', 'clean frame', 'eyeline match', 'cutting on action', 'master shot', 'continuity error', 'substitution splice', 'cutaway'],
             defs: [
               'A cut from a person looking at something to a shot of that thing.',
@@ -24,7 +24,7 @@
               'Which way a person moves or faces on screen.'
             ] },
           { id: 'a9', type: 'mc', level: 1, topic: 'screen-direction', obj: 0, stem: '“Screen left” means…', options: ['The actor’s left side', 'The left side of the picture as the viewer sees it', 'The left side of the camera operator', 'The direction the camera moves'] },
-          { id: 'a10', type: 'mc', level: 1, topic: 'early-cuts-and-connected-spaces', obj: 0, stem: 'Around 1903, filmmakers like Edwin S. Porter discovered that…', options: ['Films could include synchronized sound', 'Shots of different places can be cut together so they feel connected', 'Every film should be a single shot', 'Color film was cheaper than black and white'] }
+          { id: 'a10', type: 'mc', level: 1, topic: 'early-cuts-and-connected-spaces', obj: 0, stem: 'What did filmmakers such as Edwin S. Porter show by cutting between locations?', options: ['Films could include synchronized sound', 'Shots of different places can be cut together so they feel connected', 'Every film should be a single shot', 'Color film was cheaper than black and white'] }
         ]
       },
       {

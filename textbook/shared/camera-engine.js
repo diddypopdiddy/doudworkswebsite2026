@@ -135,6 +135,8 @@
     },
   };
   const getScene = (id) => T.cameraScenes[id] || T.cameraScenes['note-library'];
+  // Card capacity is stored in equivalent minutes of standard HD.
+  const storageRate = quality => quality.startsWith('4K') ? 5 : 1;
   function minimumFstop(body, zoom) {
     if (body === 'g97') return 3.5 + ((zoom - 12) / 48) * 2.1;
     if (body === 'elph180') return 3.2 + ((zoom - 1) / 7) * 3.7;
@@ -147,7 +149,7 @@
     const profile = T.cameraProfiles[body];
     const light = scene.light;
     const correct = light.correct;
-    const crossing = time >= 5.5 && time <= 7.2;
+    const crossing = !st.setup && time >= 5.5 && time <= 7.2;
     let focus = Number(k.focusDistance) || 2;
     if (k.focusMode !== 'MF' && !k.focusLocked) {
       const layer = scene.layers.find((l) => l.id === k.focusOn) || scene.layers.find((l) => l.subject);
@@ -158,6 +160,7 @@
     if (crossing && !k.exposureLocked && scene === T.cameraScenes['interview-window']) metered -= 1.1;
     if (k.exposureLocked) metered = Number(k.lockedMeter) || 0;
     const manual = profile.manual && ((st.mode === 'video' && k.exposureMode === 'M') || st.mode === 'MANU');
+    const exposureSpeed = Math.max(k.fps, manual ? Number(k.shutter) : 60);
     const fstop = Math.max(minimumFstop(body, k.zoom), Number(k.fstop));
     const nd = body === 'hcx1600' ? Number(k.nd) || 0 : 0;
     let effectiveISO =
@@ -169,7 +172,7 @@
       if (k.iso === 'AUTO' && body !== 'hcx1600')
         effectiveISO = clamp(
           correct.iso *
-            (k.shutter / correct.shutter) *
+            (exposureSpeed / correct.shutter) *
             Math.pow(fstop / correct.fstop, 2) *
             Math.pow(2, nd + k.comp),
           200,
@@ -177,7 +180,7 @@
         );
       stops =
         Math.log2(effectiveISO / correct.iso) +
-        Math.log2(correct.shutter / k.shutter) -
+        Math.log2(correct.shutter / exposureSpeed) -
         2 * Math.log2(fstop / correct.fstop) -
         nd;
     } else stops = Number(k.comp) + metered - nd;
@@ -212,12 +215,13 @@
       clipped: stops + light.highlights > 2.8,
       effectiveISO,
       fstop,
-      shutter: manual ? Number(k.shutter) : 60,
+      minimumFstop: Number(minimumFstop(body, k.zoom).toFixed(2)),
+      shutter: exposureSpeed,
       black: !!st.cap,
       smudge: !!st.smudge,
       grain: Math.max(0, Math.log2(effectiveISO / 1600)),
       zoomScale: clamp(1 + Math.log2(Math.max(0.5, equivalentZoom)) * 0.36, 0.75, 2.1),
-      motionBlur: 250 / (manual ? Number(k.shutter) : 60),
+      motionBlur: 250 / exposureSpeed,
       manual,
     };
   }
@@ -317,7 +321,8 @@
         (x) => x.picture && !x.picture.black && Math.abs(x.picture.stops) <= tol && !x.picture.clipped,
       );
     t.balanced = (tolK = 400) => samples().every((x) => x.picture && Math.abs(x.picture.castK) <= tolK);
-    t.heard = () => !t.slow && samples().every((x) => x.sound && x.sound.level === 'good');
+    t.heard = () => !t.slow && samples().some(x => x.sound?.mediaId) &&
+      samples().every((x) => x.sound && x.sound.level === 'good');
     return t;
   }
   T.createCameraEngine = (block = {}, bodyId) => {
@@ -378,6 +383,9 @@
       scene: sceneId,
       level: block.level || 1,
       clock: 0,
+      // Settings exercises start on the mark, with an audible test line.
+      // Action lessons keep the three-second lead-in and timed entrance.
+      setup: !!block.tasks?.length && !block.callAction && sceneId !== 'ball-toss',
       sceneTime: -3,
       awaitingAction: !!block.callAction,
       power: initial.power !== undefined ? initial.power : true,
@@ -413,7 +421,13 @@
       slot: 1,
       deleted: [],
     };
-    let epoch = 3;
+    let normalQuality = settings.quality;
+    const fitShutter = () => {
+      if (settings.shutter < settings.fps)
+        settings.shutter = profile.shutter.find(v => v >= settings.fps) || settings.fps;
+    };
+    if (s.setup) s.sceneTime = 0;
+    let epoch = -s.sceneTime;
     let takeNumber = 0;
     let lowUsed = 0;
     let linkAt = 0;
@@ -494,6 +508,7 @@
       s.picture = picture(scene, s, s.sceneTime);
       s.sound = sound(scene, s, s.sceneTime);
       s.card.full = s.card.minutes <= 0;
+      s.remainingSeconds = s.card.present ? s.card.minutes * 60 / storageRate(settings.quality) : 0;
     }
     function visibleSlate() {
       if (!s.recording || s.clock - s.recording.clockStart >= 2) return null;
@@ -503,6 +518,7 @@
       return {
         at: s.recording ? s.clock - s.recording.clockStart : 0,
         sceneTime: s.sceneTime,
+        setup: s.setup,
         sceneRunning: !awaitingAction && s.power && !s.playback.open,
         body,
         mode: s.mode,
@@ -564,8 +580,7 @@
       if (reason) s.message += ' Interrupted: ' + reason + '.';
       return true;
     }
-    function record() {
-      if (s.recording) return finish();
+    function readyToCapture() {
       if (!s.power) return fail('Turn the camera on first.');
       if (s.display.asleep) return fail('Camera asleep. Half-press the shutter button to wake it.');
       if (s.battery <= 0 || s.batteryDoor || s.batteryReleased)
@@ -579,6 +594,11 @@
       if (s.card.locked) return fail('Card locked. Remove it and unlock its switch.');
       if (s.card.full || s.card.minutes <= 0)
         return fail('Card full. Swap the card or format it after checking the takes.');
+      return true;
+    }
+    function record() {
+      if (s.recording) return finish();
+      if (!readyToCapture()) return false;
       if (body === 'phone' && s.mode === 'PHOTO') {
         s.photos++;
         log('photo');
@@ -643,7 +663,20 @@
       if (key === 'mic' && value !== 'camera' && !profile.mic)
         return fail('This body has no external microphone socket.');
       if (key === 'nd' && !profile.nd) return fail('This body has no built-in ND switch.');
-      if (key === 'slow' && body !== 'g97') return fail('This practice body does not offer S&Q.');
+      if (key === 'fps' || key === 'slow')
+        return fail('Use Rec Quality or a recording mode to change the frame rate.');
+      if (key === 'iso' && body === 'hcx1600') return fail('Use GAIN on this camcorder.');
+      if (key === 'gain' && !profile.mic) return fail('This practice camera sets sound levels automatically.');
+      if (key === 'headphoneVolume' && !profile.headphones) return fail('This body has no headphone socket.');
+      if (['airplane', 'sideways'].includes(key) && body !== 'phone') return fail('Phone control only.');
+      if (key === 'focusMode' && body === 'phone') return fail('Tap to focus or hold to lock on this phone.');
+      if (key === 'focusMode' && body === 'hcx1600' && !['AFS', 'MF'].includes(value))
+        return fail('Choose AUTO or MANUAL focus on the camcorder.');
+      if (key === 'focusMode' && value === 'MF' && settings.focusMode !== 'MF') {
+        settings.focusDistance = s.picture.focusDistance;
+        settings.focusLocked = false;
+        settings.exposureLocked = false;
+      }
       if (key === 'comp') value = clamp(value, body === 'elph180' ? -2 : -3, body === 'elph180' ? 2 : 3);
       if (key === 'videoGain') {
         if (body !== 'hcx1600') return fail('Video GAIN is a camcorder control.');
@@ -654,8 +687,9 @@
           return fail('High Speed Video is available in Creative Video on this body.');
         value = Number(value);
         settings.slow = !!value;
-        settings.fps = value || 30;
-        settings.quality = value === 120 ? 'HD 120p' : value === 240 ? 'VGA 240p' : 'FHD 30p';
+        settings.quality = value === 120 ? 'HD 120p' : value === 240 ? 'VGA 240p' : normalQuality;
+        settings.fps = value || Number(normalQuality.match(/(\d+)p/)[1]);
+        fitShutter();
       }
       if (key === 'levelBars' && body === 'fz300') {
         settings.levelBars = true;
@@ -668,17 +702,21 @@
         if (settings.focusMode !== 'MF') return fail('Select MF before turning the focus ring.');
         value = clamp(value, 0.5, 50);
       }
-      if (key === 'fstop') value = clamp(value, minimumFstop(body, settings.zoom), profile.fstop[1]);
+      if (key === 'fstop') value = clamp(value, s.picture.minimumFstop, profile.fstop[1]);
       if (key === 'iso' && !profile.iso.some((x) => String(x) === String(value)))
         return fail('That ISO is not available.');
       if (key === 'shutter' && !profile.shutter.includes(Number(value)))
         return fail('That shutter speed is not available.');
+      if (key === 'shutter' && Number(value) < settings.fps)
+        return fail('At ' + settings.fps + ' fps choose 1/' + settings.fps + ' second or faster.');
       if (key === 'quality' && (settings.highSpeed || s.mode === 'SQ'))
         return fail('Leave slow or high-speed mode to change Rec Quality.');
       if (key === 'quality') {
         if (!profile.qualities.includes(value))
           return fail('That recording quality is not available on this body.');
+        normalQuality = value;
         settings.fps = Number(value.match(/(\d+)p/)[1]);
+        fitShutter();
       }
       if (key === 'nd') {
         value = Number(value);
@@ -714,7 +752,7 @@
         return fail('Choose P or M for Exposure Mode.');
       if (typeof settings[key] === 'boolean') value = value === undefined ? !settings[key] : !!value;
       settings[key] = value;
-      if (key === 'zoom') settings.fstop = Math.max(settings.fstop, minimumFstop(body, value));
+      if (key === 'zoom') settings.fstop = Math.max(settings.fstop, Number(minimumFstop(body, value).toFixed(2)));
       if (key === 'kelvin') settings.wb = 'kelvin';
       if (key === 'focusDistance') {
         const nearestLayer = scene.layers
@@ -742,12 +780,16 @@
         }
         if (!turningOn) finish('power off');
         s.power = turningOn;
+        s.display.asleep = false;
+        s.playback.open = false;
+        s.menu = null;
         s.playback.playing = false;
         s.message = s.power ? 'Camera on.' : 'Camera off.';
         log('power', { on: s.power });
       } else if (action === 'cap') {
         setBool(s, 'cap', value);
-        s.message = s.cap ? 'Lens cap on.' : 'Lens uncovered.';
+        s.message = body === 'hcx1600' ? (s.cap ? 'Lens cover closed.' : 'Lens cover open.') :
+          s.cap ? 'Lens cap on.' : 'Lens uncovered.';
         log('cap', { on: s.cap });
       } else if (action === 'record') {
         ok = record();
@@ -764,24 +806,31 @@
         s.playback.playing = false;
         s.menu = null;
         log('wake');
-        if (settings.focusMode !== 'MF') {
+        if (settings.focusMode !== 'MF' && !settings.focusLocked) {
           const target = scene.layers.find((layer) => layer.id === settings.focusOn) || scene.layers[1];
           settings.focusDistance = target.d;
           log('focus', { target: settings.focusOn, distance: settings.focusDistance });
         }
-        s.message = 'Focused. Ready to record.';
+        s.message = settings.focusMode === 'MF' ? 'Manual focus. Check the focus ring.' :
+          settings.focusLocked ? 'Focus is locked.' : 'Focused. Ready to record.';
       } else if (action === 'shutter' && value === undefined) {
-        if (['video', 'SQ', 'VIDEO', 'MANU', 'AUTO'].includes(s.mode) && body !== 'elph180') ok = record();
-        else if (s.power) {
+        // The classroom cameras keep stills and video on separate buttons
+        // in every simulator mode. Only the phone shares a capture control.
+        if (body === 'phone' && s.mode === 'VIDEO') ok = record();
+        else {
+          if (!readyToCapture()) return false;
+          if (body === 'hcx1600') return fail('Use SHUTTER to adjust shutter speed.');
           s.photos++;
           log('photo');
-          s.message = 'Photo taken. Use the motion picture button for a take.';
+          s.message = body === 'phone' ? 'Photo taken. Select VIDEO to record a take.' :
+            s.recording ? 'Photo taken. Video is still recording.' :
+            'Photo taken. Press the red button to record video.';
         }
       } else if (action === 'mode') {
         if (s.recording) return fail('Stop recording before changing mode.');
         if (body === 'phone') value = String(value).toUpperCase();
         if (!profile.modes.includes(value)) return fail('Not used in this lesson.');
-        const wasHighSpeed = !!settings.highSpeed;
+        const wasHighSpeed = !!settings.slow;
         s.mode = value;
         settings.highSpeed = 0;
         settings.slow = value === 'SQ';
@@ -789,12 +838,15 @@
           settings.fps = 60;
           settings.quality = 'FHD 60p';
         } else if (wasHighSpeed) {
-          settings.fps = 30;
-          settings.quality = 'FHD 30p';
+          settings.quality = normalQuality;
+          settings.fps = Number(normalQuality.match(/(\d+)p/)[1]);
         }
+        fitShutter();
         log('dial', { key: 'mode', value });
         s.message = 'Mode: ' + value + '.';
       } else if (action === 'focus') {
+        if (!profile.focus) return fail('This camera uses automatic focus.');
+        if (!s.power || s.playback.open) return fail('Return to a live picture to focus.');
         const layer = scene.layers.find((candidate) => candidate.id === value);
         if (!layer) return fail('Choose a visible focus target.');
         settings.focusOn = value;
@@ -810,7 +862,7 @@
         const locking = value === undefined ? !settings.focusLocked : !!value;
         if (locking) {
           settings.focusDistance = s.picture.focusDistance;
-          settings.lockedMeter = s.picture.stops - settings.comp;
+          settings.lockedMeter = s.picture.stops - settings.comp + (profile.nd ? settings.nd : 0);
         }
         settings.focusLocked = locking;
         settings.exposureLocked = locking;
@@ -841,7 +893,9 @@
         if (!s.power) return fail('Turn the camera on first.');
         setBool(s.playback, 'open', value);
         resetPlayback();
-        s.message = s.takes.length ? 'Choose a take, then play it.' : 'No takes on this card.';
+        s.display.asleep = false;
+        s.message = !s.playback.open ? 'Back to the live picture.' : !s.card.present ? 'No card inserted.' :
+          s.takes.length ? 'Choose a take, then play it.' : 'No recordings yet. Return to the camera to make a take.';
       } else if (action === 'play') {
         if (!s.power || s.recording) return fail('Stop recording with the camera on before playback.');
         const take = s.takes[s.playback.index];
@@ -854,6 +908,7 @@
         s.message = s.playback.playing ? 'Playing take ' + take.n + '.' : 'Playback paused.';
       } else if (action === 'pause') {
         s.playback.playing = false;
+        s.message = 'Playback paused.';
       } else if (action === 'seek' || action === 'step') {
         const take = s.takes[s.playback.index];
         if (take) {
@@ -875,7 +930,7 @@
         const take = s.takes[index];
         if (!take || s.recording || s.card.locked) return fail('That take cannot be deleted now.');
         s.deleted.push(take);
-        const recoveredMinutes = (take.length / 60) * (take.settings.quality.startsWith('4K') ? 5 : 1);
+        const recoveredMinutes = (take.length / 60) * storageRate(take.settings.quality);
         s.card.minutes = Math.min(s.card.capacity, s.card.minutes + recoveredMinutes);
         s.takes.splice(index, 1);
         s.last = s.takes[s.takes.length - 1] || null;
@@ -897,10 +952,11 @@
         const open = value === undefined ? !s.cardDoor : !!value;
         if (open && profile.sharedCardBatteryDoor && s.power)
           return fail('Turn the camera off before opening the shared card / battery door.');
-        if (open && s.recording) finish('card door', true);
+        const lostRecording = open && !!s.recording;
+        if (lostRecording) finish('card door', true);
         s.cardDoor = open;
         if (profile.sharedCardBatteryDoor) s.batteryDoor = open;
-        s.message = open ? 'Card door open.' : 'Card door closed.';
+        if (!lostRecording) s.message = open ? 'Card door open.' : 'Card door closed.';
       } else if (action === 'batteryDoor' || action === 'batteryRelease') {
         if (profile.batteryAccess === 'internal') return fail('This phone has an internal battery.');
         if (s.power) return fail('Turn the camera off before changing the battery.');
@@ -980,6 +1036,7 @@
         setBool(s, 'whiteCard', value);
         s.message = s.whiteCard ? 'White card fills the centre frame.' : 'White card removed.';
       } else if (action === 'whiteSet') {
+        if (!s.power || s.cap || s.playback.open) return fail('Turn on the live camera and uncover the lens first.');
         if (!s.whiteCard) return fail('Hold the white card in the centre frame first.');
         if (body === 'hcx1600' && settings.wb === 'Ach') settings.whiteA = scene.light.kelvin;
         else if (body === 'hcx1600' && settings.wb === 'Bch') settings.whiteB = scene.light.kelvin;
@@ -999,6 +1056,8 @@
           ? 'Slate ready: ' + s.slate.shot + ', take ' + s.slate.take + '.'
           : 'Slate removed.';
       } else if (action === 'callAction') {
+        if (!s.power || s.playback.open) return fail('Return to a live picture before calling action.');
+        s.setup = false;
         awaitingAction = false;
         s.awaitingAction = false;
         if (s.recording) {
@@ -1032,7 +1091,7 @@
     function tick(seconds) {
       let remaining = Math.max(0, Number(seconds) || 0);
       while (remaining > 0.000001) {
-        const delta = Math.min(0.1, remaining);
+        const delta = Math.min(0.1, remaining, s.recording ? s.remainingSeconds : Infinity);
         remaining -= delta;
         s.clock += delta;
         const idle = !s.recording && !s.playback.open;
@@ -1047,7 +1106,7 @@
         else {
           if (awaitingAction) epoch += delta;
           s.sceneTime = s.clock - epoch;
-          if (!s.recording && s.sceneTime > scene.action.length) {
+          if (!s.setup && !s.recording && s.sceneTime > scene.action.length) {
             epoch += scene.action.length + 3;
             s.sceneTime = s.clock - epoch;
           }
@@ -1055,8 +1114,9 @@
         }
         if (s.recording) {
           s.recording.length = s.clock - s.recording.clockStart;
-          const cardRate = settings.quality.startsWith('4K') ? 5 : 1;
+          const cardRate = storageRate(settings.quality);
           s.card.minutes = Math.max(0, s.card.minutes - (delta / 60) * cardRate);
+          if (s.card.minutes < 1e-10) s.card.minutes = 0;
           refresh();
           sample();
           if (s.battery < 0.1) lowUsed += delta;
@@ -1076,8 +1136,8 @@
         if (s.power && playback.open && playback.playing && take) {
           const previousTime = playback.time;
           playback.time = clamp(playback.time + delta * playback.speed, 0, take.duration);
-          if (playback.time > previousTime) {
-            take.markPlayed(previousTime, playback.time, playback.soundOn && playback.speed === 1);
+          if (playback.time > previousTime && playback.speed === 1) {
+            take.markPlayed(previousTime, playback.time, playback.soundOn);
           }
           if (playback.time >= take.duration - 0.00001) {
             playback.time = take.duration;
@@ -1120,6 +1180,7 @@
       const frameSound = take ? sound(scene, frameState, sceneTime) : s.sound;
       return {
         svg: T.cameraFrame(sceneId, Object.assign({}, frameState, { picture: framePicture }), sceneTime, {
+          playback: playback.open, empty: playback.open && !take,
           slate,
         }),
         time: sceneTime,
@@ -1128,11 +1189,11 @@
         whiteCard: !!frameState.whiteCard,
         slate,
         sound: Object.assign({}, frameSound, {
-          audible: !!s.power && (take ? playback.playing && playback.soundOn : settings.headphones),
+          audible: !!s.power && (playback.open ? !!take && playback.playing && playback.soundOn && playback.speed === 1 : settings.headphones),
           monitored: take ? playback.soundOn : frameSound.monitored,
         }),
         take,
-        playback: !!take,
+        playback: playback.open,
         duration: take ? take.duration : 0,
       };
     }
@@ -1205,7 +1266,24 @@
       s.last = t;
     });
     s.card.takes = s.takes;
-    return { s, act, tick, frame, profile, scene };
+    // Coordinates in the uncropped 640 × 360 scene. Keep the chair as the
+    // reader's focus mark while waiting for the actor to enter.
+    function focusTarget(x, y) {
+      if (sceneId === 'interview-window') {
+        if (x >= 360 && x <= 580 && y >= 28 && y <= 239) return 'window';
+        return x >= 170 && x < 360 && y >= 110 ? 'reader' : 'wall';
+      }
+      if (sceneId === 'ball-toss') {
+        const u = clamp((s.sceneTime - 2) / 4, 0, 1);
+        if (Math.hypot(x - 135 - u * 365, y - 208 + 600 * u * (1 - u)) < 32) return 'ball';
+        return (x < 160 || x > 480) && y > 130 ? 'reader' : 'wall';
+      }
+      if (x >= 45 && x <= 175 && y >= 232) return 'mug';
+      const actor = -40 + clamp((s.sceneTime - 2) / 2.5, 0, 1) * 380;
+      if (!s.setup && s.sceneTime >= 2 && Math.abs(x - actor) < 46 && y > 100) return 'reader';
+      return x >= 207 && x <= 460 && y >= 110 ? 'reader' : 'shelves';
+    }
+    return { s, act, tick, frame, profile, scene, focusTarget };
   };
 
   // Drawn scene layers remain independently blurred. No remote fonts, photos, or pixel reads.
@@ -1252,6 +1330,8 @@
       (st.display && (!st.display.open || st.display.asleep || st.display.on !== 'monitor'))
     )
       return wrap('<rect width="640" height="360" fill="#080a0d"/>');
+    if (options.empty) return wrap('<rect width="640" height="360" fill="#0d1722"/><text x="320" y="165" fill="#fff" text-anchor="middle" font-family="sans-serif" font-size="30">' +
+      (st.card.present ? 'No recordings yet' : 'No card inserted') + '</text>');
     if (st.cap || p.black) return wrap('<rect width="640" height="360" fill="#080a0d"/>');
     const fps = Number(k.fps) || 30,
       tm = Math.floor(time * fps + 0.0000001) / fps;
@@ -1307,21 +1387,21 @@
       }
       content += group('shelves', shelves);
       const phase = clamp((tm - 2) / 2.5, 0, 1),
-        x = tm < 2 ? -60 : -40 + phase * 380,
-        seated = tm >= 4.5;
+        x = st.setup ? 340 : tm < 2 ? -60 : -40 + phase * 380,
+        seated = st.setup || tm >= 4.5;
       let reader =
         '<rect x="300" y="219" width="83" height="96" rx="9" fill="#465260"/>' +
         person(x, seated ? 205 : 168, 1.2, '#365a85', seated, tm);
       reader +=
         '<path d="M230 280 L440 280 L460 307 L208 307Z" fill="#ba9870"/><path d="M230 306v54 M437 306v54" stroke="#70553b" stroke-width="12"/>';
-      const open = tm >= 6.5;
+      const open = st.setup || tm >= 6.5;
       reader +=
         '<path d="M318 268 l42 ' +
         (open ? -6 : 0) +
         ' l39 9 l-40 9 l-41 -8Z" fill="' +
         (open ? '#f1e8d5' : '#6c5545') +
         '" stroke="#70594c" stroke-width="2"/>';
-      if (tm >= 8) {
+      if (!st.setup && tm >= 8) {
         const drop = clamp((tm - 8) / 1, 0, 1);
         reader +=
           '<rect x="' +
@@ -1340,7 +1420,7 @@
         'mug',
         '<ellipse cx="104" cy="340" rx="54" ry="10" fill="#53473f" opacity=".25"/><path d="M67 264H128V330Q98 346 67 330Z" fill="#e8e8da" stroke="#a0a89f" stroke-width="3"/><ellipse cx="98" cy="264" rx="30" ry="9" fill="#52443a"/><path d="M128 276 Q164 272 153 309 Q145 323 129 312" fill="none" stroke="#e8e8da" stroke-width="11"/><path d="M69 298H126" stroke="#ba8246" stroke-width="12"/>',
       );
-      if (tm >= 5.5 && tm <= 7.2)
+      if (!st.setup && tm >= 5.5 && tm <= 7.2)
         content += person(((tm - 5.5) / 1.7) * 820 - 90, 205, 1.8, '#e7e2d2', false, tm);
     } else if (sceneId === 'interview-window') {
       content += group(
@@ -1356,7 +1436,7 @@
         '<rect x="177" y="230" width="171" height="130" rx="16" fill="#4b514d"/>' +
           person(265, 212 + Math.sin(tm * 1.2) * 0.7, 1.75, '#435f78', true, tm),
       );
-      if (tm >= 5.5 && tm <= 7.2)
+      if (!st.setup && tm >= 5.5 && tm <= 7.2)
         content += person(((tm - 5.5) / 1.7) * 820 - 90, 205, 1.8, '#fff8e8', false, tm);
     } else {
       content += group(
@@ -1367,19 +1447,22 @@
         'reader',
         person(95, 216, 1.15, '#426683', false, tm) + person(550, 216, 1.15, '#a8664c', false, tm),
       );
-      const t = mod(Math.max(0, tm - 2), 4) / 4,
+      const t = clamp((tm - 2) / 4, 0, 1),
         x = 135 + t * 365,
-        y = 208 - Math.sin(t * Math.PI) * 150;
+        y = 208 - 600 * t * (1 - t);
       let trail = '';
-      for (let i = 4; i > 0; i--)
+      // Sample the arc backwards across a single exposure, stopping at release.
+      for (let i = 4; i > 0 && t > 0 && t < 1; i--) {
+        const earlier = Math.max(0, t - i / (16 * p.shutter));
         trail +=
           '<circle cx="' +
-          (x - i * p.motionBlur * 1.8) +
+          (135 + 365 * earlier) +
           '" cy="' +
-          y +
+          (208 - 600 * earlier * (1 - earlier)) +
           '" r="13" fill="#b3572d" opacity="' +
           (0.12 - i * 0.018) +
           '"/>';
+      }
       content += group(
         'ball',
         trail +
@@ -1399,7 +1482,7 @@
       );
     }
     let effects = '';
-    if (k.zebras)
+    if (k.zebras && !options.playback)
       effects +=
         '<rect width="640" height="360" fill="url(#' +
         uid +
@@ -1427,7 +1510,7 @@
         esc(options.slate.take) +
         '</text></g>';
     const scale = p.zoomScale || 1;
-    const zebraDefs = k.zebras
+    const zebraDefs = k.zebras && !options.playback
       ? '<filter id="' +
         uid +
         'threshold" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .2126 .7152 .0722 0 0"/><feComponentTransfer><feFuncA type="discrete" tableValues="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1"/></feComponentTransfer></filter><mask id="' +
@@ -1459,7 +1542,8 @@
         content +
         '</g>' +
         effects +
-        '</g>',
+        '</g>' +
+        (k.grid && !options.playback ? '<path d="M213.33 0V360 M426.67 0V360 M0 120H640 M0 240H640" stroke="white" stroke-width="2" opacity=".8"/>' : ''),
     );
   };
 })();

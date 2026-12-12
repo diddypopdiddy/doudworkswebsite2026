@@ -13,7 +13,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "A science PSA asks why the water turned blue. Which first shot invites that question?",
+      "Which opening makes us wonder why the water changes color?",
       "Blue drops spreading in a clear cup",
       "A long staff credit list",
       "The unexplained visible change gives viewers a reason to stay.",
@@ -70,7 +70,7 @@ Textbook.postTopic({
     "Identify the question an opening creates.",
     "Choose an ending that fulfills the project’s purpose."
   ],
-  "realCamera": "Write two five-second openings for the same video. Ask which one makes a partner want to watch.",
+  "realCamera": "Show two five-second openings without explaining the story. Ask what each viewer expects next. Which final image answers that question?",
   "briefs": [
     [
       "A lost-and-found PSA wants students to recognize a problem. How might it open?",
@@ -107,5 +107,9 @@ Textbook.postTopic({
     "A [[cold open|cold-open]] starts with a scene before the title or introduction. Many shows open this way to grab attention, then roll the title once viewers are interested. Long logos and credit lists at the start lose viewers.",
     "The [[ending|ending]] should pay off the opening. If the video asks “who wrote the note?”, the ending should answer it. Videos with a goal, such as a public service announcement or a club advert, should end with a clear next step: a time, a place or a website."
   ],
-  "practiceTitle": "Choose the opening and ending"
+  "practiceTitle": "Choose the opening and ending",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Opening options   /   water test</text><rect x=\"12\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">A   Staff list</text><rect x=\"180\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"187.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">B   School logo</text><rect x=\"12\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">C   Blue drops</text><rect x=\"180\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"187.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">D   Greeting</text></svg>",
+    "alt": "Opening options   /   water test. A   Staff list → B   School logo. C   Blue drops → D   Greeting."
+  }
 });

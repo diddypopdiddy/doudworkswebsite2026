@@ -275,15 +275,15 @@ window.TEXTBOOK_TEST = {
           "level": 3,
           "topic": "ingest-and-verify-media",
           "obj": 1,
-          "stem": "Source and the card both have 18 clips. One Source clip won’t play. What should you do first?",
+          "stem": "Source and the class share both have 18 clips. One Source clip won’t play. What should you do first?",
           "options": [
-            "Format the card because the counts match.",
-            "Copy that clip again and play it before clearing the card.",
+            "Skip the playback check because the counts match.",
+            "Copy clip 04 again from the share and play the new copy.",
             "Rename the clip and delete the original.",
             "Only watch another clip with the same extension."
           ],
-          "alt": "Card: 18 clips. Source: 18 clips, 04 fails to play.",
-          "svg": Textbook.draw.editCards("Camera to drive", [["Card","18 clips"],["Source","18 clips","04 won’t open"]])
+          "alt": "Class share: 18 clips. Source: 18 clips, 04 fails to play.",
+          "svg": Textbook.draw.editCards("Share to drive", [["Class share","18 clips"],["Source","18 clips","04 won’t open"]])
         },
         {
           "id": "c2",

@@ -93,6 +93,6 @@
       'Zoomed in? Check the headroom again.',
       'In a close-up, [[crop]] the hair if you must, never the chin.'
     ],
-    realCamera: 'Frame a friend from the chest up. Take one photo with too much headroom, one with too little, and one just right. Then zoom in and fix the headroom again.'
+    realCamera: 'Make three crops of one chest-up photo. Leave too much space above the head, then clip the hair, then leave a small gap. Keep the face the same size. Which crop gives the eyes the most natural position? Point to a frame edge to explain.'
   });
 })();

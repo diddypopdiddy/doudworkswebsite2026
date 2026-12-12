@@ -2,7 +2,7 @@ window.TEXTBOOK_PROJECT = {
   "part": "recording-sound",
   "title": "Clean sound",
   "time": "About 2 class periods",
-  "brief": "<p>Record a 30-second answer on a lav or close phone mic. Also capture 30 seconds of room tone and two natural sounds that belong to this setting.</p><p>Submit the raw files and a sound log. For each file, note the microphone position, the strongest expected sound, and any noise you heard or prevented.</p>",
+  "brief": "<p>Record a 30-second answer on a lav or close phone mic. Also capture 30 seconds of room tone and two natural sounds that belong to this setting.</p><p>Play all four files for a partner. Have them repeat a line and identify both sounds. If they miss one, adjust the mic or location and try again. Submit the raw files and log. For each file, note the microphone position, the strongest expected sound, and any noise you heard or prevented.</p>",
   "requirements": [
     "Clear [[dialogue]].",
     "A close microphone with sensible [[mic distance]].",
@@ -11,14 +11,8 @@ window.TEXTBOOK_PROJECT = {
     "Two useful [[natural sound]] recordings.",
     "A written noise check."
   ],
-  "shotListColumns": [
-    "Filename / take",
-    "Source and mic position",
-    "Peak / noise heard",
-    "Keep or retake"
-  ],
-  "shotListRows": 8,
-  "storyboardFrames": 6,
+  "taskSheet": {"title": "Sound log", "columns": ["#", "Filename / take", "Source and mic position", "Peak / noise heard", "Keep or retake"], "rows": 8},
+  "storyboardFrames": 0,
   "checklist": [
     "Microphone is close.",
     "Headphones were used.",

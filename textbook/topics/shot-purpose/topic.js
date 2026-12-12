@@ -73,6 +73,6 @@
       'Give viewers the [[visual information]] the story needs.',
       'Choose [[motivated shots|motivated-shot]], not just cool ones.'
     ],
-    realCamera: 'Write a three-line story, like “I lose my keys. I search. I find them in my shoe.” Plan one shot for each line and write its purpose. Then film it.'
+    realCamera: 'A student reaches a locked classroom, sees a sign saying “Rehearsal moved” and races away. Plan three shots. Write one new fact each shot must reveal. Film the sequence and ask a partner to retell it without hearing your plan.'
   });
 })();

@@ -209,7 +209,7 @@ window.TEXTBOOK_TEST = {
           "level": 3,
           "topic": "examples-and-requirements",
           "obj": 1,
-          "stem": "The 45-second edit meets the brief, but the required captions are missing. What would you do before handing it in?",
+          "stem": "The 45-second edit meets the time limit, but the required captions are missing. What would you do before handing it in?",
           "options": [
             "Submit without captions.",
             "Add and check the captions in the exported MP4.",

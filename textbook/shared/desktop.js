@@ -260,6 +260,15 @@
     nodes.set(c.id, c);
     return c;
   }
+  // Search results can contain both a folder and its children. Act on each subtree once.
+  function rootsOf(nodes) {
+    const set = new Set(nodes.filter(n => n && !n.virtual));
+    return [...set].filter(n => {
+      for (let p = n.parent; p; p = p.parent) if (set.has(p)) return false;
+      return true;
+    });
+  }
+  const ejectable = n => n && n.drive && ['sd', 'usb'].includes(n.drive.kind);
   const driveLabel = node => node.name + ' (' + node.drive.letter + ':)';
 
   /* ------------------------------------------------------------------ item surfaces (the desktop and each Explorer content area)
@@ -313,7 +322,8 @@
     }
     down(e) {
       const sim = this.sim;
-      if (e.target.closest('.w11-rename, .w11-colhead, .w11-nohit')) return;
+      if ((e.pointerType === 'touch' && e.isPrimary === false) || e.target.closest('.w11-rename, .w11-colhead, .w11-nohit')) return;
+      clearTimeout(this.renameTimer);
       let button = e.button;
       if (IS_MAC && button === 0 && e.ctrlKey) button = 2;
       sim.closeMenu(); sim.closeStart();
@@ -333,7 +343,9 @@
           return;
         }
         if (!modClick(e) && !e.shiftKey) this.clear();
-        this.marquee(e);
+        if (e.pointerType === 'touch') {
+          sim.track(e, { onHold: () => sim.bgMenu(this, e.clientX, e.clientY) });
+        } else this.marquee(e);
         return;
       }
       const key = itemEl.dataset.key, was = this.sel.has(key), only = was && this.sel.size === 1;
@@ -347,23 +359,38 @@
       else pending = 'single';
       this.focus = key;
       this.sync();
-      const onLabel = !!e.target.closest('.w11-label');
+      const onLabel = !!e.target.closest('.w11-label'), touch = e.pointerType === 'touch' && !e.target.closest('.w11-cb');
       sim.track(e, {
         surface: this, entry: this.entry(key), button,
+        onHold: touch ? () => {
+          this.lastTap = null;
+          sim.itemMenu(this, e.clientX, e.clientY);
+        } : null,
         onClick: ev => {
           clearTimeout(this.renameTimer);
+          if (touch) {
+            const now = Date.now(), last = this.lastTap;
+            this.lastTap = { key, at: now };
+            if (last && last.key === key && now - last.at < 480) {
+              this.lastTap = null;
+              this.ignoreDoubleUntil = now + 650;
+              this.dbl(e, true);
+              return;
+            }
+          }
           if (pending === 'toggle') { const s = new Set(this.sel); s.delete(key); this.set(s, key); sim.log('select-toggle', {}); }
           if (pending === 'single') {
             this.set([key], key);
             // A second, slower click on the name of the only selected item starts a rename, as in Windows.
-            if (only && onLabel && this.selAt && this.selAt.key === key && Date.now() - this.selAt.t > 700) this.renameTimer = setTimeout(() => this.startRename(key), 520);
+            if (!touch && only && onLabel && this.selAt && this.selAt.key === key && Date.now() - this.selAt.t > 700) this.renameTimer = setTimeout(() => this.startRename(key), 520);
             this.selAt = { key, t: Date.now() };
           }
           if (button === 2) sim.itemMenu(this, ev.clientX, ev.clientY);
         }
       });
     }
-    dbl(e) {
+    dbl(e, fromTap) {
+      if (!fromTap && Date.now() < this.ignoreDoubleUntil) return;
       clearTimeout(this.renameTimer);
       if (e.target.closest('.w11-rename, .w11-colhead, .w11-cb')) return;
       const itemEl = e.target.closest('[data-key]');
@@ -408,12 +435,18 @@
       if (ctrl && e.shiftKey && lk === 'c') { sim.copyAsPath(this.nodes()); return true; }
       if (ctrl && lk === 'c') { sim.setClip(this.nodes(), 'copy'); return true; }
       if (ctrl && lk === 'x') { sim.setClip(this.nodes(), 'cut'); return true; }
-      if (ctrl && lk === 'v') { if (folder) sim.paste(folder, this); return true; }
+      if (ctrl && lk === 'v') {
+        if (folder) e.shiftKey ? sim.pasteShortcut(folder) : sim.paste(folder, this);
+        return true;
+      }
+      if (k === 'Escape' && sim.clipboard?.mode === 'cut') {
+        sim.clipboard = null; sim.refresh(); return true;
+      }
       if (ctrl && lk === 'z') { sim.undo(); return true; }
       if (ctrl && e.shiftKey && lk === 'n') { if (folder) sim.newItem(folder, 'folder', this); return true; }
       if (k === 'Delete') { if (this.sel.size) sim.deleteNodes(this.nodes(), e.shiftKey); return true; }
       if (k === 'F2') { if (this.sel.size) this.startRename(this.sel.has(this.focus) ? this.focus : [...this.sel][0]); return true; }
-      if (k === 'Enter' && e.altKey) { const en = this.selected()[0]; sim.properties(en ? en.node : folder); return true; }
+      if (k === 'Enter' && e.altKey) { const en = this.selected()[0]; if (en || folder) sim.properties(en ? en.node : folder, en?.rec); return true; }
       if (k === 'Enter') { this.openSelection(); return true; }
       if ((k === 'F10' && e.shiftKey) || k === 'ContextMenu') {
         const el = this.focus && this.sel.has(this.focus) ? this.elFor(this.focus) : null;
@@ -425,7 +458,7 @@
       if (k === 'F5') { sim.refresh(); return true; }
       const dirs = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Home: 'home', End: 'end' };
       if (dirs[k]) { this.move(dirs[k], e); return true; }
-      if (k === ' ' && ctrl) { if (this.focus) { const s = new Set(this.sel); if (s.has(this.focus)) s.delete(this.focus); else s.add(this.focus); this.set(s, this.focus); } return true; }
+      if (k === ' ' && ctrl) { if (this.focus) { const s = new Set(this.sel); if (s.has(this.focus)) s.delete(this.focus); else s.add(this.focus); this.set(s, this.focus); sim.log('select-toggle', { via: 'keyboard' }); } return true; }
       if (k.length === 1 && !ctrl && !e.altKey && /\S/.test(k)) { this.typeAhead(k); return true; }
       return false;
     }
@@ -441,13 +474,18 @@
       if (!ents.length) return;
       const cur = this.focus && ents.some(x => x.key === this.focus) ? this.focus : null;
       let next;
-      if (!cur) next = ents[0].key;
+      if (!cur) next = ents[dir === 'end' ? ents.length - 1 : 0].key;
       else if (dir === 'home') next = ents[0].key;
       else if (dir === 'end') next = ents[ents.length - 1].key;
       else next = this.neighbor(cur, dir, ents);
       if (!next) return;
       this.focus = next;
-      if (e.shiftKey) this.sel = new Set(this.range(this.anchor || cur || next, next));
+      if (e.shiftKey) {
+        this.anchor ||= cur || next;
+        const range = this.range(this.anchor, next);
+        this.sel = new Set(modKey(e) ? [...this.sel, ...range] : range);
+        this.sim.log('select-range', { add: modKey(e), via: 'keyboard' });
+      }
       else if (!modKey(e)) { this.sel = new Set([next]); this.anchor = next; }
       this.sync();
       this.scrollTo(next);
@@ -505,7 +543,9 @@
       ta.setSelectionRange(0, full && !n.folder && extOf(n.name) ? baseOf(n.name).length : ta.value.length);
       fit();
       let busy = false, ended = false;
-      const finish = async commit => {
+      const finish = async (commit, step = 0) => {
+        const entries = this.entries();
+        const next = step && entries[(entries.findIndex(x => x.key === key) + step + entries.length) % entries.length];
         if (busy || ended) return;
         busy = true;
         if (commit) {
@@ -518,10 +558,15 @@
         sim.refresh();
         this.selectNodes([n]);
         if (this.o.focusSelf) this.o.focusSelf();
+        if (next && next.node !== n) {
+          this.selectNodes([next.node]);
+          this.startRename(next.key);
+        }
       };
       ta.addEventListener('keydown', ev => {
         ev.stopPropagation();
-        if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); finish(true); }
+        if (ev.isComposing) return;
+        if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); finish(true, ev.key === 'Tab' ? (ev.shiftKey ? -1 : 1) : 0); }
         else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
       });
       ta.addEventListener('beforeinput', ev => {
@@ -539,7 +584,7 @@
   /* ------------------------------------------------------------------ the simulation */
   class Sim {
     constructor(block) {
-      this.block = block;
+      this.block = block.freePractice ? { ...block, tasks: [], open: [] } : block;
       this.windows = [];
       this.wrap = h('section', { class: 'w11-wrap' });
       this.wrap._sim = this; // for the automated checks in specs/checks
@@ -569,20 +614,32 @@
       reset.onclick = () => this.restart();
       this.fullBtn = full;
       this.makeGuide();
+      this.drivesEl = h('span', { class: 'w11-headbtns' });
       this.head = h('div', { class: 'w11-head' },
+        this.block.freePractice ? h('div', { class: 'practice-bar' },
+          h('a', { href: T.url('index.html'), text: '← Textbook' }),
+          h('h1', { text: 'Windows desktop' }), h('span', { class: 'practice-note', text: 'Simulated files' })) :
         h('div', { class: 'w11-headtitle' }, h('strong', { text: this.block.title || 'Practice desktop' }), h('span', { text: 'Works like Windows 11. Files here are practice copies.' })),
-        h('div', { class: 'w11-headbtns' }, this.guide && this.guide.switchEl, full, reset));
+        h('div', { class: 'w11-headbtns' }, this.guide && this.guide.switchEl, this.drivesEl, full, reset));
       this.tasksEl = h('div', { class: 'w11-tasks' });
-      this.help = h('details', { class: 'w11-help' }, h('summary', { text: 'Mouse and keyboard help' }), h('div', { class: 'w11-helpgrid', html: [
+      this.help = h('details', { class: 'w11-help' }, h('summary', { text: 'Mouse, touch and keyboard help' }), h('div', { class: 'w11-helpgrid', html: [
+        ['Tap or double-tap', 'Select or open an item. Hold an item or an empty spot for its menu.'],
+        ['Touch selection', 'Turn on View → Show → Item check boxes to select several items.'],
+        ['Copy without dragging', 'Open the item menu, choose Copy, then open the destination folder’s menu and choose Paste.'],
         ['Click', 'Select one item'], ['Double-click or Enter', 'Open'], ['Ctrl + click', 'Add or remove one item from the selection'], ['Shift + click', 'Select everything between two items'],
         ['Ctrl + Shift + click', 'Add a range to what is already selected'], ['Drag on empty space', 'Draw a box to select several items'], ['Ctrl + A', 'Select all'], ['Right-click or Shift + F10', 'Show the menu for an item'],
         ['Drag', 'Move on the same drive, copy to another drive'], ['Ctrl while dragging', 'Copy'], ['Shift while dragging', 'Move'], ['Right-drag', 'Choose Copy here or Move here'],
-        ['Ctrl + C, Ctrl + X, Ctrl + V', 'Copy, cut, paste'], ['Ctrl + Z', 'Undo'], ['F2', 'Rename'], ['Delete', 'Send to the Recycle Bin'],
+        ['Ctrl + C, Ctrl + X, Ctrl + V', 'Copy, cut, paste'], ['Ctrl + Z', 'Undo'], ['F2', 'Rename'], ['Delete', 'Local files go to the Recycle Bin. Other drives ask before permanent deletion.'],
+        ['Esc', 'Cancel a drag or cut'], ['Tab during rename', 'Save the name and rename the next item'],
+        ['Alt while dragging', 'Create a shortcut'], ['Shift + arrow', 'Extend a selection'],
+        ['Reconnect', 'After ejecting a practice drive, reconnect it above the desktop'],
         ['Ctrl + Shift + N', 'New folder'], ['Alt + Enter', 'Properties'], ['Alt + Left arrow or Backspace', 'Back'], ['Alt + Up arrow', 'Up one folder'],
-        ['Ctrl + L', 'Type in the address bar'], ['Ctrl + E', 'Search'], ['Ctrl + mouse wheel', 'Bigger or smaller icons'], ['Ctrl + Shift + 1 to 8', 'Change the view'],
+        ['Ctrl + L', 'Type a location, or use Copy as path and paste it in the practice address bar'], ['Ctrl + E', 'Search'], ['Ctrl + mouse wheel', 'Bigger or smaller icons'], ['Ctrl + Shift + 1 to 8', 'Change the view'],
         ['Ctrl + Esc', 'Open Start'], ['On a Mac', 'Use Command where Windows uses Ctrl']
       ].map(([a, b]) => '<kbd>' + a + '</kbd><span>' + b + '</span>').join('') }));
-      this.wrap.append(this.head, h('div', { class: 'w11-stage' }, this.screen), this.tasksEl, this.help);
+      this.wrap.append(this.head, h('div', { class: 'w11-stage' }, this.screen));
+      if (this.block.tasks?.length) this.wrap.append(this.tasksEl);
+      this.wrap.append(this.help);
     }
     /* Walkthrough guide (shared/guide.js): Walk me through, Tasks or Explore. Lessons choose the
        starting mode with guide: 'guided' | 'tasks' | 'free' and point at things with each task's target. */
@@ -669,7 +726,7 @@
       if (req) Promise.resolve(req.call(this.wrap)).then(() => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['MetaLeft', 'MetaRight', 'KeyW', 'KeyN', 'KeyT']).catch(() => {}); this.screen.focus(); }).catch(() => {});
     }
     async restart() {
-      const r = await this.dialog({ title: 'Start over?', message: 'This puts every file back where it started and clears your finished tasks.', buttons: [{ label: 'Start over', value: 'yes', primary: true }, { label: 'Cancel', value: 'no' }] });
+      const r = await this.dialog({ title: 'Start over?', message: this.block.freePractice ? 'This restores the original practice files and clears your changes.' : 'This puts every file back where it started and clears your finished tasks.', buttons: [{ label: 'Start over', value: 'yes', primary: true }, { label: 'Cancel', value: 'no' }] });
       if (r.value !== 'yes') return;
       const splash = h('div', { class: 'w11-splash' }, h('div', { class: 'w11-spinner' }), h('span', { text: 'Restarting' }));
       this.screen.append(splash);
@@ -678,11 +735,13 @@
     reset() {
       this.windows.forEach(w => w.el.remove());
       this.windows = []; this.active = null; this.z = 10;
+      fill(this.drivesEl);
+      this.overlay.querySelectorAll('.w11-toast').forEach(t => t.remove());
       this.fs = buildFS(this.block);
       let next = this.fs.nodes.size + 1000;
       this.uid = () => 'n' + (++next);
       this.events = []; this.done = new Set(); this.hints = new Set(); this.undoStack = [];
-      this.clipboard = null; this.recycle = []; this.recent = [];
+      this.pathClipboard = ''; this.clipboard = null; this.recycle = []; this.recent = [];
       this.pins = PINNED.map(k => this.fs.special[k]);
       this.prefs = new Map(); this.showExt = this.block.extensions !== false; this.showHidden = false; this.checkboxes = false; this.compact = false;
       this.deskPos = new Map(); this.deskSize = this.block.desktopIcons || 'medium'; this.deskShow = true; this.autoArrange = false; this.ejected = [];
@@ -734,14 +793,19 @@
       const ev = this.events, sim = this;
       const eq = (a, b) => a != null && b != null && sim.canon(a) === sim.canon(b);
       const has = (type, p) => ev.some(e => e.type === type && (p == null || eq(e.path, p)));
+      // Opening an earlier version is not verification of a replacement with the same name.
+      const current = (type, path) => {
+        const found = sim.locate(path);
+        return !!found && ev.some(e => e.type === type && eq(e.path, path) && (!e.itemId || e.itemId === found.node.id));
+      };
       const w = this.activeExplorer();
       const surf = w ? w.surface : this.desk;
       const selection = surf.selected().map(en => ({ name: en.node.name, folder: !!en.node.folder, path: en.node.virtual ? en.node.name : sim.pathOf(en.node), node: en.node }));
       const location = w ? sim.locPath(w.tab.loc) : 'Desktop';
       return {
         locate: p => sim.locate(p), exists: p => !!sim.locate(p), isFolder: p => !!(sim.locate(p) || {}).folder,
-        opened: p => has('open', p), previewed: p => has('open-file', p), closed: p => has('close', p),
-        copiedTo: p => has('copy', p), movedTo: p => has('move', p), renamed: p => has('rename', p), searched: p => has('search', p),
+        opened: p => has('open', p), previewed: p => current('open-file', p), closed: p => has('close', p),
+        copiedTo: p => current('copy', p), movedTo: p => has('move', p), renamed: p => has('rename', p), searched: p => has('search', p),
         deleted: p => has('delete', p) || has('delete-permanent', p), restored: p => has('restore', p),
         did: (type, test) => ev.some(e => e.type === type && (test == null || (typeof test === 'function' ? test(e) : e.detail === test || eq(e.path, test)))),
         events: ev, selection, selectedNames: selection.map(x => x.name),
@@ -772,10 +836,23 @@
       const fresh = [];
       const g = this.guide, mode = g ? g.mode : 'tasks';
       tasks.forEach((task, i) => {
-        let ok = false;
-        try { ok = (g && g.manual.has(i)) || (task.check ? !!task.check(s) : false); } catch (err) { ok = false; }
+        // A copy is a deliverable. Recheck it after undo/delete, while transient
+        // milestones (selection, opening a window) still stay checked.
+        let ok = false, liveResult = false;
+        const view = {
+          ...s,
+          copiedTo: p => { liveResult = true; return s.copiedTo(p); },
+          previewed: p => {
+            // A deliberate move or drive eject may follow a preview. A replacement
+            // at that same path must be checked again.
+            const verified = s.previewed(p);
+            if (!verified && s.exists(p)) liveResult = true;
+            return verified;
+          },
+        };
+        try { ok = (g && g.manual.has(i)) || (task.check ? !!task.check(view) : false); } catch (err) { ok = false; }
         if (ok && !this.done.has(i)) { this.done.add(i); fresh.push(i); }
-        if (!ok && task.sticky === false) this.done.delete(i);
+        if (!ok && (task.sticky === false || (liveResult && task.sticky == null))) this.done.delete(i);
       });
       const n = this.done.size;
       const all = n === tasks.length;
@@ -857,7 +934,7 @@
     parseLoc(p) {
       const s = String(p || '').trim().toLowerCase();
       const virt = { home: 'home', 'quick access': 'home', gallery: 'gallery', 'this pc': 'thispc', 'recycle bin': 'recycle', network: 'network', desktop: null };
-      if (s in virt && virt[s]) return { t: virt[s] };
+      if (Object.hasOwn(virt, s) && virt[s]) return { t: virt[s] };
       const r = this.locate(p);
       return r && r.folder ? { t: 'node', node: r.node } : null;
     }
@@ -1064,7 +1141,7 @@
       app = app || appFor(node);
       if (!app) { this.openWith(node); return; }
       const path = this.pathOf(node);
-      this.log('open-file', { path, app }); this.log('open', { path });
+      this.log('open-file', { path, app, itemId: node.id }); this.log('open', { path });
       node._openedAt = Date.now();
       this.recent = [node].concat(this.recent.filter(x => x !== node)).slice(0, 14);
       if (app === 'player' || app === 'photos') {
@@ -1118,9 +1195,10 @@
     }
     lockedReason(n) { return n.drive ? 'drive' : n.special ? 'special' : isProtected(n) ? 'protected' : n.virtual ? 'virtual' : null; }
     setClip(nodes, mode) {
-      nodes = nodes.filter(n => n && !n.virtual);
+      nodes = rootsOf(nodes);
       if (!nodes.length) return;
       if (mode === 'cut' && nodes.some(n => this.lockedReason(n))) { this.denied(nodes.find(n => this.lockedReason(n)), 'move'); return; }
+      this.pathClipboard = '';
       this.clipboard = { nodes, mode };
       nodes.forEach(n => this.log(mode === 'cut' ? 'cut' : 'copy-clip', { path: this.pathOf(n) }));
       this.renderDesktop();
@@ -1129,13 +1207,17 @@
     }
     async paste(dest, surface) {
       if (!this.clipboard || !dest) return;
-      const { nodes, mode } = this.clipboard;
+      const clip = this.clipboard, { nodes, mode } = clip;
       const live = nodes.filter(n => isAttached(this.fs, n) || this.recycle.some(r => r.node === n));
-      if (!live.length) { this.clipboard = null; return; }
+      if (!live.length) { this.clipboard = null; this.refresh(); return; }
       const fromBin = live.some(n => this.recycle.some(r => r.node === n));
-      this.log('paste', { path: this.pathOf(dest) });
       const made = await this.transfer(live, dest, mode === 'cut' ? 'move' : 'copy', { fromBin });
-      if (mode === 'cut') this.clipboard = null;
+      if (made.length) this.log('paste', { path: this.pathOf(dest), detail: mode });
+      // A canceled or partial move must leave skipped files available for a retry.
+      if (mode === 'cut' && this.clipboard === clip) {
+        clip.nodes = live.filter(n => !made.includes(n) && n.parent !== dest && (isAttached(this.fs, n) || this.recycle.some(r => r.node === n)));
+        if (!clip.nodes.length) this.clipboard = null;
+      }
       this.refresh();
       if (surface && made.length) surface.selectNodes(made);
     }
@@ -1147,8 +1229,8 @@
     }
     async transfer(nodes, dest, op, opts) {
       opts = opts || {};
-      nodes = nodes.filter(n => n && !n.virtual);
-      if (!nodes.length || !dest) return [];
+      nodes = rootsOf(nodes);
+      if (!nodes.length || !dest?.folder || !isAttached(this.fs, dest)) return [];
       if (isProtected(dest)) { await this.denied(dest, 'copy'); return []; }
       if (op === 'move' && !opts.fromBin) {
         const locked = nodes.find(n => this.lockedReason(n));
@@ -1163,23 +1245,29 @@
       }
       if (need > 150e6 && !opts.quiet) {
         const src = nodes[0].parent ? this.label(nodes[0].parent) : 'Recycle Bin';
-        await this.progress((op === 'copy' ? 'Copying ' : 'Moving ') + nodes.length + (nodes.length === 1 ? ' item' : ' items') + ' from ' + src + ' to ' + this.label(dest), need);
+        const completed = await this.progress((op === 'copy' ? 'Copying ' : 'Moving ') + nodes.length + (nodes.length === 1 ? ' item' : ' items') + ' from ' + src + ' to ' + this.label(dest), need);
+        if (completed === false || !isAttached(this.fs, dest) || nodes.some(n => !isAttached(this.fs, n) && !this.recycle.some(r => r.node === n))) return [];
       }
       const ctx = { all: null, undo: [], made: [], op, multi: nodes.length > 1, stop: false };
       for (const node of nodes) { if (ctx.stop) break; await this.transferOne(node, dest, ctx, opts); }
       if (ctx.undo.length) this.pushUndo(op === 'copy' ? 'Copy' : 'Move', ctx.undo);
-      if (op === 'move' && this.clipboard && this.clipboard.mode === 'cut' && this.clipboard.nodes.some(n => nodes.includes(n))) this.clipboard = null;
+      if (op === 'move' && this.clipboard?.mode === 'cut') {
+        const clip = this.clipboard;
+        clip.nodes = clip.nodes.filter(n => !ctx.made.includes(n));
+        if (!clip.nodes.length) this.clipboard = null;
+      }
       this.refresh();
       return ctx.made;
     }
     async transferOne(node, dest, ctx, opts) {
       const op = ctx.op, from = node.parent;
       const rec = opts.fromBin ? this.recycle.find(r => r.node === node) : null;
-      if (op === 'move' && !rec) {
-        if (node === dest || isAncestor(node, dest)) { await this.dialog({ title: 'Interrupted Action', icon: 'warn', message: 'The destination folder is a subfolder of the source folder.', buttons: [{ label: 'Skip', primary: true }, { label: 'Cancel', value: 'cancel' }] }); return; }
-        if (from === dest) return;
+      if (op === 'move' && !rec && from === dest) return;
+      if (isAncestor(node, dest)) {
+        const result = await this.dialog({ title: 'Interrupted Action', icon: 'warn', message: 'Choose a destination outside the source folder.', buttons: [{ label: 'Skip', primary: true }, { label: 'Cancel', value: 'cancel' }] });
+        if (result.value === 'cancel') ctx.stop = true;
+        return;
       }
-      if (op === 'copy' && isAncestor(node, dest) && node !== dest) { await this.dialog({ title: 'Interrupted Action', icon: 'warn', message: 'The destination folder is a subfolder of the source folder.', buttons: [{ label: 'Skip', primary: true }] }); return; }
       let name = node.name;
       if (op === 'copy' && from === dest) name = this.copyName(dest, node.name, node.folder);
       else {
@@ -1209,7 +1297,7 @@
         dest.children.push(c);
         ctx.undo.push(() => this.detach(c));
         ctx.made.push(c);
-        this.log('copy', { path: this.pathOf(c), from: this.pathOf(node) });
+        this.log('copy', { path: this.pathOf(c), from: this.pathOf(node), itemId: c.id });
       } else {
         const oldName = node.name, fromPath = rec ? 'Recycle Bin' : this.pathOf(node);
         if (rec) { this.recycle.splice(this.recycle.indexOf(rec), 1); ctx.undo.push(() => { this.detach(node); node.name = oldName; this.recycle.push(rec); }); }
@@ -1235,7 +1323,7 @@
       return choice;
     }
     async deleteNodes(nodes, permanent) {
-      nodes = nodes.filter(n => n && !n.virtual);
+      nodes = rootsOf(nodes);
       if (!nodes.length) return;
       const locked = nodes.find(n => this.lockedReason(n));
       if (locked) { await this.denied(locked, 'delete'); return; }
@@ -1244,6 +1332,8 @@
       if (permanent || removable || inBin.length) {
         const ok = await this.confirmDelete(nodes, removable && !permanent && !inBin.length);
         if (!ok) return;
+        // Never let an older inverse operation resurrect a permanently deleted item.
+        this.undoStack = [];
         nodes.forEach(n => {
           const rec = this.recycle.find(r => r.node === n);
           this.log('delete-permanent', { path: rec ? rec.fromPath + ' > ' + n.name : this.pathOf(n) });
@@ -1252,7 +1342,7 @@
       } else {
         const recs = nodes.map(n => ({ node: n, from: n.parent, fromPath: this.pathOf(n.parent), origin: this.winPath(n.parent), at: Date.now() }));
         recs.forEach(r => { this.log('delete', { path: this.pathOf(r.node) }); r.node._deleted = r.at; this.detach(r.node); this.recycle.push(r); });
-        this.pushUndo('Delete', [() => recs.forEach(r => { const i = this.recycle.indexOf(r); if (i >= 0) this.recycle.splice(i, 1); this.attach(r.node, r.from); })]);
+        this.pushUndo('Delete', [() => recs.forEach(r => { const i = this.recycle.indexOf(r); if (i >= 0) { this.recycle.splice(i, 1); delete r.node._deleted; this.attach(r.node, r.from); } })]);
       }
       if (this.clipboard) { this.clipboard.nodes = this.clipboard.nodes.filter(n => !nodes.includes(n) || this.recycle.some(r => r.node === n)); if (!this.clipboard.nodes.length) this.clipboard = null; }
       this.refresh();
@@ -1270,7 +1360,9 @@
       return r.value === 'yes';
     }
     restore(recs) {
+      recs = recs.filter(r => this.recycle.includes(r));
       if (!recs.length) return;
+      const oldNames = recs.map(r => r.node.name);
       recs.forEach(r => {
         const i = this.recycle.indexOf(r);
         if (i >= 0) this.recycle.splice(i, 1);
@@ -1280,7 +1372,7 @@
         delete r.node._deleted;
         this.log('restore', { path: this.pathOf(r.node) });
       });
-      this.pushUndo('Restore', [() => recs.forEach(r => { this.detach(r.node); this.recycle.push(r); })]);
+      this.pushUndo('Restore', [() => recs.forEach((r,i) => { this.detach(r.node); r.node.name = oldNames[i]; r.node._deleted = r.at; this.recycle.push(r); })]);
       this.refresh();
     }
     async emptyBin() {
@@ -1288,6 +1380,11 @@
       const one = this.recycle.length === 1;
       const r = await this.dialog({ title: one ? 'Delete File' : 'Delete Multiple Items', icon: 'warn', message: one ? 'Are you sure you want to permanently delete this ' + (this.recycle[0].node.folder ? 'folder' : 'file') + '?' : 'Are you sure you want to permanently delete these ' + this.recycle.length + ' items?', item: one ? this.recycle[0].node : null, buttons: [{ label: 'Yes', value: 'yes', primary: true }, { label: 'No', value: 'no' }] });
       if (r.value !== 'yes') return;
+      this.undoStack = [];
+      if (this.clipboard) {
+        this.clipboard.nodes = this.clipboard.nodes.filter(n => isAttached(this.fs, n));
+        if (!this.clipboard.nodes.length) this.clipboard = null;
+      }
       this.recycle = [];
       this.log('empty-bin', {});
       this.refresh();
@@ -1299,6 +1396,7 @@
       if (!o.fullName && !node.folder && extOf(node.name)) name += node.name.slice(node.name.lastIndexOf('.'));
       if (name === node.name) return 'ok';
       if (BAD_CHARS.test(name)) { await this.dialog({ title: 'Rename', icon: 'warn', message: 'A file name can\'t contain any of the following characters: \\ / : * ? " < > |', buttons: [{ label: 'OK', primary: true }] }); return 'retry'; }
+      if (name.length > 255) { await this.dialog({ title: 'Rename', icon: 'warn', message: 'Use a shorter name (255 characters or fewer, including the extension).', buttons: [{ label: 'OK', primary: true }] }); return 'retry'; }
       if (RESERVED.test(name)) { await this.dialog({ title: 'Rename', icon: 'warn', message: 'The specified device name is invalid.', buttons: [{ label: 'OK', primary: true }] }); return 'retry'; }
       if (node.parent && node.parent.children.some(c => c !== node && same(c.name, name))) {
         await this.dialog({ title: node.folder ? 'Rename Folder' : 'Rename File', icon: 'warn', message: 'There is already a ' + (node.folder ? 'folder' : 'file') + ' with the same name in this location.', sub: 'Choose a different name.', item: node, buttons: [{ label: 'OK', primary: true }] });
@@ -1334,7 +1432,13 @@
       this.refresh();
       if (surface) { surface.selectNodes([node]); setTimeout(() => surface.startRename(node.id), 0); }
     }
+    pasteShortcut(dest) {
+      if (!this.clipboard) return;
+      this.makeShortcuts(this.clipboard.nodes.filter(n => isAttached(this.fs, n)), dest);
+    }
     makeShortcuts(nodes, dest) {
+      if (!nodes.length || !dest?.folder || !isAttached(this.fs, dest)) return [];
+      if (isProtected(dest)) { this.denied(dest, 'copy'); return []; }
       const made = nodes.map(n => {
         const s = { id: this.uid(), name: this.uniqueName(dest, this.label(n) + ' - Shortcut'), folder: false, link: n, size: 1400, modified: Date.now(), created: Date.now() };
         this.fs.nodes.set(s.id, s); this.attach(s, dest); this.log('shortcut', { path: this.pathOf(s) });
@@ -1347,9 +1451,11 @@
     copyAsPath(nodes) {
       if (!nodes.length) return;
       const text = nodes.map(n => '"' + this.winPath(n) + '"').join('\r\n');
-      try { navigator.clipboard.writeText(text).catch(() => {}); } catch (e) { /* clipboard is optional */ }
+      this.pathClipboard = text;
+      this.clipboard = null;
+      this.refresh();
       nodes.forEach(n => this.log('copy-path', { path: this.pathOf(n) }));
-      this.toast('Copied as path', text.replace(/\r\n/g, '\n'));
+      this.toast('Path copied. Paste in the practice address bar.', text.replace(/\r\n/g, '\n'));
     }
     togglePin(node) {
       if (this.pins.includes(node)) { this.pins = this.pins.filter(p => p !== node); this.log('unpin', { path: this.pathOf(node) }); }
@@ -1357,15 +1463,29 @@
       this.refresh();
     }
     eject(drive) {
+      if (!ejectable(drive) || !isAttached(this.fs, drive)) return;
       this.log('eject', { path: this.pathOf(drive) });
       this.detach(drive);
       this.ejected.push(drive);
       this.refresh();
       const back = h('button', { type: 'button', class: 'w11-btn', text: 'Plug it back in' });
       const t = this.toast('Safe To Remove Hardware', 'The ‘' + driveLabel(drive) + '’ device can now be safely removed from the computer.', back);
-      back.onclick = () => { this.ejected = this.ejected.filter(d => d !== drive); this.attach(drive, this.fs.root); this.fs.root.children.sort((a, b) => a.drive.letter.localeCompare(b.drive.letter)); t.remove(); this.refresh(); this.log('plug-in', { path: this.pathOf(drive) }); };
+      back.onclick = () => { t.remove(); this.reconnect(drive); };
+    }
+    reconnect(drive) {
+      if (!this.ejected.includes(drive)) return;
+      this.ejected = this.ejected.filter(d => d !== drive);
+      this.attach(drive, this.fs.root);
+      this.fs.root.children.sort((a, b) => a.drive.letter.localeCompare(b.drive.letter));
+      this.refresh();
+      this.log('plug-in', { path: this.pathOf(drive) });
     }
     refresh() {
+      if (this.drivesEl) fill(this.drivesEl, ...this.ejected.map(drive => {
+        const button = h('button', { type: 'button', class: 'w11-headbtn', text: 'Reconnect ' + driveLabel(drive) });
+        button.onclick = () => this.reconnect(drive);
+        return button;
+      }));
       this.windows.forEach(w => w.refresh && w.refresh());
       this.renderDesktop();
       this.renderTaskbar();
@@ -1375,33 +1495,56 @@
     /* ---------- drag and drop (pointer based so right-drag and the Windows tooltips work) */
     track(e, o) {
       const sx = e.clientX, sy = e.clientY, th = o.threshold != null ? o.threshold : 5;
-      let started = false, last = e;
+      let started = false, last = e, hold;
+      const matches = ev => ev.pointerId === e.pointerId;
       const move = ev => {
+        if (!matches(ev)) return;
         last = ev;
-        if (!started && Math.hypot(ev.clientX - sx, ev.clientY - sy) > th) { started = true; if (o.entry) this.dragStart(o, ev); else if (o.onStart) o.onStart(ev); }
+        if (!started && Math.hypot(ev.clientX - sx, ev.clientY - sy) > th) { clearTimeout(hold); started = true; if (o.entry) this.dragStart(o, ev); else if (o.onStart) o.onStart(ev); }
         if (started) { if (o.entry) this.dragMove(ev); else if (o.onMove) o.onMove(ev); }
       };
       const up = ev => {
+        if (!matches(ev)) return;
         cleanup();
-        if (started) { if (o.entry) this.dragEnd(ev); else if (o.onEnd) o.onEnd(ev); }
+        if (started) { if (o.entry) { this.dragMove(ev); this.dragEnd(ev); } else if (o.onEnd) o.onEnd(ev); }
         else if (o.onClick) o.onClick(ev);
+      };
+      const cancel = ev => {
+        if (ev.type !== 'blur' && !matches(ev)) return;
+        cleanup();
+        if (o.entry) this.dragCancel();
+        else if (started && o.onEnd) o.onEnd(last);
       };
       const key = ev => {
         if (!started || !o.entry) return;
         if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); this.dragCancel(); cleanup(); return; }
-        if (ev.key === 'Control' || ev.key === 'Shift' || ev.key === 'Meta') this.dragMove({ clientX: last.clientX, clientY: last.clientY, ctrlKey: ev.type === 'keydown' ? ev.key === 'Control' || ev.ctrlKey : ev.ctrlKey && ev.key !== 'Control', metaKey: ev.metaKey, shiftKey: ev.type === 'keydown' ? ev.key === 'Shift' || ev.shiftKey : ev.shiftKey && ev.key !== 'Shift' });
+        if (['Control', 'Shift', 'Meta', 'Alt'].includes(ev.key)) {
+          const held = (name, value) => ev.key === name ? ev.type === 'keydown' : value;
+          this.dragMove({
+            clientX: last.clientX, clientY: last.clientY,
+            altKey: held('Alt', ev.altKey), ctrlKey: held('Control', ev.ctrlKey),
+            metaKey: held('Meta', ev.metaKey), shiftKey: held('Shift', ev.shiftKey),
+          });
+        }
       };
       const cleanup = () => {
-        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel);
+        window.removeEventListener('blur', cancel);
+        clearTimeout(hold);
         window.removeEventListener('keydown', key, true); window.removeEventListener('keyup', key, true);
       };
-      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel);
+      window.addEventListener('blur', cancel);
+      if (e.pointerType === 'touch' && o.onHold) hold = setTimeout(() => {
+        cleanup();
+        o.onHold();
+      }, 540);
       window.addEventListener('keydown', key, true); window.addEventListener('keyup', key, true);
     }
     dragStart(o, ev) {
       const surf = o.surface;
       let entries = surf.selected();
-      if (!entries.includes(o.entry)) entries = [o.entry];
+      if (!entries.some(en => en.key === o.entry.key)) entries = [o.entry];
       const nodes = entries.map(x => x.node).filter(n => n && !n.virtual);
       const desk = surf === this.desk;
       const d = this.drag = { o, entries, nodes, surf, button: o.button, desk, fromBin: entries.some(x => x.rec), posOnly: !nodes.length };
@@ -1438,7 +1581,7 @@
       }
       d.target = tgt;
       d.op = tgt ? this.decideOp(tgt, d, ev) : null;
-      const verb = { copy: '+ Copy to ', move: '→ Move to ', recycle: '→ Move to ' }[d.op];
+      const verb = { shortcut: '↗ Create shortcut in ', copy: '+ Copy to ', move: '→ Move to ', recycle: '→ Move to ' }[d.op];
       d.tip.hidden = !verb;
       if (verb) fill(d.tip, h('span', { class: 'v-' + d.op, text: verb }), h('b', { text: tgt.title }));
       d.ghost.classList.toggle('no-drop', !d.op);
@@ -1450,7 +1593,7 @@
       if (!t) return null;
       if (t.dataset.drop === 'entry') {
         const host = t.closest('.w11-surface'), surf = host && host._surface, en = surf && surf.entry(t.dataset.key);
-        if (en && !d.entries.includes(en) && !d.posOnly) {
+        if (en && !d.entries.some(entry => entry.node === en.node) && !d.posOnly) {
           if (en.node.virtual === 'recycle') return { recycle: true, el: t, title: 'Recycle Bin' };
           if ((en.node.folder || en.node.drive) && !en.rec) return { node: en.node, el: t, title: this.label(en.node) };
         }
@@ -1476,6 +1619,7 @@
       const dest = tgt.node, ctrl = modKey(ev);
       if (d.nodes.some(n => n === dest || isAncestor(n, dest))) return null;
       if (d.fromBin) return 'move';
+      if (ev.altKey || (ctrl && ev.shiftKey)) return 'shortcut';
       const allHere = d.nodes.every(n => n.parent === dest);
       if (allHere) return tgt.deskBg && !ctrl ? 'position' : ctrl ? 'copy' : null;
       if (ctrl) return 'copy';
@@ -1541,6 +1685,9 @@
       if (o.top && o.top.length) {
         m.append(h('div', { class: 'w11-menu-top' }, o.top.map(t => {
           const b = h('button', { type: 'button', class: 'w11-menu-topbtn', title: t.label, 'aria-label': t.label, disabled: !!t.disabled, html: GL[t.icon] });
+          b._item = t;
+          b.setAttribute('role', 'menuitem');
+          b.append(h('span', { text: t.label }));
           b.onclick = () => { this.closeMenu(); t.action(); };
           return b;
         })));
@@ -1564,6 +1711,7 @@
     positionMenu(m, x, y, o) {
       const sr = this.screen.getBoundingClientRect();
       let left = x - sr.left, top = y - sr.top;
+      m.style.maxHeight = Math.max(96, sr.height - 12) + 'px';
       const w = m.offsetWidth, hh = m.offsetHeight;
       if (o.above) top -= hh + 4;
       if (o.alignRight) left -= w;
@@ -1585,7 +1733,7 @@
     openSub(b) {
       const lvl = this.menuLevel(b);
       if (lvl < 0) return;
-      if (this.menuStack[lvl + 1] && this.menuStack[lvl + 1].from === b) return;
+      if (this.menuStack[lvl + 1] && this.menuStack[lvl + 1].from === b) return this.menuStack[lvl + 1].el;
       this.trimMenus(lvl);
       const sub = this.buildMenu(b._item.sub, {});
       this.overlay.append(sub);
@@ -1616,13 +1764,20 @@
       const i = btns.indexOf(document.activeElement);
       const k = e.key;
       e.preventDefault(); e.stopPropagation();
-      if (k === 'ArrowDown') (btns[(i + 1) % btns.length] || btns[0]).focus();
-      else if (k === 'ArrowUp') (btns[(i - 1 + btns.length) % btns.length] || btns[0]).focus();
+      if (!btns.length) { this.closeMenu(); return; }
+      if (k === 'Home') btns[0].focus();
+      else if (k === 'End') btns.at(-1).focus();
+      else if (k === 'ArrowDown') (btns[(i + 1) % btns.length] || btns[0]).focus();
+      else if (k === 'ArrowUp') (btns[i < 0 ? btns.length - 1 : (i - 1 + btns.length) % btns.length] || btns[0]).focus();
+      else if (btns[i]?.classList.contains('w11-menu-topbtn') && (k === 'ArrowRight' || k === 'ArrowLeft')) {
+        const icons = btns.filter(b => b.classList.contains('w11-menu-topbtn'));
+        icons[(i + (k === 'ArrowLeft' ? -1 : 1) + icons.length) % icons.length].focus();
+      }
       else if (k === 'ArrowRight') { const b = btns[i]; if (b && b._item && b._item.sub) this.menuActivate(b); }
       else if (k === 'ArrowLeft' || k === 'Escape') { if (this.menuStack.length > 1) { const s = this.menuStack.pop(); s.el.remove(); if (s.from) s.from.focus(); } else this.closeMenu(); }
       else if (k === 'Enter' || k === ' ') { const b = btns[i]; if (b) b.click(); }
       else if (k === 'Tab') this.closeMenu();
-      else if (k.length === 1) { const f = btns.find(b => b._item && b._item.label.toLowerCase().startsWith(k.toLowerCase())); if (f) f.focus(); }
+      else if (k.length === 1) { const f = btns.slice(i + 1).concat(btns.slice(0, i + 1)).find(b => b._item && b._item.label.toLowerCase().startsWith(k.toLowerCase())); if (f) f.focus(); }
     }
     itemMenu(surf, x, y) {
       const sel = surf.selected();
@@ -1648,6 +1803,7 @@
       const locked = real.some(m => this.lockedReason(m));
       const folderish = one && (n.folder || n.drive);
       const items = [{ label: 'Open', icon: 'open', bold: true, shortcut: 'Enter', action: () => surf.openSelection() }];
+      if (folderish && this.clipboard) items.push({ label: 'Paste', icon: 'paste', disabled: isProtected(n), action: () => this.paste(n) });
       if (folderish) items.push({ label: 'Open in new tab', icon: 'newTab', action: () => this.openEntry(sel[0], owner, { newTab: !!owner, newWindow: !owner }) }, { label: 'Open in new window', icon: 'newWin', action: () => this.openEntry(sel[0], owner, { newWindow: true }) });
       if (one && !n.folder) {
         const def = appFor(n);
@@ -1660,7 +1816,7 @@
       }
       if (sel.some(e => e.found || e.key.startsWith('rc:'))) items.push({ label: 'Open file location', icon: 'folderNew', action: () => { const w = this.go({ t: 'node', node: n.parent }, owner); if (w && w.surface) setTimeout(() => w.surface.selectNodes([n]), 0); } });
       if (folderish) items.push(this.pins.includes(n) ? { label: 'Unpin from Quick access', icon: 'unpin', action: () => this.togglePin(n) } : { label: 'Pin to Quick access', icon: 'pin', action: () => this.togglePin(n) });
-      if (one && n.drive && n.drive.kind !== 'system' && n.drive.kind !== 'cloud') items.push({ label: 'Eject', icon: 'eject', action: () => this.eject(n) });
+      if (one && ejectable(n)) items.push({ label: 'Eject', icon: 'eject', action: () => this.eject(n) });
       if (!real.some(m => m.drive)) items.push({ label: 'Compress to ZIP file', icon: 'zip', disabled: locked, action: () => this.zip(real) });
       items.push({ label: 'Copy as path', icon: 'path', shortcut: 'Ctrl+Shift+C', action: () => this.copyAsPath(real) }, props, { sep: true },
         { label: 'Show more options', icon: 'more', action: () => this.classicMenu(surf, sel, x, y) });
@@ -1685,7 +1841,8 @@
       this.menu([
         { label: 'Open', bold: true, action: () => surf.openSelection() },
         n && (n.folder || n.drive) ? { label: 'Open in new window', action: () => this.openEntry(sel[0], owner, { newWindow: true }) } : null,
-        n && n.folder ? { label: 'Pin to Quick access', action: () => this.togglePin(n) } : null,
+        n && n.folder ? { label: 'Paste', disabled: !this.clipboard || isProtected(n), action: () => this.paste(n) } : null,
+        n && n.folder ? { label: this.pins.includes(n) ? 'Unpin from Quick access' : 'Pin to Quick access', action: () => this.togglePin(n) } : null,
         { sep: true }, { label: 'Give access to', sub: [{ label: 'Specific people...', disabled: true }] },
         { label: 'Restore previous versions', disabled: true }, { sep: true },
         { label: 'Send to', sub: send }, { sep: true },
@@ -1748,7 +1905,7 @@
         undo, { sep: true }, folder ? paste : null, folder ? { label: 'New', icon: 'plus', disabled: !canWrite, sub: newSub } : null, folder ? { sep: true } : null,
         { label: 'Refresh', icon: 'refresh', action: () => this.refresh() },
         folder ? { label: 'Properties', icon: 'props', shortcut: 'Alt+Enter', action: () => this.properties(folder) } : null, folder ? { sep: true } : null,
-        folder ? { label: 'Show more options', icon: 'more', action: () => this.menu([{ label: 'View', sub: viewSub }, { label: 'Sort by', sub: sortSub }, { label: 'Refresh', action: () => this.refresh() }, { sep: true }, { label: 'Paste', disabled: !(canWrite && this.clipboard), action: () => this.paste(folder, surf) }, { label: 'Paste shortcut', disabled: true }, undo ? { label: undo.label, action: () => this.undo() } : null, { sep: true }, { label: 'Give access to', sub: [{ label: 'Specific people...', disabled: true }] }, { sep: true }, { label: 'New', disabled: !canWrite, sub: newSub }, { sep: true }, { label: 'Properties', action: () => this.properties(folder) }], x, y, { classic: true }) } : null
+        folder ? { label: 'Show more options', icon: 'more', action: () => this.menu([{ label: 'View', sub: viewSub }, { label: 'Sort by', sub: sortSub }, { label: 'Refresh', action: () => this.refresh() }, { sep: true }, { label: 'Paste', disabled: !(canWrite && this.clipboard), action: () => this.paste(folder, surf) }, { label: 'Paste shortcut', disabled: !canWrite || !this.clipboard, action: () => this.pasteShortcut(folder) }, undo ? { label: undo.label, action: () => this.undo() } : null, { sep: true }, { label: 'Give access to', sub: [{ label: 'Specific people...', disabled: true }] }, { sep: true }, { label: 'New', disabled: !canWrite, sub: newSub }, { sep: true }, { label: 'Properties', action: () => this.properties(folder) }], x, y, { classic: true }) } : null
       ], x, y);
     }
 
@@ -1827,9 +1984,14 @@
           h('div', { class: 'w11-dlg-title' }, h('span', { text: '0% complete' })),
           h('div', { class: 'w11-dlg-body' }, h('p', { text }), pct, h('div', { class: 'w11-prog' }, bar), h('p', { class: 'sub', text: 'Speed: ' + (90 + (hash(text) % 60)) + ' MB/s' })));
         this.screen.append(box);
+        const cancel = h('button', { type: 'button', class: 'w11-btn', text: 'Cancel' });
+        box.querySelector('.w11-dlg-body').append(cancel);
+        let canceled = false;
+        cancel.onclick = () => { canceled = true; box.remove(); res(false); this.screen.focus(); };
         const head = box.querySelector('.w11-dlg-title span');
         const t0 = performance.now();
         const tick = now => {
+          if (canceled) return;
           const f = Math.min(1, (now - t0) / dur);
           bar.style.width = (f * 100).toFixed(1) + '%';
           pct.textContent = head.textContent = Math.round(f * 100) + '% complete';
@@ -1991,6 +2153,12 @@
         return;
       }
       if (this.menuEl) { this.menuKey(e); return; }
+      if (e.key === 'F1') {
+        e.preventDefault();
+        this.help.open = !this.help.open;
+        if (this.help.open) this.help.querySelector('summary').focus();
+        return;
+      }
       const ctrl = modKey(e);
       if (ctrl && e.key === 'Escape') { e.preventDefault(); this.toggleStart(); return; }
       if (!IS_MAC && e.key === 'Meta') { this.winKey = true; return; }
@@ -2203,10 +2371,10 @@
       const sim = this.sim;
       this.tabs.forEach(t => {
         const bad = l => l.t === 'node' ? !isAttached(sim.fs, l.node) : l.t === 'search' ? bad(l.base) : false;
+        t.back = t.back.filter(l => !bad(l)); t.fwd = t.fwd.filter(l => !bad(l));
         if (bad(t.loc)) {
           const alive = (t.trail || []).slice().reverse().find(n => isAttached(sim.fs, n));
           t.loc = alive ? { t: 'node', node: alive } : { t: 'thispc' };
-          t.back = t.back.filter(l => !bad(l)); t.fwd = t.fwd.filter(l => !bad(l));
           if (t === this.tab) { this.surface.sel = new Set(); this.searchIn.value = ''; }
         }
       });
@@ -2254,9 +2422,10 @@
       if (loc.t === 'node') return [{ entries: sorted(sim.visible(loc.node.children)).map(n => E(n)) }];
       if (loc.t === 'thispc') return [{ title: 'Folders', entries: SPECIALS.map(([k]) => E(sim.fs.special[k])) }, { title: 'Devices and drives', entries: sim.fs.root.children.map(n => E(n)) }];
       if (loc.t === 'home') return [{ title: 'Quick access', entries: sim.pins.filter(n => isAttached(sim.fs, n)).map(n => E(n, 'qa:')), mode: 'tiles' }, { title: 'Recent', entries: sim.recent.filter(n => isAttached(sim.fs, n)).map(n => E(n, 'rc:')), mode: 'details' }];
+      if (loc.t === 'network') return [{ title: 'Network locations', entries: sim.fs.root.children.filter(d => d.drive.kind === 'network').map(n => E(n)) }];
       if (loc.t === 'gallery') { const out = []; const walk = n => n.children.forEach(c => { if (c.folder) walk(c); else if (kindOf(c) === 'image') out.push(c); }); walk(sim.fs.special.pictures); return [{ entries: out.sort((a, b) => b.modified - a.modified).map(n => E(n)) }]; }
       if (loc.t === 'recycle') return [{ entries: sorted(sim.recycle.map(r => r.node)).map(n => ({ key: n.id, node: n, rec: sim.recycle.find(r => r.node === n) })) }];
-      if (loc.t === 'search') return [{ entries: this.searchResults(loc).map(n => ({ key: n.id, node: n, found: true })) }];
+      if (loc.t === 'search') return [{ entries: this.searchResults(loc).map(n => ({ key: n.id, node: n, found: true, rec: sim.recycle.find(r => r.node === n) })) }];
       return [{ entries: [] }];
     }
     searchResults(loc) {
@@ -2265,6 +2434,7 @@
       const b = loc.base;
       if (b.t === 'node') walk(b.node);
       else if (b.t === 'thispc') sim.fs.root.children.forEach(walk);
+      else if (b.t === 'network') sim.fs.root.children.filter(d => d.drive.kind === 'network').forEach(walk);
       else if (b.t === 'home') SPECIALS.forEach(([k]) => walk(sim.fs.special[k]));
       else if (b.t === 'recycle') sim.recycle.forEach(r => { if (r.node.name.toLowerCase().includes(q)) out.push(r.node); });
       return out;
@@ -2273,7 +2443,7 @@
       const q = raw.trim(), loc = this.tab.loc;
       const base = loc.t === 'search' ? loc.base : loc;
       if (!q) { if (loc.t === 'search') this.navigate(base, { noHistory: true }); return; }
-      if (base.t === 'gallery' || base.t === 'network') return;
+      if (base.t === 'gallery') return;
       const nl = { t: 'search', base, q };
       this.navigate(nl, { noHistory: loc.t === 'search' });
       const res = this.searchResults(nl);
@@ -2373,27 +2543,44 @@
       const submit = () => { const v = input.value; done = true; this.editingAddr = false; this.goAddress(v); };
       input.addEventListener('keydown', e => {
         e.stopPropagation();
+        if (modKey(e) && e.key.toLowerCase() === 'v' && this.sim.pathClipboard) {
+          e.preventDefault();
+          input.setRangeText(this.sim.pathClipboard, input.selectionStart, input.selectionEnd, 'end');
+        }
         if (e.key === 'Enter') { e.preventDefault(); submit(); }
         if (e.key === 'Escape') { e.preventDefault(); end(); this.content.focus(); }
       });
-      input.addEventListener('blur', () => setTimeout(() => { if (!done && document.activeElement !== go) end(); }, 0));
+      const paste = this.sim.pathClipboard && !this.sim.pathClipboard.includes('\r')
+        ? h('button', { type: 'button', class: 'w11-addr-go', title: 'Paste copied path', 'aria-label': 'Paste copied path', html: GL.paste })
+        : null;
+      if (paste) {
+        paste.onpointerdown = e => e.preventDefault();
+        paste.onclick = () => { input.value = this.sim.pathClipboard; input.focus(); input.select(); };
+      }
+      input.addEventListener('blur', () => setTimeout(() => { if (!done && document.activeElement !== go && document.activeElement !== paste) end(); }, 0));
       go.addEventListener('pointerdown', e => e.preventDefault());
       go.onclick = submit;
-      fill(this.addr, icoSpan(this.sim.locIcon(this.tab.loc), 'w11-addr-ic'), input, go);
+      fill(this.addr, icoSpan(this.sim.locIcon(this.tab.loc), 'w11-addr-ic'), input, paste, go);
       input.focus(); input.select();
       this.sim.log('address-edit', {});
     }
     async goAddress(raw) {
-      const sim = this.sim, v = raw.trim();
+      const sim = this.sim, v = raw.trim().replace(/^"(.*)"$/, '$1')
+        .replace(/^%userprofile%/i, () => sim.winPath(sim.fs.userHome));
       this.renderAddress();
       if (!v) return;
-      const loc = sim.parseLoc(v);
+      const base = this.tab.loc.t === 'node' ? this.tab.loc.node : null;
+      if (v === '..' && base) { this.up(); return; }
+      const relative = base && sim.winPath(base) + '>' + v;
+      const loc = sim.parseLoc(v) || (relative && sim.parseLoc(relative));
       if (loc) { this.navigate(loc, { via: 'address' }); sim.log('address', { path: sim.locPath(loc) }); this.content.focus(); return; }
-      const r = sim.locate(v);
+      const r = sim.locate(v) || (relative && sim.locate(relative));
       if (r && !r.folder) { sim.log('address', { path: r.path }); sim.openFile(r.node); return; }
       await sim.dialog({ title: 'File Explorer', icon: 'warn', message: 'Windows can’t find ‘' + v + '’. Check the spelling and try again.', buttons: [{ label: 'OK', primary: true }] });
       sim.log('address-miss', { detail: v });
       this.editAddress();
+      const field = this.addr.querySelector('input');
+      if (field) { field.value = v; field.select(); }
     }
     expandKey(k, on) { if (on === false || (on == null && this.expanded.has(k))) this.expanded.delete(k); else this.expanded.add(k); this.renderNav(); }
     renderNav() {
@@ -2413,8 +2600,8 @@
           if (btn === 1) { e.preventDefault(); this.addTab(o.node ? { t: 'node', node: o.node } : { t: o.virt }); return; }
           if (btn !== 0) return;
           if (e.target.closest('.w11-navchev')) { if (o.expandable) this.expandKey(o.ekey); return; }
-          if (o.node && o.node.folder) sim.track(e, { surface: this.navSurface(o), entry: { key: 'nav:' + o.node.id, node: o.node }, button: 0, onClick: () => this.navClick(o) });
-          else sim.track(e, { onClick: () => this.navClick(o) });
+          if (o.node && o.node.folder) sim.track(e, { onHold: () => this.navMenu(o, e.clientX, e.clientY), surface: this.navSurface(o), entry: { key: 'nav:' + o.node.id, node: o.node }, button: 0, onClick: () => this.navClick(o) });
+          else sim.track(e, { onHold: () => this.navMenu(o, e.clientX, e.clientY), onClick: () => this.navClick(o) });
         });
         rows.push(r);
         if (exp && o.node) sim.visible(o.node.children).filter(c => c.folder).sort(sim.sorter('name', true)).forEach(c => row({ node: c, label: c.name, icon: sim.iconMarkup(c), depth: o.depth + 1, expandable: c.children.some(x => x.folder), ekey: o.ekey + '/' + c.id }));
@@ -2450,7 +2637,7 @@
       const items = [{ label: 'Open in new tab', icon: 'newTab', action: () => this.addTab(loc) }, { label: 'Open in new window', icon: 'newWin', action: () => sim.openExplorer(loc) }];
       if (o.expandable) items.push({ label: this.expanded.has(o.ekey) ? 'Collapse' : 'Expand', icon: 'chevD', action: () => this.expandKey(o.ekey) });
       if (o.node && o.node.folder && !o.node.drive) items.push(sim.pins.includes(o.node) ? { label: 'Unpin from Quick access', icon: 'unpin', action: () => sim.togglePin(o.node) } : { label: 'Pin to Quick access', icon: 'pin', action: () => sim.togglePin(o.node) });
-      if (o.node && o.node.drive && o.node.drive.kind !== 'system' && o.node.drive.kind !== 'cloud') items.push({ label: 'Eject', icon: 'eject', action: () => sim.eject(o.node) });
+      if (ejectable(o.node)) items.push({ label: 'Eject', icon: 'eject', action: () => sim.eject(o.node) });
       if (o.node && sim.clipboard) items.push({ label: 'Paste', icon: 'paste', action: () => sim.paste(o.node, null) });
       if (o.node && o.node.folder) items.push({ label: 'Copy as path', icon: 'path', action: () => sim.copyAsPath([o.node]) });
       items.push({ sep: true }, { label: 'Properties', icon: 'props', action: () => sim.properties(o.node || (o.virt === 'thispc' ? sim.sysPC : sim.sysBin)) });
@@ -2829,8 +3016,12 @@
       const nm = node ? sim.shown(node) : 'Video Editor';
       this.tcontent.append(icoSpan(ICON.editor, 'w11-ticon'), h('span', { class: 'w11-ttext', text: node ? nm + ' - Video Editor' : 'Video Editor' }));
       this.setTitle(node ? nm + ' - Video Editor' : 'Video Editor');
-      const msg = h('div', { class: 'w11-ed-msg', hidden: true }, h('strong', { text: node ? 'Project opened: ' + node.name : 'Video Editor' }),
-        h('p', { text: 'This practice desktop does not include your editing software. In class, double-clicking a project file opens it in the video editor.' }),
+      const msg = h('div', { class: 'w11-ed-msg', hidden: true }, h('strong', { text: node ? 'Practice project · ' + node.name : 'Video Editor' }),
+        h('p', { text: node && extOf(node.name) === 'drp'
+          ? 'This is a simulated Resolve project export. In class, import a real .drp in Resolve’s Project Manager and keep the source clips nearby.'
+          : node && extOf(node.name) === 'prproj'
+            ? 'This example uses a Premiere Pro project. In Resolve, look for your project in the project library or import a .drp export.'
+            : 'This desktop models file handling. Use the matching editing software to work on a real project.' }),
         node && node.parent ? h('p', { class: 'sub', text: 'Saved in ' + sim.winPath(node.parent) }) : null);
       const close = h('button', { type: 'button', class: 'w11-btn primary', text: 'Close' });
       close.onclick = () => this.requestClose();

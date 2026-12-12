@@ -21,7 +21,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "The speaker says a page crease is a clue. Which shot shows evidence?",
+      "Which cover shot would let us inspect the clue the speaker names?",
       "The fingers following the crease",
       "A wide shot of the school sign",
       "Viewers need to see the detail the speaker names.",
@@ -72,13 +72,13 @@ Textbook.postTopic({
   "remember": [
     "[[A-roll|a-roll]] carries the main interview or action.",
     "Check the [[relevance|relevance]] of each [[B-roll|b-roll]] shot against a particular phrase.",
-    "A [[cutaway|cutaway]] can hide an edit and still show accurate evidence."
+    "Keep the voice from the [[A-roll|a-roll]] playing under the detail it describes."
   ],
   "objectives": [
     "Match interview phrases to specific pictures.",
     "Reject a cover shot that gives a misleading impression."
   ],
-  "realCamera": "Choose three lines from an interview. Write the B-roll shot you would film for each line.",
+  "realCamera": "Choose an interview phrase. Compare a beautiful wide shot with a close detail. Which proves the words? Name what the other leaves out.",
   "notes": {
     "sketch": "Draw two possible cover shots for a specific interview line. Label what each shows.",
     "frames": 2,
@@ -95,5 +95,9 @@ Textbook.postTopic({
     "Good B-roll has [[relevance|relevance]]: it shows exactly what the words describe. If the speaker says “we practise passing,” show passing. If the speaker names a small detail, show that detail up close.",
     "Pretty but unrelated shots confuse viewers, because the audience assumes what they see matches what they hear. Match each cover shot to a specific phrase, and return to the speaker’s face when their expression matters most."
   ],
-  "practiceTitle": "Match the cover shots"
+  "practiceTitle": "Match the cover shots",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Interview   /   cover options</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">“The crease was our first clue.”</text><rect x=\"12\" y=\"77.3333\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">A   School sign</text><rect x=\"180\" y=\"77.3333\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"187.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">B   Page fold</text><rect x=\"12\" y=\"120.667\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">C   Wide view</text><rect x=\"180\" y=\"120.667\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#e1d7f3\"/><text x=\"187.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">D   Shelves</text></svg>",
+    "alt": "Interview   /   cover options. “The crease was our first clue.”. A   School sign → B   Page fold. C   Wide view → D   Shelves."
+  }
 });

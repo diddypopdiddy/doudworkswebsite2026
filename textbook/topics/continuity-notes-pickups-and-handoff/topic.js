@@ -163,6 +163,6 @@
     "A [[pickup shot]] fills a named gap in the coverage.",
     "A [[handoff]] includes the media path, shot list, preferred takes and outstanding repairs."
   ],
-  "realCamera": "Film two takes of a simple action. Write a log row for each. Have a partner choose a take using only the rows."
+  "realCamera": "Match each log row to the filename on the class share. Ask another crew to find the best take and describe a pickup if an angle is missing."
 });
 })();

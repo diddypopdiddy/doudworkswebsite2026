@@ -528,3 +528,41 @@
 @media print { .st-host { display: none; } }
 
 .st-app .st-live-link { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; white-space: nowrap; }
+
+/* Rehearsal monitor. Accessories stay in the subject's coordinate system as the lens moves. */
+.st-page { min-width: 0; padding: clamp(6px,1.5vw,18px); }
+.st-app { --tx3: #a4adb4; }
+.st-exposure, .st-lav-in-shot, .st-desk-in-shot { position: absolute; pointer-events: none; }
+.st-exposure { inset: 0; }
+.st-lav-in-shot { left: 55%; width: 1.35%; height: 3.8%; background: #151719; border-radius: 35% 35% 12% 12%; box-shadow: inset 1px 0 #505359; transform: rotate(-16deg); }
+.st-lav-in-shot::after { content:''; display:block; margin-top: 140%; width: 150%; height: 14%; background:#303030; }
+.st-desk-in-shot { left: 59%; top: 73%; width: 5%; height: 15%; border-radius: 40% 40% 27% 27%; transform:rotate(9deg); background:repeating-linear-gradient(#383b41 0 1px,#171819 1px 2px); box-shadow:inset -.25em 0 .35em #0009; }
+.st-desk-in-shot::after { content:''; position:absolute; top:95%; left:36%; width:28%; height:160%; background:linear-gradient(90deg,#202124,#595c5f,#191b1d); }
+.st-boom { top:-23%; }
+.st-monitor .st-result { font-size:13px; padding:7px 10px; background:var(--fill); border-left:3px solid var(--mic); color:var(--tx); }
+.st-check { border-top:1px solid var(--line2); padding:8px 4px 0; display:grid; gap:6px; }
+.st-check small, .st-signal-info { color:var(--tx2); font-size:12.5px; }
+.st-check .st-advice { font-size:13px; color:var(--tx); }
+.st-comparison { display:flex; flex-wrap:wrap; gap:8px; }
+.st-comparison .st-btn { background:var(--fill); color:var(--tx); }
+.st-comparison .st-btn:disabled { opacity:.55; cursor:default; }
+.st-signal-info { padding:6px 12px 10px; max-width:80ch; }
+.st-signal-info summary { cursor:pointer; color:var(--tx); }
+.st-signal-info p { margin-top:6px; }
+.st-mixer .st-panel-head, .st-depts { flex-wrap:wrap; }
+.st-peak { color:var(--mic); font-size:13px; font-variant-numeric:tabular-nums; }
+.st-check .st-btn, .st-app .st-dept-switch, .st-app .st-roll { min-height:38px; }
+@container st (max-width: 550px) {
+  .st-stage-wrap { display:flex; flex-direction:column; gap:6px; }
+  .st-app .st-corner { position:static; flex-wrap:wrap; gap:5px; order:-1; }
+  .st-app .st-corner.tr { justify-content:space-between; }
+  .st-app .st-corner.tl:has(> [hidden]:first-child + [hidden]) { display:none; }
+  .st-app .st-bar { padding-inline:0; gap:7px; }
+  .st-app .st-dept-switch { padding-inline:8px; }
+  .st-ro { gap:3px; font-size:10px; }
+  .st-app .st-monitor-actions { top:5px; right:4px; gap:4px; }
+  .st-rolling .st-rec { display:none; }
+  .st-app .st-btn, .st-app .st-ms button { min-height:36px; }
+  .st-app .st-row, .st-app .st-seg { flex-wrap:wrap; }
+  .st-app .st-strips { justify-content:flex-start; }
+}

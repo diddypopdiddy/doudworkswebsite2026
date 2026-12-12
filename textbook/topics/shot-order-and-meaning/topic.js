@@ -13,7 +13,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "A viewer should discover the note before the Reader sees it. Which shot leads?",
+      "Which shot should open the scene if we want to spot the clue before the Reader does?",
       "The note in the book",
       "The Reader leaving the room",
       "The first shot gives information directly to the viewer.",
@@ -62,7 +62,7 @@ Textbook.postTopic({
     ]
   ],
   "remember": [
-    "A [[sequence|sequence]] gives events a before and after.",
+    "Moving a clue before a reaction can change the [[meaning|meaning]] of the glance.",
     "[[Juxtaposition|juxtaposition]] can make a glance look like a response.",
     "Test the [[meaning|meaning]] by showing both orders to someone new."
   ],
@@ -70,7 +70,7 @@ Textbook.postTopic({
     "Arrange three shots to show discovery.",
     "Explain how shot order changes what a viewer knows."
   ],
-  "realCamera": "Film a doorway, an object and a reaction. Play two orders for someone and ask what happened.",
+  "realCamera": "Film a doorway, a dropped key and a glance. Swap the first two shots. Ask a new viewer what caused the glance in each cut.",
   "notes": {
     "sketch": "Draw the shot immediately before the look in each version. Under each face, write one inference.",
     "frames": 2,
@@ -87,5 +87,9 @@ Textbook.postTopic({
     "Change the order and the [[meaning|meaning]] changes. Show the note first and the audience knows something before the Reader does, which builds anticipation. Show the look first and hold back the note, and the audience wonders what the Reader saw. Every [[sequence|sequence]] decides what the viewer knows, and when.",
     "Before you lock an order, ask: what should the viewer know at this moment, and what should they still be wondering? Then test both orders on someone who has not seen the footage."
   ],
-  "practiceTitle": "Arrange the discovery"
+  "practiceTitle": "Arrange the discovery",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Four shots in the bin</text><rect x=\"12\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">A   Empty hall</text><rect x=\"180\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"187.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">B   Note in book</text><rect x=\"12\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">C   Reader exits</text><rect x=\"180\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"187.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">D   Eyes lift</text></svg>",
+    "alt": "Four shots in the bin. A   Empty hall → B   Note in book. C   Reader exits → D   Eyes lift."
+  }
 });

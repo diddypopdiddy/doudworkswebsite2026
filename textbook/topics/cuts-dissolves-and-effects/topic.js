@@ -13,14 +13,14 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "Which transition ends an interview by taking the picture into darkness?",
+      "Which transition matches the final shot in the log?",
       "Fade to black",
-      "Wipe",
+      "Dissolve to the next interview",
       "The whole picture gradually loses brightness.",
       [
         [
-          "Dissolve",
-          "A dissolve blends into another picture, not darkness."
+          "Wipe from the left",
+          "A wipe moves a boundary across the frame."
         ],
         [
           "Cut",
@@ -62,7 +62,7 @@ Textbook.postTopic({
     ]
   ],
   "remember": [
-    "Use a [[cut|cut]] to move directly between shots.",
+    "A straight cut is an instant [[transition|transition]] between shots.",
     "A [[dissolve|dissolve]] can suggest time passing; a [[fade to black|fade-to-black]] can signal an ending.",
     "Use a [[wipe|wipe]] when the movement of the [[transition|transition]] itself has a purpose."
   ],
@@ -70,7 +70,7 @@ Textbook.postTopic({
     "Recognize how two images meet at an edit.",
     "Place a dissolve at a change in time."
   ],
-  "realCamera": "Edit an empty desk and the same desk later. Compare a cut, a dissolve and a fade.",
+  "realCamera": "Film the same desk empty and then piled with books. Try a cut and a dissolve. Which suggests a longer gap to a viewer? Why?",
   "notes": {
     "sketch": "Sketch a frame from a direct cut and a middle frame from a dissolve. Identify the time relationship.",
     "frames": 2,
@@ -87,5 +87,9 @@ Textbook.postTopic({
     "Other transitions are noticed, so they say something. A [[dissolve|dissolve]] blends one picture into the next and usually means time has passed or the place has changed. A [[fade to black|fade-to-black]] slowly darkens the picture and suggests an ending. A [[wipe|wipe]] slides a new picture across the old one. It is playful and works best when it matches the style of the show.",
     "Beginners often add star wipes and spins to every cut. That makes a video look amateur and slows it down. Use a cut by default, and choose a transition only when you can say what it means."
   ],
-  "practiceTitle": "Choose the transition"
+  "practiceTitle": "Choose the transition",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Final shot   /   brightness</text><rect x=\"12\" y=\"34\" width=\"108\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">6 s</text><rect x=\"124\" y=\"34\" width=\"108\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"131.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">7 s</text><rect x=\"236\" y=\"34\" width=\"108\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"243.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">8 s</text><rect x=\"12\" y=\"77.3333\" width=\"108\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">100%</text><rect x=\"124\" y=\"77.3333\" width=\"108\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"131.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">50%</text><rect x=\"236\" y=\"77.3333\" width=\"108\" height=\"38.3333\" rx=\"4\" fill=\"#e1d7f3\"/><text x=\"243.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">0%</text><rect x=\"12\" y=\"120.667\" width=\"108\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">Same face</text><rect x=\"124\" y=\"120.667\" width=\"108\" height=\"38.3333\" rx=\"4\" fill=\"#e1d7f3\"/><text x=\"131.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">Same face</text><rect x=\"236\" y=\"120.667\" width=\"108\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"243.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">Black</text></svg>",
+    "alt": "Final shot   /   brightness. 6 s → 7 s → 8 s. 100% → 50% → 0%. Same face → Same face → Black."
+  }
 });

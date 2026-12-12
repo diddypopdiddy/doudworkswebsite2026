@@ -20,7 +20,7 @@
     teachTitle: 'A filmmaker working in paper',
     intro: 'In this original classroom example, look at the paper pieces and the outline of the gesture.',
     teach:
-      ["Lotte Reiniger was a German filmmaker who cut her characters out of black card with scissors. She joined each figure at the shoulders, elbows and knees with fine wire, so every piece could move. Then she laid the figures on a sheet of glass lit from underneath.","This is [[cutout animation]]. The animator moves a piece a tiny amount, takes one photograph, moves it again and takes another. Played back at speed, the poses blend into movement. Reiniger’s feature <i>The Adventures of Prince Achmed</i> (1926) took about three years to make.","Because the light comes from behind, the figures show up only as dark shapes. In [[silhouette animation]] the audience cannot see faces, so the outline has to tell the story. A hand that breaks away from the body reads as a gesture. A hand held against the body disappears. <a href=\"https://www.bfi.org.uk/sight-and-sound/features/scissors-make-films-lotte-reiniger-creating-her-magical-animations\">Reiniger describes her process.</a>"],
+      ["Lotte Reiniger was a German filmmaker who cut her characters out of black card with scissors. She joined each figure at the shoulders, elbows and knees with fine wire, so every piece could move. Then she laid the figures on a sheet of glass lit from underneath.","This is [[cutout animation]]. The animator moves a piece a tiny amount, takes one photograph, moves it again and takes another. Played back at speed, the poses blend into movement. Reiniger’s feature <i>The Adventures of Prince Achmed</i> (1926) took about three years to make.","Because the light comes from behind, the figures show up only as dark shapes. In [[silhouette animation]] facial details can disappear, so the outline has to tell the story. A hand that breaks away from the body reads as a gesture. A hand held against the body disappears. <a href=\"https://www.bfi.org.uk/sight-and-sound/features/scissors-make-films-lotte-reiniger-creating-her-magical-animations\">Reiniger describes her process.</a>"],
     afterTeach: [
       {
         type: 'quick-check',
@@ -47,13 +47,16 @@
         ),
       ),
       H.section(
-        'Connect the method to the film',
-        'Reiniger used articulated figures to tell a feature-length story.',
-        H.text('The archival excerpt is reserved for the approved copy.'),
+        'Direct a silent signal',
+        'Your character wants a friend to stop. Can a viewer read the signal without seeing any fingers?',
+        H.text('Use Reiniger’s method. Keep the light behind the paper and the camera still. Start with the arm down. Sketch the next pose and the last pose. Ask a partner to name the gesture.'),
         {
-          type: 'video-segments',
-          media: 'archive-achmed',
-          pauses: [{ at: 2, prompt: 'Where is the light relative to the shapes?' }],
+          type: 'quick-check',
+          ...H.q(null, 'Your partner misses the raised hand because it overlaps the head. Which change would help?',
+            'Pivot the elbow until a strip of light separates the hand from the head',
+            'Draw small finger lines on the dark paper',
+            'Look for a change in the outer edge.',
+            'The gap of light lets the viewer follow the hand and head as separate shapes.'),
         },
         {
           type: 'callout',
@@ -93,7 +96,7 @@
     remember: [
       '[[Cutout animation]] uses separately moved pieces.',
       '[[Silhouette animation]] uses outline to show action.',
-      'In [[cutout animation]], small pose changes build movement.',
+      'Backlight separates a dark cutout from a bright background.',
     ],
     realCamera: 'Cut a paper figure. Photograph three poses against a lit window.',
     sketch: 'Draw two poses whose action reads in outline.',

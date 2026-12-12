@@ -135,18 +135,18 @@
   ],
   "check": [
     {
-      "q": "Which folder directly contains the finished video?",
+      "q": "Starting in Choir, which route reaches Solo.wav?",
       "options": [
         {
-          "text": "The Note",
-          "clue": "Look one step before the filename."
+          "text": "Audio, then Source",
+          "clue": "Read the folder names from left to right after Choir."
         },
-        "Exports"
+        "Source, then Audio"
       ],
       "answer": 1,
-      "explain": "The final file sits inside Exports.",
-      "svg": notePic,
-      "alt": "The final file sits inside Exports."
+      "explain": "Source is inside Choir. Audio is inside Source and holds Solo.wav.",
+      "svg": D.win11({"crop": [4, 4, 226, 111], "windows": [{"x": 8, "y": 8, "w": 218, "h": 102, "title": "Audio", "path": ["Choir", "Source", "Audio"], "cmd": false, "cols": [], "items": [{"name": "Room.wav"}, {"name": "Solo.wav"}]}]}),
+      "alt": "The address bar reads Choir, Source, Audio in order. The file list shows Room.wav and Solo.wav."
     },
     {
       "q": "Two drives each contain a folder named Video. What part of the path distinguishes them?",
@@ -179,6 +179,6 @@
     "Use [[File Explorer]] to open a [[folder]] or enter its address."
   ],
   "realCameraTitle": "Try it on your computer",
-  "realCamera": "Find a photo on a connected phone or in a school photo folder. Record its path so another person could locate it."
+  "realCamera": "Find a practice take on the class share. Give a partner only its path. Can they open the same take?"
 });
 })();

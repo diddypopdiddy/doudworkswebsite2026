@@ -32,12 +32,17 @@
         q('The export plays cleanly, but a caption drops the word “not.” What do you do?', 'Correct the caption, export again and watch the line.', [['Leave the caption because the audio is fine.', 'Readers will get a different statement.'], ['Remove all captions.', 'The access check found a word to fix.']], 'The corrected export must carry the right meaning.')))
     ],
     check: [
-      q('What belongs in A to make it useful?', 'A time and a detail the editor can change.', [['The word “very.”', 'That adds emphasis without a checkable fact.'], ['The editor’s name.', 'The note needs evidence from the video.']], 'Specific feedback locates the viewer’s problem.', board),
+      q('Which revision note addresses the problem in this screening log?', 'At 0:24, hold the room number longer so viewers can read it.',
+        [['At 0:24, raise the voice so the invitation is easier to hear.', 'The viewer heard the invitation. The room number appears only on screen.'], ['At 0:20, shorten the room card to keep the pace moving.', 'The card starts later and already disappears too quickly.']],
+        'The note identifies the instant, the missed information and a change the editor can test.',
+        card('Screening log · club invitation',
+          'At 0:20 the viewer hears “Join us Friday.” At 0:24 a room number flashes for half a second. The viewer misses the number.',
+          [['0:20 · Voice', '“Join us Friday.”', 'Viewer heard it.'], ['0:24 · Room card', 'Visible for 0.5 s', 'Viewer missed', 'the room number.']])),
       q('How do you know a revision improved intelligibility?', 'Play the revised answer and listen for each word.', [['Look at the filename.', 'The new name alone does not prove the change worked.'], ['Compare the file sizes only.', 'Size does not tell you whether the voice is clear.']], 'Use the viewer’s actual experience as the test.'),
       q('Which checks should you repeat on the export?', 'Picture, audio, graphics and captions.', [['Only the first title.', 'Other problems can appear mid-export.'], ['Only the last frame.', 'Watch through each stage of the clip.']], 'Anything can change at export, so inspect the file itself.')
     ],
     remember: ['Write [[feedback]] another person can act on.', 'Use time-stamped [[notes]] and check each [[revision]].', 'Run the final [[checklist]] on the actual export.'],
-    realCameraTitle: 'Try it', realCamera: 'Give a classmate three notes. In each, name the time, what you noticed and one change they can try.',
+    realCameraTitle: 'Try it', realCamera: 'Record three notes with times. Write the change beside each note and ask the viewer to check the same moment again.',
     notes: { sketch: 'Write a vague note on the left and a rewrite with a timestamp on the right.', frames: 2, frameLabels: ['Vague', 'Actionable'], think: 'What evidence would tell you your revision fixed the problem?' }
   });
 })();

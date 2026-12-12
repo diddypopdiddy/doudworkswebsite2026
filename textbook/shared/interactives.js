@@ -168,6 +168,13 @@
     const p = i / (n - 1), x = 30 + p * 260, bounce = Math.abs(Math.sin(p * Math.PI * 3)) * 48;
     return deskScene('<ellipse cx="' + x + '" cy="121" rx="' + (12 - bounce / 10) + '" ry="3" fill="rgba(0,0,0,.18)"/><circle cx="' + x + '" cy="' + (106 - bounce) + '" r="13" fill="#3157c8"/><circle cx="' + (x - 4) + '" cy="' + (101 - bounce) + '" r="4" fill="#9fb3ec"/>');
   }
+  // A fixed ruler lets students measure displacement independently of playback rate.
+  function noteFrame(i, spacing) {
+    const x = 28 + i * spacing * 12;
+    const ticks = Array.from({ length: 23 }, (_, j) =>
+      '<path d="M' + (28 + j * 12) + ' 126 v' + (j % 2 ? 6 : 12) + '" stroke="#53391d" stroke-width="2"/>').join('');
+    return deskScene(ticks + '<g transform="translate(' + x + ' 91)"><rect x="-19" y="-13" width="38" height="26" rx="2" fill="#ffe172" stroke="#493c29"/><path d="M-19 -13 L0 1 L19 -13" stroke="#574825" fill="none"/><path d="M-4 14 H4 L0 24Z" fill="#174294"/></g>');
+  }
   function swapFrame(i, n) {
     const swap = Math.floor(n / 2);
     const magician = D.person(80, 62, 0.9, 'right', '#171b1f');
@@ -178,23 +185,42 @@
   D.stopFrame = (mode, i, n) => (mode === 'swap' ? swapFrame : moveFrame)(i, n);
   T.blocks['stop-motion'] = b => {
     const n = b.frames || 24, make = b.mode === 'swap' ? swapFrame : moveFrame;
-    const frames = Array.from({ length: n }, (_, i) => make(i, n));
+    const controlled = b.mode === 'spacing';
+    let spacing = 1;
+    const frames = controlled ? [] : Array.from({ length: n }, (_, i) => make(i, n));
     const stage = el('div', { className: 'stop-frame' });
     const counter = el('span', { className: 'time' });
     const fpsOut = el('output', { text: (b.fps || 8) + ' fps' });
     const fps = el('input', { type: 'range', min: '2', max: '24', step: '1', value: String(b.fps || 8), 'aria-label': 'Frames per second' });
     let i = 0, timer = 0, playing = false;
-    function show() { stage.replaceChildren(T.svg(frames[i], 'illus', 'Frame ' + (i + 1) + ' of ' + n)); if (b.standin !== false) stage.append(T.standinTag()); counter.textContent = 'Frame ' + (i + 1) + ' of ' + n; }
+    function show() {
+      const title = 'Frame ' + (i + 1) + ' of ' + n;
+      const detail = controlled ? ' · Note moved ' + (i * spacing) + ' spaces from start' :
+        b.mode === 'swap' ? (i < n / 2 ? ' · Cup' : ' · Flower') : '';
+      stage.replaceChildren(T.svg(controlled ? noteFrame(i, spacing) : frames[i], 'illus', title + detail));
+      if (b.standin !== false) stage.append(T.standinTag());
+      counter.textContent = title + detail;
+    }
     function step(d) { stop(); i = (i + d + n) % n; show(); }
     function stop() { playing = false; clearInterval(timer); playBtn.textContent = '▶ Play'; }
-    function play() { T.stopPlayers(api); playing = true; playBtn.textContent = '❚❚ Pause'; clearInterval(timer); timer = setInterval(() => { i = (i + 1) % n; show(); }, 1000 / Number(fps.value)); }
+    function play() { T.stopPlayers(api); playing = true; playBtn.textContent = '❚❚ Pause'; clearInterval(timer); if (controlled && i === n - 1) { i = 0; show(); }
+      timer = setInterval(() => {
+        if (controlled && i === n - 1) return stop();
+        i = (i + 1) % n; show();
+      }, 1000 / Number(fps.value)); }
     const playBtn = T.button('▶ Play', () => playing ? stop() : play(), 'primary');
     fps.addEventListener('input', () => { fpsOut.textContent = fps.value + ' fps'; if (playing) play(); });
+    const steps = [1, 2].map(size => T.button(size === 1 ? 'One space' : 'Two spaces', () => {
+      stop(); i = 0; spacing = size; show();
+      steps.forEach((btn, j) => btn.setAttribute('aria-pressed', String(j + 1 === size)));
+    }, 'small'));
+    steps.forEach((btn, j) => btn.setAttribute('aria-pressed', String(j === 0)));
     stage.style.position = 'relative';
     show();
     const api = { stop }; T.players.add(api);
     return { el: el('div', { className: 'player' }, stage, el('div', { className: 'controls' }, T.button('◀ Back one frame', () => step(-1), 'small'), playBtn, T.button('Forward one frame ▶', () => step(1), 'small'), counter),
-      el('div', { className: 'slider-row', style: 'max-width:360px' }, el('label', {}, 'Playback speed', fpsOut), fps), b.caption ? el('p', { className: 'caption', html: T.rich(b.caption) }) : null), wide: b.wide, interactive: true };
+      controlled ? el('div', { className: 'photo-controls' }, el('strong', {text: n + ' frames at ' + fps.value + ' fps'}), ...steps) :
+        el('div', { className: 'slider-row', style: 'max-width:360px' }, el('label', {}, 'Playback speed', fpsOut), fps), b.caption ? el('p', { className: 'caption', html: T.rich(b.caption) }) : null), wide: b.wide, interactive: true };
   };
 
   /* ------------------------------------------------------------------ 6.10 Spot the continuity error */

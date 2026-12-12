@@ -1,52 +1,111 @@
 .editor-work[hidden], .editor-small[hidden] { display: none; }
 .editor-work { container: editor-work / inline-size; }
 .editor-exercise .nle { container: practice-editor / inline-size; }
-/* Dim labels at 5:1 on the dark panels (Foundation A); the pinned editor uses #6b6b72. */
-.editor-exercise .nle { --n-tx3: #909098; }
-.editor-actions, .editor-form-row { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem; }
+.editor-exercise .nle-body { flex: 1 0 clamp(660px, 76vh, 820px); }
+.editor-exercise .nle:fullscreen { overflow-y: auto; }
+.editor-actions, .editor-form-row { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
 .editor-actions { margin-block: .65rem; align-items: center; }
 .editor-actions .hint-line { margin: 0; }
 .editor-keyboard { border: 1px solid #d3d9de; border-radius: 8px; padding: .8rem 1rem; margin: .65rem 0; }
 .editor-keyboard summary { font-weight: 700; cursor: pointer; }
-.editor-form-row { margin-top: .6rem; }
+.editor-form-row { margin-top: 1rem; }
 .editor-form-row label { display: grid; min-width: 0; max-width: 100%; gap: .2rem; font-size: .9rem; }
 .editor-form-row input, .editor-form-row select { max-width: 100%; min-height: 2rem; font: inherit; }
 .editor-form-row input { width: 8ch; }
-.editor-exercise .nle :is(.nle-ptb, .nle-tltb, .nle-transport) { overflow-x: auto; scrollbar-width: thin; }
-.editor-exercise .nle .nle-tree-r { display: flex; width: 100%; text-align: left; padding: 4px 5px; }
+
+.editor-exercise .nle .nle-tree-r { display: flex; width: 100%; text-align: left; padding: 6px 8px; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }
 .editor-exercise .nle .nle-tree-r.ind { padding-inline-start: 19px; }
 .editor-exercise .nle-libitem:focus-visible { outline: 2px solid #92b3ff; outline-offset: -2px; }
 .project-editor { max-width: 1320px; margin: 2rem auto; padding-inline: 1rem; }
 
-/* Let the embedded editor grow with the stacked panels. */
-@container editor-work (max-width: 802px) {
+/* Stack before the viewer and inspector have to compete for space. */
+@container editor-work (max-width: 842px) {
   .editor-exercise .nle:not(:fullscreen) { height: auto !important; }
 }
-
-@container practice-editor (max-width: 800px) {
-  .nle-body { flex-direction: column; overflow-y: auto; }
+@container practice-editor (max-width: 840px) {
+  .editor-exercise .nle-body { flex: none; flex-direction: column; }
   .nle-left, .nle-right, .nle-upper { flex: none !important; min-width: 0; }
   .nle-left { flex-direction: row; }
-  .nle-pool, .nle-lib { flex: 1 1 0 !important; height: 164px; }
+  .nle-pool, .nle-lib { flex: 1 1 0 !important; height: 216px; }
   .nle-panel { border-bottom: 1px solid var(--n-line); }
   .nle-vsplit, .nle-hsplit { display: none; }
-  .nle-viewer { min-height: 234px; }
-  .nle-canvas { min-height: 140px; }
-  .nle-tlp { flex: 0 0 246px; }
-  .nle-viewer .nle-ptb, .nle-tltb, .nle-transport { flex: none; flex-wrap: wrap; padding-block: 3px; }
-  .nle-viewer .nle-ptb { min-height: 30px; }
-  .nle-tltb { min-height: 40px; gap: 2px 8px; }
-  .nle-transport { min-height: 36px; }
-  .nle-viewer .nle-ptb :is(.nle-vsep, .nle-sp), .nle-tltb :is(.nle-tsep, .nle-sp) { display: none; }
+  .nle-viewer { height: 310px; }
+  .nle-tlp { flex: none; }
+  .nle-tl-scroll { flex-basis: 284px; height: 284px; }
 }
-
 @container practice-editor (max-width: 600px) {
   .nle-left, .nle-upper { flex-direction: column; }
-  .nle-pool, .nle-lib { flex: none !important; }
-  .nle-viewer { flex: none; }
-  .nle-insp { flex: 0 0 170px; border-left: 0; }
+  .nle-pool, .nle-lib, .nle-viewer { flex: none !important; }
+  .nle-insp { flex: 0 0 216px; border-left: 0; }
 }
 
 @media print {
   .editor-exercise, .project-editor { display: none; }
+}
+
+.editor-handoff { border-left: 4px solid #3157c8; padding: .5rem 1rem; margin-bottom: 1rem; background: #f1f5fc; color: #171b1f; }
+.editor-handoff p { margin: 0; font-size: 1rem; line-height: 1.45; overflow-wrap: anywhere; }
+.editor-handoff .editor-actions { margin-bottom: 0; }
+
+/* Expand the same live editor without unloading the lesson or rebuilding its tracks. */
+.lesson-editor-open {overflow:hidden}
+.pe-lesson-slot {min-width:0}
+.pe-lesson.practice-cut {background:#171719;color:#e7e7eb;font:13px/1.4 Inter,system-ui,sans-serif;color-scheme:dark;min-width:0}
+.pe-lesson-slot .pe-lesson {height:clamp(820px,92vh,1040px);border-radius:8px}
+.pe-lesson.pe-expanded.pe-work {position:fixed;inset:0;z-index:140;width:100%;height:100dvh;min-height:0;overflow:auto;overscroll-behavior:contain}
+.pe-lesson.pe-expanded .pe-top {position:sticky;top:0}
+.pe-lesson .pe-brand .pe-lesson-toggle {background:#303038;color:#fff;font:600 13px/1.3 Inter,system-ui,sans-serif}
+.pe-lesson .nle-task {order:-1;gap:6px;padding:8px 12px;max-height:204px;overflow:auto}
+.pe-lesson .nle-task-brief {order:2;flex-basis:100%}
+.pe-lesson .nle-task-head {gap:5px 9px}
+.pe-lesson .nle-task-step {padding:4px 8px}
+.pe-lesson .nle-task-title {font-size:14px}
+.pe-lesson.pe-expanded .nle-task {max-height:clamp(104px,19vh,176px)}
+.pe-lesson.pe-expanded .nle-task-brief, .pe-lesson .guide-freenote {display:none}
+.pe-lesson .pe-title {display:none}
+.pe-lesson .pe-footer {color:#bbbcc5}
+.pe-lesson .pe-mainbar {flex-wrap:wrap;gap:3px 8px}
+.pe-lesson .pe-panels {flex-wrap:wrap;flex-basis:auto;min-height:37px}
+.pe-lesson .pe-panels .pe-right {margin-left:auto}
+.pe-lesson.pe-work .pe-editor.nle .nle-body {flex:1 1 0;min-height:0}
+.pe-lesson .pe-editor {min-height:480px}
+.pe-lesson.pe-expanded .pe-editor:has(.nle-task) {min-height:580px}
+.pe-lesson .pe-editor .nle-task .nle-tbtn {background:#2a2a30}
+.pe-lesson .pe-editor .pe-editbar {min-width:0}
+.pe-lesson .pe-editor .nle-body .nle-viewer {height:auto}
+@container editor-work (max-width:1110px) {
+  .pe-lesson .pe-modes button,.pe-lesson .pe-menus button,.pe-lesson .pe-panels .pe-pair button {padding-inline:6px}
+  .pe-lesson .pe-panels .pe-pair {gap:1px}
+  .pe-lesson .pe-brand {padding-right:5px}
+}
+@container editor-work (max-width:968px) {
+  .pe-lesson .pe-menus {order:3;width:100%;overflow-x:auto}
+  .pe-lesson .pe-modes {margin-left:auto}
+  .pe-lesson .pe-autosave {display:none}
+  .pe-lesson .pe-panels .pe-pair {flex-wrap:wrap}
+}
+@container editor-work (max-width:840px) {
+  .pe-lesson .pe-editor .nle-body {flex-direction:row}
+  .pe-lesson .pe-editor .nle-upper {flex:1 0 248px!important}
+  .pe-lesson .pe-editor .nle-left {flex:0 0 218px!important;min-width:0;flex-direction:column}
+  .pe-lesson .pe-editor .nle-right {flex:auto!important}
+  .pe-lesson .pe-info {display:none}
+}
+@container editor-work (max-width:710px) {
+  .pe-lesson.pe-work .pe-editor.nle .nle-body {flex:0 0 auto;flex-direction:column}
+  .pe-lesson .pe-editor .nle-upper {flex-direction:column;flex:0 0 auto!important;min-height:0}
+  .pe-lesson .pe-editor .nle-left {max-width:none;flex-basis:207px!important}
+  .pe-lesson .pe-editor .nle-tlp {flex:1 0 365px}
+  .pe-lesson .pe-editor .rv-monitors {flex:0 0 295px}
+  .pe-lesson .pe-editor .nle-task {max-height:260px}
+  .pe-lesson .pe-editor.nle {flex:none!important}
+  .pe-lesson .pe-mainbar {justify-content:center}
+  .pe-lesson .pe-modes {margin:auto}
+  .pe-lesson .pe-modes button {padding-inline:4px;font-size:12px;gap:2px}
+  .pe-lesson .pe-modes button svg {display:none}
+  .pe-lesson .pe-editor .pe-panels .pe-pair {max-width:100%}
+  .pe-lesson .pe-editor .pe-panels .pe-right {margin:auto}
+}
+@container editor-work (max-width:710px) {
+  .pe-lesson-slot .pe-lesson {height:auto}
 }

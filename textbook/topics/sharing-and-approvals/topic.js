@@ -25,12 +25,17 @@
         q('You edit a name and a quote after approval. Which file should you send for the final check?', 'The revised version that you plan to share.', [['The approved earlier file.', 'The audience will see the changed version.'], ['Only a screenshot of the title.', 'The reviewer should hear the revised quote too.']], 'Check the version that will actually go out.')))
     ],
     check: [
-      q('Which word tells you public sharing is still pending?', 'Tomorrow', [['Classroom', 'Classroom describes the completed review.'], ['Public in the dialog', 'The dialog shows a setting, not permission to use it.']], 'The message says the public review has not happened.', inbox),
+      q('Which draft setting matches the teacher’s approval for this review?', 'Invite only the four named reviewers.',
+        [['Allow all school accounts.', 'That includes students outside the named review group.'], ['Allow anyone with the link.', 'The link could reach someone outside the review group.']],
+        'Restrict access to the four approved accounts and test it with an invited reviewer.',
+        card('Private draft · review request',
+          'The teacher approves four named reviewers only. The current draft setting allows all school accounts.',
+          [['Teacher approval', 'Four named', 'reviewers only'], ['Current setting', 'All school accounts']])),
       q('What would you test after sharing with invited class accounts?', 'A permitted viewer can open and play the right file.', [['Whether the project filename exists on your laptop.', 'The other viewer needs access to the shared copy.'], ['Whether a public viewer can download it.', 'The approved audience is restricted.']], 'Test as the intended viewer.'),
       q('What should you do if you are unsure who approves the post?', 'Ask your teacher before sharing.', [['Upload and ask later.', 'Sharing already gives access away.'], ['Switch accounts to avoid the approval.', 'The school’s audience rules still apply.']], 'Verify the responsible person before opening access.')
     ],
     remember: ['Get [[approval]] for the version and audience you will share.', 'Use the school’s approved [[platform]].', 'Match and test the [[privacy setting]].'],
-    realCameraTitle: 'Try it', realCamera: 'Find the audience setting on a draft in your school account. Write down who could view it. Leave the draft unpublished.',
+    realCameraTitle: 'Try it', realCamera: 'Check the audience setting on an unpublished school draft. Name who can view it and who can approve a wider release. Keep it unpublished.',
     notes: { sketch: 'Draw a teacher approval, an audience setting and a test viewer. Connect them to the same export.', frames: 1, frameLabels: ['Sharing check'], think: 'Why might an unlisted link reach more viewers than you expected?' }
   });
 })();

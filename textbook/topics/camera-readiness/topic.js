@@ -86,8 +86,9 @@
         intro: 'Make the check a habit you do the same way every time.',
         blocks: [
           { type: 'steps', items: [ '<strong>Battery:</strong> full, with a spare charged.', '<strong>Card:</strong> in the camera, with space for the whole shoot.', '<strong>Lens:</strong> cap off, glass clean.', '<strong>Settings:</strong> the same frame rate and size for every shot.', '<strong>Support:</strong> tripod legs locked, plate tight, camera level.', '<strong>Test:</strong> record five seconds, then play it back.' ] },
-          { type: 'video-segments', media: 'p3-precheck', label: 'The 60-second check', caption: 'Watch a full pre-shoot check from start to finish.' },
-          { type: 'callout', kind: 'onset', html: 'Charge batteries and clear cards the night before. Problems are easy to fix at home and hard to fix on set.' }
+          { type: 'callout', kind: 'consider', html: '<strong>Trade jobs.</strong> One partner points to the battery gauge, minutes left and camera support. The other calls out a problem. You have 12 minutes left on the card and a 20-minute interview. Can you roll? Name a fix and check the new time before you start.' },
+          { type: 'quick-check', q: 'The battery is full. The card shows 12 minutes left. What will cover a 20-minute interview?', options: ['Lower the screen brightness', 'Use a card with more than 20 minutes free and check the display again', 'Record a shorter test clip'], answer: 1, explain: 'The card would fill up eight minutes early. Leave extra space for the test and any retakes.' },
+          { type: 'callout', kind: 'onset', html: 'Charge batteries and pack spare cards the night before. Only clear a class card after your teacher confirms the footage is backed up. Problems are easy to fix at home and hard to fix on set.' }
         ]
       },
       {
@@ -111,7 +112,7 @@
                 hint: 'Press the movie or REC button to start and stop. Open Playback, choose your clip and press Play.',
                 check: s => s.takes.some(t => t.length >= 2 && t.played && !t.interrupted && !t.picture.black) }
             ],
-            doneText: 'You have checked a real recording. Choose another camera to try its setup.'
+            doneText: 'You played back a take in the simulator. Choose another camera to try its setup.'
           },
           {
             type: 'camera-sim', title: 'Get a phone ready', body: 'phone', level: 1, scene: 'note-library',
@@ -133,13 +134,13 @@
       { q: 'Which class camera needs a separate audio recorder to use the wireless lav?', options: ['Canon PowerShot ELPH 180', 'LUMIX FZ300', 'LUMIX G97', 'HC-X1600 camcorder'], answer: 0, explain: 'The ELPH 180 records with its built-in microphone. The other three cameras have a microphone input for the wireless receiver.' },
       { q: 'What does a memory card do?', options: ['Stores the video files the camera records', { text: 'Powers the camera', clue: 'That is the battery.' }, { text: 'Holds the camera still', clue: 'That is a tripod.' }], answer: 0, explain: 'No card, or a full card, means no recording.' },
       { q: 'Which is an example of stabilization?', options: ['Putting the camera on a tripod', { text: 'Charging the battery', clue: 'Stabilization keeps the picture steady.' }, { text: 'Cleaning the lens', clue: 'That keeps the picture clear, not steady.' }], answer: 0, explain: 'A tripod keeps the camera still.' },
-      { q: 'What is the last step of a pre-shoot check?', options: ['Record a few seconds and play it back', { text: 'Turn off the camera', clue: 'You need to test that it records.' }, { text: 'Delete old clips during the shoot', clue: 'Clear the card before the shoot, not during it.' }], answer: 0, explain: 'A test recording proves everything works.' }
+      { q: 'What is the last step of a pre-shoot check?', options: ['Record a few seconds and play it back', { text: 'Turn off the camera', clue: 'You need to test that it records.' }, { text: 'Delete old clips during the shoot', clue: 'Check for free space before the shoot. Protect the original files.' }], answer: 0, explain: 'Play it back to check that the file saved with a clear picture and sound.' }
     ],
     remember: [
       'Check the [[battery]], the [[memory card]], the [[lens]] and the support before every shoot.',
       'A [[tripod]] or other [[stabilization]] keeps the picture steady.',
       'Finish every check by recording a few seconds and playing it back.'
     ],
-    realCamera: 'Do the 60-second check on your phone or a school camera: battery, storage, clean lens, airplane mode, steady support. Then record five seconds and play it back. Time yourself.'
+    realCamera: 'Point to the battery and recording time or free storage. Check the lens, video settings and support. Record five seconds with a spoken count. Play it back and check that you can see the subject and hear every number. Keep this setup for the clap in 3.02.'
   });
 })();

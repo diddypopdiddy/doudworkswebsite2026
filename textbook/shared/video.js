@@ -9,7 +9,11 @@
   T.seg = (media, from, to, mirror) => ({ media, from, to, mirror: !!mirror });
 
   function videoEl() { const v = el('video', { muted: true, playsinline: true, preload: 'auto' }); v.muted = true; v.controls = false; return v; }
-  function missing(rec) { return el('div', { className: 'placeholder', style: 'position:absolute;inset:0;aspect-ratio:auto' }, el('strong', { text: 'Media file not found' }), el('code', { text: rec.file })); }
+  function missing(rec) {
+    const node=T.missingBox(rec);
+    Object.assign(node.style,{position:'absolute',inset:0,aspectRatio:'auto',zIndex:5});
+    return node;
+  }
   // Seeks one at a time so scrubbing never shows a stale frame.
   function queuedSeek(v) {
     let busy = false, pending = null;
@@ -46,7 +50,7 @@
     const host = el('div', { className: 'player' }, box, progress, el('div', { className: 'controls' }, btn, opts.extra || null), status, T.DEBUG ? dbg : null);
     let segs = [], gen = 0, playing = false, index = 0, front = 0, raf = 0, prepared = [], failed = false, standin = null;
     function stop() { playing = false; cancelAnimationFrame(raf); videos.forEach(v => v.pause()); btn.textContent = label; }
-    function report(err) { failed = true; status.textContent = 'This needs a media file that is not here yet: ' + err.message; if (!box.querySelector('.placeholder')) box.append(missing({ file: err.message })); }
+    function report(err) { failed = true; status.textContent = 'Playback stopped. Check your connection or reopen this lesson. If the clip still fails, tell your teacher the topic number.'; if (!box.querySelector('.placeholder')) box.append(missing({ file: err.message })); }
     function prepare(slot, i, g) { if (!segs[i]) return Promise.resolve(); const p = loadVideo(videos[slot], segs[i]); p.catch(err => { if (g === gen) report(err); }); return p; }
     function setSegments(list) {
       stop(); gen++; const g = gen; segs = list.map(s => Object.assign({}, s)); index = 0; front = 0; failed = false; status.textContent = '';
@@ -159,7 +163,7 @@
     bar.addEventListener('keydown', e => { const d = { ArrowLeft: -0.5, ArrowRight: 0.5 }[e.key]; if (d != null) { e.preventDefault(); stop(); const t = Math.max(0, Math.min(rec.duration, v.currentTime + d)); seek(t); render(t); } });
     v.addEventListener('error', () => box.append(missing(rec)));
     v.addEventListener('seeked', () => render(v.currentTime));
-    const soundBtn = rec.audio ? T.button('Sound: off', () => { v.muted = !v.muted; soundBtn.textContent = 'Sound: ' + (v.muted ? 'off' : 'on'); }, 'small') : null;
+    const soundBtn = rec.audio && b.sound !== false ? T.button('Sound: off', () => { v.muted = !v.muted; soundBtn.textContent = 'Sound: ' + (v.muted ? 'off' : 'on'); }, 'small') : null;
     const credit = rec.source === 'public-domain' ? el('p', { className: 'caption' }, el('em', { text: rec.title }), ' (' + rec.year + '), ' + rec.credit + '. Public domain. ', rec.sourceUrl ? el('a', { href: rec.sourceUrl, text: 'Source', target: '_blank', rel: 'noopener' }) : null) : null;
     wrap.append(...[box, bar, el('div', { className: 'controls' }, playBtn, time, soundBtn), chips.children.length ? chips : null, prompt, T.DEBUG ? dbg : null, b.caption ? el('p', { className: 'caption', html: T.rich(b.caption) }) : null, credit].filter(Boolean));
     // Show the first segment's opening frame instead of a black frame 0.
@@ -247,7 +251,7 @@
         await loadVideo(frame.video, T.seg(id, start, end)); if (!playing) return;
         frame.box.querySelector('.pill').textContent = 'Playing'; await frame.video.play(); if (opts.onPlay) opts.onPlay(get());
         (function tick() { if (!playing) return; if (frame.video.currentTime >= end - 0.001 || frame.video.ended) { stop(); frame.show(Math.min(end, rec.duration - 0.001), 'Last frame'); return; } raf = requestAnimationFrame(tick); })();
-      } catch (e) { stop(); status.textContent = 'This needs a media file that is not here yet: ' + e.message; }
+      } catch (e) { stop(); status.textContent = 'Playback stopped. Check your connection or reopen this lesson. If the clip still fails, tell your teacher the topic number.'; }
     }
     const api = { el: host, get, stop, set: x => { start = x.in; end = x.out; refresh('First frame', start, true); },
       hint: room => {

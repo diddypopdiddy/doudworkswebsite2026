@@ -98,7 +98,7 @@
       does: 'A shotgun microphone on a pole, aimed down at the mouth from above the frame. The film-set favourite: close but invisible.',
       topic: ['5.03', 'microphone-placement', 'Microphone placement'],
       variants: [
-        { id: 'close', point: [-3.4, 0, 3], label: 'Just out of frame', audio: 'p5-distance-shotgun-close', where: 'About 2 feet above and in front of the mouth',
+        { id: 'close', point: [-3.4, 0, 3], label: 'Close to the mouth', audio: 'p5-distance-shotgun-close', where: 'About 2 feet above and in front of the mouth',
           hear: 'Clear and natural, with a little of the room around the voice. Watch the monitor: in a wide shot the boom dips into the frame.' },
         { id: 'high', point: [-3.4, 0, 4.6], label: 'Held too high', audio: 'p5-distance-shotgun-middle', where: 'Held about 4 feet away to stay well clear of the frame',
           hear: 'Safe from the frame, but thinner and more distant. Every extra foot trades voice for room.' }] },
@@ -152,7 +152,7 @@
   const MIC_SETUPS = [
     { id: 'interview', name: 'Lav + boom', mics: ['lav', 'boom'],
       note: 'The usual interview kit: a lav as the main microphone and a boom as the backup. Compare them with the mute buttons.' },
-    { id: 'boomonly', name: 'Boom only', mics: ['boom'], note: 'A single boom just out of frame.' },
+    { id: 'boomonly', name: 'Boom only', mics: ['boom'], note: 'A close boom. Check the top edge of the frame.' },
     { id: 'camera', name: 'Camera mic', mics: [], camMic: true,
       note: 'Only the microphone on top of the camera. Move the camera back and listen to the voice get thinner.' },
     { id: 'compare', name: 'Near vs far', mics: ['desk', 'phone', 'room'],
@@ -186,7 +186,48 @@
   const SENSOR_HALF_W = 8.65;           // Micro Four Thirds sensor, half width in mm (G97)
   function frameScale(cam) {            // 1 = the still's own framing (a medium close-up)
     const dist = CAM_SPOTS.find(c => c.id === cam.spot).dist;
-    return (7.2 / dist) * Math.pow(cam.focal / 12, 0.68);
+    return (7 / dist) * (cam.focal / 12);
+  }
+  // Lens magnification relative to a 12 mm view at seven feet. The reference portrait
+  // has its eyes 39% of the way down. Keep them visible through a long zoom.
+  function framing(cam) {
+    const s = frameScale(cam), travel = Math.max(10, (s - 1) * 50);
+    const x = -cam.pan * travel, y = cam.tilt * travel + Math.max(0, s - 2.6) * 11 +
+      (cam.height === 'eye' ? 0 : cam.height === 'low' ? -4 : 4);
+    return { s, x, y, faceX: 50 + x, eyesY: 50 + y - 11 * s,
+      boom: 50 + y - 44 * s > 0 && x + 50 - 16 * s < 100 && x + 50 + 16 * s > 0 };
+  }
+  // Keep a single, aligned reference portrait. A local exposure adjustment avoids ghosting
+  // between separately photographed faces. Intensity controls light, not the opacity of a person.
+  const ZONES = { key:[42,41,19,51], fill:[58,43,19,49], back:[61,22,12,44],
+    side:[38,44,15,52], front:[50,42,33,65], top:[50,12,25,33], under:[50,70,21,36] };
+  function exposure(lights, look) {
+    const gradients = [];
+    for (const [id, light] of Object.entries(lights)) {
+      const [x,y,w,h] = ZONES[id];
+      const inPhoto = look.exact || look.main === id;
+      let base = inPhoto ? byMark.get(id).level : 0;
+      if (id === 'fill' && look.still.startsWith('p4-fill-'))
+        base = { low:25, middle:50, high:75, full:100 }[look.still.slice(8)];
+      const strength = (light.level - base) / 100;
+      const spread = light.soft ? 1.6 : 1;
+      function zone(cx, cy, width, height, amount) {
+        if (!amount) return;
+        const color = amount > 0 ? '255,240,217' : '0,0,0';
+        gradients.push('radial-gradient(ellipse ' + width + '% ' + height + '% at ' + cx + '% ' + cy +
+          '%,rgba(' + color + ',' + Math.min(0.87, Math.abs(amount)).toFixed(3) + '),rgba(' + color + ',0) 100%)');
+      }
+      zone(x, y, w*spread, h*spread, strength * (strength > 0 ? 0.56 : 0.96));
+      // The bare/soft single key pair has its own dedicated images.
+      if (id !== 'key' || Object.keys(lights).length > 1) {
+        const normalSoft = ['key','fill'].includes(id);
+        if (normalSoft !== light.soft) {
+          zone(100-x, 88-y, w*1.35, h, (light.soft ? 0.15 : -0.36)*light.level/100);
+          zone(x, y, w, h, (light.soft ? -0.11 : 0.08)*light.level/100);
+        }
+      }
+    }
+    return gradients.join(',') || 'none';
   }
   function shotName(s) {
     if (s < 0.9) return 'Medium shot';
@@ -209,7 +250,7 @@
   const SNAP_FEET = 1.75;
   const HAZE_FEET = 5;
   const NEARBY_FEET = 6;
-  const SOUND_START = 'Sound on. A lav and a boom are set up. Press Roll to hear them.';
+  const SOUND_START = 'Sound on. Press Roll to hear the lav. The backup boom starts muted.';
   const TILE_LABELS = {
     light: 'Light', softbox: 'Softbox', lav: 'Lav', boom: 'Boom', desk: 'Desk mic',
     phone: 'Phone', room: 'Room mic', 'camera-mic': 'Camera mic'
@@ -503,8 +544,6 @@
       C.goals.length ? el('div', { className: 'st-step' }, stepN, stepText) :
         el('div', { className: 'st-title' }, el(C.embed ? 'h3' : 'h1', { text: C.title }),
           C.embed ? null : el('a', { href: new URL('index.html', root).href, text: 'Textbook home' })),
-      C.embed ? null : el('a', { className: 'st-quiet st-live-link',
-        href: new URL('production-studio/live.html', root).href, text: 'Live 3D Studio' }),
       departments,
       el('button', { type: 'button', className: 'st-quiet st-reset', onclick: reset }, C.embed ? 'Start over' : 'Reset'));
     app.append(bar);
@@ -592,7 +631,10 @@
     const imgB = el('img', { alt: '', draggable: 'false', style: { opacity: 0 } });
     const torso = el('div', { className: 'st-torso' });
     const boom = svgBoom();
-    const photoBox = el('div', { className: 'st-photo-box' }, torso, imgA, imgB);
+    const shading = el('div', { className: 'st-exposure' });
+    const lavInShot = el('div', { className: 'st-lav-in-shot' });
+    const deskInShot = el('div', { className: 'st-desk-in-shot' });
+    const photoBox = el('div', { className: 'st-photo-box' }, torso, imgA, imgB, shading, lavInShot, deskInShot);
     const world = el('div', { className: 'st-world' }, photoBox);
     const roTL = el('div', { className: 'st-ro tl' });
     const roTR = el('div', { className: 'st-ro tr' });
@@ -627,10 +669,10 @@
       } }, height === 'eye' ? 'Eye level' : height[0].toUpperCase() + height.slice(1))));
     const afBtn = el('button', { type: 'button', className: 'st-btn', 'aria-label': 'Autofocus', onclick: autoFocus }, 'AF');
     const gridBtn = el('button', { type: 'button', className: 'st-btn', onclick: () => { S.cam.grid = !S.cam.grid; renderMonitor(); } }, 'Thirds grid');
-    const centreBtn = el('button', { type: 'button', className: 'st-btn', onclick: () => { S.cam.pan = 0; S.cam.tilt = 0; renderCameraChange(); } }, 'Centre');
+    const centreBtn = el('button', { type: 'button', className: 'st-btn', onclick: () => { S.cam.pan = 0; S.cam.tilt = 0; renderCameraChange(); } }, 'Center');
 
     zoom.addEventListener('input', () => { S.cam.focal = +zoom.value; renderCameraChange(); });
-    focus.addEventListener('input', () => { S.cam.focus = sliderToFocus(+focus.value); renderMonitor(); });
+    focus.addEventListener('input', () => { S.cam.manual = true; S.cam.focus = sliderToFocus(+focus.value); renderMonitor(); });
     pan.addEventListener('input', () => { S.cam.pan = +pan.value / 100; renderCameraChange(); });
     tilt.addEventListener('input', () => { S.cam.tilt = +tilt.value / 100; renderCameraChange(); });
 
@@ -643,9 +685,17 @@
       has('height') ? el('div', { className: 'st-ctl st-height-control' }, el('span', { text: 'Height' }), heightSeg) : null,
       has('grid') ? el('div', { className: 'st-ctl st-height-control' }, el('span', { text: 'Guides' }), gridBtn) : null);
 
+    let reference = null;
+    const report = el('p', { className:'st-result', role:'status', hidden:true });
+    const advice = el('p', { className:'st-advice' });
+    const refName = el('small');
+    const keep = el('button', { type:'button', className:'st-btn', onclick:saveSetup }, 'Save setup');
+    const swap = el('button', { type:'button', className:'st-btn', onclick:swapSetup, disabled:true }, 'Swap setups');
+    const readout = el('div', { className:'st-check' },
+      el('div', { className:'st-comparison' }, keep, swap), refName, advice);
     const monitorPanel = el('section', { className: 'st-monitor', 'aria-label': 'Camera monitor' },
       el('div', { className: 'st-bezel' }, screen, el('div', { className: 'st-monitor-actions' }, tc, rollBtn)),
-      C.embed && (C.brief || C.goals.length) ? why : null, caption);
+      C.embed && (C.brief || C.goals.length) ? why : null, caption, report, C.embed ? null : readout);
     app.append(el('div', { className: 'st-side' }, monitorPanel, inspectPanel));
 
     const strips = el('div', { className: 'st-strips' });
@@ -655,10 +705,14 @@
       S.sound.loop = !S.sound.loop;
       loopBtn.setAttribute('aria-pressed', String(S.sound.loop));
     } }, 'Loop');
+    const peakReadout = el('span', { className:'st-peak', text:'Estimated peak · —' });
     const mixer = el('section', { className: 'st-panel st-mixer', 'aria-labelledby': uid + 'mix-h' },
       el('div', { className: 'st-panel-head' }, el('h2', { id: uid + 'mix-h', text: 'Mixing board' }),
-        el('span', { className: 'st-sub', text: 'Press Roll to listen' }),
-        el('div', { className: 'st-transport' }, loopBtn)), strips, tip, audioRack);
+        el('span', { className: 'st-sub', text: 'M mutes. S solos. Roll to listen.' }),
+        peakReadout, el('div', { className: 'st-transport' }, loopBtn)), strips, tip,
+      el('details', { className:'st-signal-info' }, el('summary', {text:'What am I hearing?'}),
+        el('p',{text: 'A simulated voice plays through each placement. Faders show gain in dB. Meters follow the audio. The master estimates peak level by adding channel peaks, so it can warn early. Keep your headphone volume low.'}),
+        el('p',{}, el('strong',{text:'Spoken line. '}), MEDIA['p5-distance-close'].transcript)), audioRack);
     app.append(live);
 
     function syncSoundUI() {
@@ -717,7 +771,7 @@
       if (S.items.length >= C.lightMax) return null;
       return ['light-1', 'light-2', 'light-3'].find(id => !S.items.some(item => item.id === id));
     }
-    const lightsByMark = () => Object.fromEntries(S.items.map(item => [item.mark, item]));
+    const lightsByMark = () => Object.fromEntries(S.items.filter(item => item.on !== false).map(item => [item.mark, item]));
     const softboxTargets = () => S.items.filter(item => !item.soft && !item.locked);
     const softboxesLeft = () => softboxTargets().length;
     const cameraMicMark = () => ({
@@ -729,7 +783,7 @@
       if (id === 'camera') return { ...S.cam, id, kind: 'camera', mark: S.cam.spot, point: byMark.get(S.cam.spot).point,
         mic: S.sound.on && !!S.sound.camMic && S.hand?.id !== 'camera-mic' };
       const light = S.items.find(item => item.id === id);
-      if (light) return { ...byMark.get(light.mark), ...light };
+      if (light) return { ...byMark.get(light.mark), ...light, level: light.on === false ? 0 : light.level };
       if (!S.sound.on) return null;
       if (id === 'camera-mic') return S.sound.camMic ? { ...cameraMicMark(), mark: 'camera-mic' } : null;
       const channel = S.sound.mics[id];
@@ -954,12 +1008,76 @@
       if (wasPlaying) roll(true);
       say('Sound setup: ' + setup.name + '. ' + setup.note);
     }
+    // Capture plain settings only. Do not clone live DOM, audio elements, lesson progress or permissions.
+    function snapshot() {
+      const {dept,items,cam,sound,setup,micSetup,sel} = S;
+      return JSON.parse(JSON.stringify({dept,items,cam,sound,setup,micSetup,sel}));
+    }
+    function showReference() {
+      swap.disabled = !reference;
+      keep.textContent = reference ? 'Replace saved' : 'Save setup';
+      if (!reference) {
+        refName.textContent = 'Save, change one thing, then swap to compare. Reset clears the saved setup.';
+        return;
+      }
+      const r = reference;
+      const lights = r.items.filter(i => i.on !== false).map(i => i.mark + ' ' + i.level + '%');
+      const mics = [...r.sound.micOrder, ...(r.sound.camMic ? ['camera'] : [])];
+      refName.textContent = 'Saved here · ' + r.cam.focal + ' mm at ' + byMark.get(r.cam.spot).dist + ' ft · ' +
+        (lights.join(', ') || 'lights off') + ' · ' + (r.sound.on ? mics.join(' + ') || 'no mic' : 'sound off');
+    }
+    function saveSetup() {
+      endHand();
+      reference = snapshot();
+      showReference();
+      renderStage();
+      renderKit();
+      say(refName.textContent);
+    }
+    function swapSetup() {
+      if (!reference) return;
+      endHand();
+      finishEffects();
+      const rolling = playing;
+      stop(true);
+      Object.keys(audios).forEach(dropAudio);
+      const current = snapshot();
+      Object.assign(S, reference);
+      reference = current;
+      S.lastTake = null;
+      report.hidden = true;
+      tc.textContent = '00:00:00';
+      renderAll();
+      showReference();
+      say('Setups swapped. Swap again to return.');
+      if (rolling) roll(true);
+    }
+    function updateCheck() {
+      if (C.embed) return;
+      const ctx = goalContext(), {cam,sound} = ctx;
+      const fixes = [];
+      if (!ctx.marks.length) fixes.push('Add a light or choose Three-point.');
+      else if (ctx.marks.every(mark => mark === 'back')) fixes.push('Only the rim is lit. Add a key for the face.');
+      if (cam.faceX < 8 || cam.faceX > 92 || cam.eyesY < 5 || cam.eyesY > 90)
+        fixes.push('Eyes outside the safe area. Center the frame or zoom out.');
+      if (!cam.sharp) fixes.push('Focus is soft. Set ' + cam.dist + ' ft or press AF.');
+      if (sound.boomInFrame) fixes.push('Raise the boom or reframe.');
+      if (!sound.on) fixes.push('Switch on Sound to try a microphone.');
+      else if (!sound.open.length) fixes.push(channels().length ? 'Check mute, solo and the master fader.' : 'Connect a mic from the kit.');
+      else if (sound.open.length > 1) fixes.push('Solo each mic to compare the room sound.');
+      else if (['phone','room','camera'].includes(sound.open[0])) fixes.push('Compare the voice with a lav at the collar.');
+      advice.textContent = fixes.slice(0,2).join(' ') || 'Roll a test. Listen for every word and watch the top edge for the boom.';
+    }
     function reset() {
       endHand();
       finishEffects();
       stop(true);
       Object.keys(audios).forEach(dropAudio);
       S = start();
+      reference = null;
+      peakReadout.textContent = 'Estimated peak · —';
+      showReference();
+      report.hidden = true;
       if (S.sound.on && C.micStart) loadMicSetup(C.micStart);
       S.sel = defaultSelection();
       goalState = C.goals.map(() => false);
@@ -970,7 +1088,7 @@
       say(C.embed ? 'Started over.' : 'Studio reset.');
     }
     function autoFocus() {
-      S.cam.focus = byMark.get(S.cam.spot).dist;
+      S.cam.manual = false; S.cam.focus = byMark.get(S.cam.spot).dist;
       renderMonitor();
       say('Focused on the subject at ' + fmt1(S.cam.focus) + ' feet.');
     }
@@ -1278,7 +1396,7 @@
         S.setup = null;
         message = 'Softbox added to the ' + mark.name.toLowerCase() + '.';
       } else if (hand.kind === 'camera') {
-        S.cam.spot = mark.id;
+        S.cam.spot = mark.id; S.cam.manual = null;
         changedAudio = 'camera';
         message = 'Camera at ' + mark.dist + ' feet. Focus is ' + (blurPx(S.cam) < 0.7 ? 'sharp.' : 'soft. Press AF or turn the focus ring.');
       } else if (hand.kind === 'camera-mic') {
@@ -1547,6 +1665,13 @@
       }, 'Put away');
       if (item.kind === 'light') {
         const state = S.items.find(light => light.id === item.id);
+        const power = el('button', { type:'button', className:'st-btn', 'data-st-inspect':'power',
+          'aria-pressed':String(state.on !== false), 'aria-label':item.name + ' power', onclick:() => {
+            state.on = state.on === false;
+            S.setup = null;
+            renderAll();
+            say(item.name + (state.on ? ' on.' : ' off. The stand stays in position.'));
+          } }, state.on === false ? 'Light off' : 'Light on');
         const dimmer = el('input', { type: 'range', min: 10, max: 100, step: 5, value: state.level,
           id: uid + 'lvl', 'data-st-inspect': 'dimmer' });
         const percent = el('output', { for: uid + 'lvl', text: state.level + '%' });
@@ -1573,7 +1698,7 @@
         el('div', { className: 'st-inspect-controls' },
           C.dimmer ? el('div', { className: 'st-row' }, el('label', { for: uid + 'lvl', text: 'Dimmer' }), dimmer, percent) : null,
           C.softbox ? el('div', { className: 'st-row' }, el('span', { text: 'Quality' }), quality) : null,
-          actions(move, returnButton, learn(item.topic))));
+          actions(C.embed ? null : power, move, returnButton, learn(item.topic))));
       } else if (item.kind === 'camera') {
         const mark = byMark.get(S.cam.spot);
         const micBtn = S.sound.on && C.mics.includes('camera-mic') ? el('button', { type: 'button', className: 'st-btn', 'data-st-inspect': 'camera-mic',
@@ -1600,12 +1725,14 @@
           }, variant.label)))) : null;
         const solo = el('button', { type: 'button', className: 'st-btn', 'data-st-inspect': 'solo',
           'aria-pressed': String(ch.solo), onclick: () => {
-            ch.solo = !ch.solo;
+            const solo = !ch.solo || channels().some(c => c.ch !== ch && c.ch.solo);
+            for (const other of channels()) other.ch.solo = false;
+            ch.solo = solo;
             if (ch.solo) ch.mute = false;
             renderAll();
             if (ch.solo && !playing) roll();
           }
-        }, ch.solo ? 'Hearing it alone' : 'Hear it alone');
+        }, ch.solo && !channels().some(c => c.ch !== ch && c.ch.solo) ? 'End solo' : 'Hear it alone');
         inspectBody.append(el('div', { className: 'st-inspect-info' },
           el('h3', {}, spot.name, el('small', { text: 'Channel ' + channelNumber(id) })),
           el('p', { text: spot.hear })),
@@ -1673,22 +1800,19 @@
         torso.style.backgroundColor = c.shirt;
       }
       const cam = S.cam;
-      const raw = frameScale(cam);
-      const s = clamp(raw, 0.72, 3);
-      const lim = s >= 1 ? (s - 1) / 2 * 100 : (1 - s) / 2 * 100;
-      const tx = -cam.pan * lim, ty = cam.tilt * lim;   // pan right moves the picture left
+      const {s,x,y,boom:inShot} = framing(cam);
       const ang = cam.height === 'low' ? 9 : cam.height === 'high' ? -9 : 0;
-      const hShift = cam.height === 'low' ? -4 : cam.height === 'high' ? 4 : 0;
-      photoBox.classList.toggle('feather', s < 1);
-      photoBox.style.transform = `translate(${tx}%, ${ty + hShift * (s >= 1 ? 1 : 0.5)}%) scale(${s})`;
+      photoBox.classList.toggle('feather', s < 1.2);
+      photoBox.style.transform = `translate(${x}%, ${y}%) scale(${s})`;
       world.style.transform = ang ? `perspective(1100px) rotateX(${ang}deg) scale(${1 + Math.abs(ang) / 70})` : 'none';
-      const mainLight = look.main ? lights[look.main] : null;
-      const bright = mainLight ? 0.45 + 0.55 * mainLight.level / 100 : 1;
       const blur = blurPx(cam);
-      photoBox.style.filter = `blur(${blur.toFixed(2)}px) brightness(${bright.toFixed(2)})`;
-      // boom dips into the top of a wide shot
-      const boomIn = S.sound.on && S.sound.mics.boom?.variant === 'close' && s < 1.12 && cam.tilt > -0.6;
+      shading.style.backgroundImage = exposure(lights, look);
+      photoBox.style.filter = `blur(${blur.toFixed(2)}px)`;
+      const boomIn = S.sound.on && S.sound.mics.boom?.variant === 'close' && inShot;
       boom.style.opacity = boomIn ? 1 : 0;
+      lavInShot.hidden = !(S.sound.on && S.sound.mics.lav);
+      lavInShot.style.top = S.sound.mics.lav?.variant === 'low' ? '101%' : '82%';
+      deskInShot.hidden = !(S.sound.on && S.sound.mics.desk);
       grid.hidden = !cam.grid;
 
       const focusOK = blur < 0.7;
@@ -1714,15 +1838,14 @@
         [el('strong', { text: shotName(s) + '. ' }), 'The camera is ' + byMark.get(cam.spot).dist + ' feet from the subject at ' + cam.focal + ' mm. '];
       if (!S.dept.light) { /* nothing more to say about the lights */ }
       else if (su) parts.push(su.note + ' ');
-      else if (rec.alt) parts.push(rec.alt + ' ');
-      if (S.dept.light && !look.exact) parts.push(el('span', { className: 'st-note', text: 'There is no example photo of these lights together yet, so the monitor shows the ' +
-        LIGHT_SPOTS.find(x => x.id === look.main).short.toLowerCase() + ' light on its own. ' }));
-      if (raw < 0.72) parts.push(el('span', { className: 'st-note', text: 'This is wider than the example photo allows, so the picture stops at a medium shot. ' }));
-      if (raw > 3) parts.push(el('span', { className: 'st-note', text: 'The example photo cannot go any tighter. ' }));
+      else if (look.exact && rec.alt) parts.push(rec.alt + ' ');
+      if (S.dept.light && !look.exact) parts.push(el('span', { className:'st-note',
+        text:'This preview estimates how the extra lights affect the face. Switch one light off and compare the shadows. ' }));
       if (boomIn) parts.push(el('span', { className: 'st-note', text: 'The boom is in the shot. Zoom in, tilt down or raise the boom. ' }));
-      if (rec.status !== 'final') parts.push(el('span', { className: 'st-tag', text: 'Stand-in photo' }));
+      if (rec.status !== 'final') parts.push(el('span', { className: 'st-tag', text: 'Lighting simulation' }));
       // A lesson keeps only warnings here. Its one-sentence feedback sits above, in the "why" line.
       caption.replaceChildren(...(C.embed ? parts.filter(part => part.nodeType && /st-note|st-tag/.test(part.className)) : parts));
+      updateCheck();
       checkGoals();
     }
 
@@ -1733,7 +1856,7 @@
       const list = channels();
       return {
         lights, marks: Object.keys(lights), look: chooseLook(lights).still,
-        cam: { ...S.cam, dist: byMark.get(S.cam.spot).dist, scale, shot: shotName(clamp(scale, 0.72, 3)), sharp: blurPx(S.cam) < 0.7 },
+        cam: { ...S.cam, dist: byMark.get(S.cam.spot).dist, scale, ...framing(S.cam), shot: shotName(scale), manual: S.cam.manual, sharp: blurPx(S.cam) < 0.7 },
         sound: { on: S.sound.on, mics: Object.fromEntries(list.map(c => [c.id, c.ch])), open: list.filter(c => gainOf(c, list) > 0.05).map(c => c.id),
           heard: S.heard, clipped: S.clipped, lastTake: S.lastTake || null, master: S.sound.master, boomInFrame: boom.style.opacity === '1' },
         takes: S.takes, rolling: playing
@@ -1764,13 +1887,19 @@
       say((current < 0 ? 'All steps done. ' : 'Step ' + (fresh + 1) + ' done. ') + (C.goals[fresh].why || '') +
         (current < 0 ? '' : ' Next: ' + C.goals[current].text));
     }
-    function noteHeard() {
-      if (!playing) return;
+    function noteHeard(delta) {
+      if (!playing || !started || delta <= 0) return;
       const list = channels();
       for (const c of list) {
         if (gainOf(c, list) <= 0.05) continue;
-        S.heard.add(c.id);
-        S.heard.add(c.id + '-' + (c.id === 'camera' ? byMark.get(S.cam.spot).dist : c.ch.variant || 'on'));
+        const audio = audios[c.id];
+        if (!audio || audio.paused || audio.muted || !audio.currentTime) continue;
+        const key = c.id + '-' + (c.id === 'camera' ? byMark.get(S.cam.spot).dist : c.ch.variant || 'on');
+        take.listened[key] = (take.listened[key] || 0) + delta;
+        if (take.listened[key] >= 0.65) {
+          S.heard.add(c.id);
+          S.heard.add(key);
+        }
       }
     }
 
@@ -1793,7 +1922,7 @@
     let playing = false;
     let t0 = 0;
     let raf = 0;
-    let takeTimer;
+    let run = 0, duration = 0, time = 0, lastProgress = 0, started = false;
     let curIds = [];
     let take = { clipped: false, peak: 0 };
     const holds = {};
@@ -1829,7 +1958,7 @@
       if (playing) roll(true);
     }
     function gainOf(c, list) {
-      const anySolo = list.some(x => x.ch.solo);
+      const anySolo = list.some(x => x.ch.solo && !x.ch.mute);
       if (c.ch.mute || (anySolo && !c.ch.solo)) return 0;
       return c.ch.fader * S.sound.master;
     }
@@ -1839,49 +1968,77 @@
         const audio = audios[c.id];
         if (audio) audio.volume = clamp(gainOf(c, list), 0, 1);
       }
-      noteHeard();
+      renderTip(list);
+      updateCheck();
       checkGoals();
     }
     function roll(quiet = false) {
       stop(true, false);
+      const serial = ++run;
       const list = channels();
       curIds = list.map(channel => channel.id);
       const elements = list.map(audioFor);
+      duration = list.length ? Math.max(...list.map(c => MEDIA[c.spot.audio].duration)) : 10;
       applyVolumes();
-      elements.forEach(audio => {
-        if (audio.readyState) audio.currentTime = 0;
-        audio.play().catch(() => {});
-      });
       playing = true;
-      take = { clipped: false, peak: 0 };
-      noteHeard();
-      t0 = performance.now();
+      started = !elements.length;
+      time = 0;
+      take = { clipped:false, peak:0, listened:{}, interview:interviewReady() };
+      t0 = lastProgress = performance.now();
       tc.textContent = '00:00:00';
+      report.hidden = false;
+      peakReadout.textContent = 'Estimated peak · —';
+      report.textContent = !elements.length ? 'Framing rehearsal · silent' : 'Loading sound…';
+      strips.querySelector('.st-clip')?.classList.remove('on');
       renderTransport();
-      if (!quiet) say(S.sound.on && !list.length ? 'Rolling. No microphone is connected.' : 'Rolling.');
+      if (!quiet) say(elements.length ? 'Rolling.' : 'Framing rehearsal. No microphone is connected.');
       raf = requestAnimationFrame(tick);
-      takeTimer = setTimeout(() => {
-        if (S.sound.on && S.sound.loop) roll(true);
-        else {
-          tc.textContent = '00:06:00';
-          stop();
-        }
-      }, 6000);
+      if (!elements.length) return;
+      // Keep play() in the original user gesture. Ignore stale callbacks after Reset,
+      // a placement change, or Stop. A rejected play cannot earn a heard/clean take.
+      Promise.all(elements.map(audio => {
+        if (audio.readyState) audio.currentTime = 0;
+        return audio.play();
+      })).then(() => {
+        if (serial !== run) return;
+        started = true;
+        lastProgress = performance.now();
+        report.textContent = 'Listening · ' + duration + ' s';
+      }).catch(() => failPlayback(serial));
     }
-    function stop(quiet = false, redraw = true) {
+    function interviewReady() {
+      const c = goalContext();
+      return c.cam.sharp && c.cam.shot === 'Medium close-up' && c.cam.height === 'eye' &&
+        c.cam.faceX >= 10 && c.cam.faceX <= 90 && c.cam.eyesY >= 5 && c.cam.eyesY <= 90 &&
+        !!c.lights.key && !!c.lights.fill && !!c.lights.back && !c.sound.boomInFrame &&
+        c.sound.open.includes('lav') && c.sound.mics.lav?.variant === 'collar';
+    }
+    function failPlayback(serial) {
+      if (serial !== run) return;
+      stop(true, true, true);
+      report.hidden = false;
+      report.textContent = 'Sound stopped. Check that the textbook is unzipped and allow audio in this tab, then press Roll again.';
+    }
+    function stop(quiet = false, redraw = true, failed = false) {
       const wasPlaying = playing;
+      run++;
       playing = false;
       Object.values(audios).forEach(audio => audio.pause());
-      clearTimeout(takeTimer);
       cancelAnimationFrame(raf);
       if (S.sound.on) paintMeters(0, true);
-      if (wasPlaying) {
+      if (wasPlaying && started && !failed && time > 0) {
+        const full = time >= duration - 0.04;
         S.takes++;
-        S.lastTake = { ...take, full: performance.now() - t0 >= 5900 };
-      }
+        S.lastTake = { ...take, full, interview: take.interview && (take.listened['lav-collar'] || 0) >= duration - 0.15 };
+        const peak = take.peak > 0 ? dbText(take.peak) + 'FS' : '';
+        const result = !peak ? 'Silent' : 'Estimated peak ' + peak +
+          (take.clipped ? ' · Lower the mix and roll again.' : take.peak < 0.1 ? ' · Check the mic distance.' : ' · Below clipping');
+        report.textContent = 'Take ' + S.takes + ' · ' + (full ? 'Complete' : 'Stopped early') + ' · ' + result;
+        report.hidden = false;
+      } else if (wasPlaying) report.hidden = true;
       if (wasPlaying && redraw) renderTransport();
       if (wasPlaying && !quiet) say('Cut.');
-      if (wasPlaying) checkGoals();
+      if (wasPlaying && !failed) checkGoals();
     }
     function renderTransport() {
       monitorPanel.classList.toggle('st-rolling', playing);
@@ -1891,22 +2048,50 @@
     }
     function tick() {
       if (!playing) return;
-      const time = Math.min((performance.now() - t0) / 1000, 6);
+      const now = performance.now();
+      // The audio clock is authoritative. Loading or buffering never advances a goal.
+      const next = !started ? 0 : curIds.length ? Math.min(...curIds.map(id => {
+        const a = audios[id];
+        return a?.ended ? duration : a?.currentTime || 0;
+      })) : (now - t0) / 1000;
+      const prev = time;
+      time = Math.min(duration, Math.max(time, next));
+      if (time > prev) lastProgress = now;
+      if (now - lastProgress > 6000) return failPlayback(run);
       const seconds = Math.floor(time), frame = Math.floor((time - seconds) * 24);
       tc.textContent = '00:' + String(seconds).padStart(2, '0') + ':' + String(frame).padStart(2, '0');
-      if (S.sound.on) paintMeters(time, false);
+      if (S.sound.on && started) {
+        noteHeard(time - prev);
+        take.interview = take.interview && interviewReady();
+        paintMeters(time, false, prev);
+        checkGoals();
+      }
+      if (time >= duration) {
+        if (curIds.length && S.sound.loop) roll(true);
+        else stop();
+        return;
+      }
       raf = requestAnimationFrame(tick);
     }
+    document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
     const toPct = value => value <= 0.0001 ? 0 : clamp((20 * Math.log10(value) + 48) / 48 * 100, 0, 100);
-    function paintMeters(t, zero) {
+    function paintMeters(t, zero, prev = t) {
       const list = channels();
       let sum = 0;
+      // Evaluate every crossed 40 ms bin, including on slow displays.
+      const bins = new Map();
       for (const c of list) {
         const rec = MEDIA[c.spot.audio] || {};
         const pk = rec.peaks || [];
-        const i = Math.floor(t * (rec.peakRate || 25));
-        const v = zero ? 0 : (pk[i] || 0) * gainOf(c, list);
-        sum += v;
+        const rate = rec.peakRate || 25;
+        const gain = gainOf(c, list);
+        let v = 0;
+        if (!zero) for (let i = Math.floor(prev * rate); i <= Math.floor(t * rate); i++) {
+          const p = (pk[i] || 0) * gain;
+          bins.set(i, (bins.get(i) || 0) + p);
+          sum = Math.max(sum, bins.get(i));
+          v = Math.max(v, p);
+        }
         const strip = strips.querySelector(`[data-ch="${c.id}"]`);
         if (!strip) continue;
         const pct = toPct(v);
@@ -1916,7 +2101,9 @@
       }
       if (!zero) {
         take.peak = Math.max(take.peak, sum);
-        if (sum >= 1) take.clipped = true;
+        if (sum >= 1) { take.clipped = true; S.clipped = true; }
+        const label = 'Estimated peak ' + (take.peak > 0 ? dbText(take.peak) + 'FS' : '· silent') + (take.clipped ? ' · CLIP' : '');
+        if (peakReadout.textContent !== label) peakReadout.textContent = label;
       }
       const mp = toPct(Math.min(sum, 1.2));
       const ms = strips.querySelector('[data-ch="master"]');
@@ -1926,7 +2113,7 @@
         ms.querySelector('.st-meter s').style.bottom = holds.master + '%';
         if (!zero && sum >= 1) { ms.querySelector('.st-clip').classList.add('on'); S.clipped = true; }
       }
-      monMeterL.style.height = mp + '%'; monMeterR.style.height = mp * 0.97 + '%';
+      monMeterL.style.height = mp + '%'; monMeterR.style.height = mp + '%';
     }
 
     function renderMixer() {
@@ -1939,7 +2126,7 @@
       // master
       const mf = el('input', { type: 'range', className: 'st-fader', min: 0, max: 100, step: 1, value: Math.round(S.sound.master * 100), 'aria-label': 'Master fader' });
       const mdb = el('span', { className: 'st-db' });
-      const setM = () => { mdb.textContent = dbText(S.sound.master); };
+      const setM = () => { mdb.textContent = dbText(S.sound.master); mf.setAttribute('aria-valuetext', mdb.textContent); };
       mf.addEventListener('input', () => { S.sound.master = +mf.value / 100; setM(); applyVolumes(); });
       setM();
       strips.append(el('div', { className: 'st-strip master', 'data-ch': 'master' }, el('span', { className: 'st-ch', text: 'MASTER' }),
@@ -1954,7 +2141,8 @@
       const ch = c.ch;
       const f = el('input', { type: 'range', className: 'st-fader', min: 0, max: 100, step: 1, value: Math.round(ch.fader * 100), 'aria-label': 'Channel ' + n + ' fader, ' + c.spot.name });
       const db = el('span', { className: 'st-db', text: dbText(ch.fader) });
-      f.addEventListener('input', () => { ch.fader = +f.value / 100; db.textContent = dbText(ch.fader); applyVolumes(); renderTip(channels()); });
+      f.setAttribute('aria-valuetext', db.textContent);
+      f.addEventListener('input', () => { ch.fader = +f.value / 100; db.textContent = dbText(ch.fader); f.setAttribute('aria-valuetext', db.textContent); applyVolumes(); });
       const m = el('button', { type: 'button', className: 'm', 'aria-pressed': String(ch.mute), 'aria-label': 'Mute channel ' + n, title: 'Mute',
         onclick: () => { ch.mute = !ch.mute; if (ch.mute) ch.solo = false; renderAll(); } }, 'M');
       const s = el('button', { type: 'button', className: 's', 'aria-pressed': String(ch.solo), 'aria-label': 'Solo channel ' + n, title: 'Solo: hear only this channel',
@@ -1971,7 +2159,7 @@
       const open = list.filter(c => gainOf(c, list) > 0.05);
       let t = '', warn = false;
       if (!list.length) t = '';
-      else if (!open.length) { t = 'Every channel is muted or down. Raise a fader to hear something.'; warn = true; }
+      else if (!open.length) { t = 'Check Mute and Solo, then raise the channel and master faders.'; warn = true; }
       else if (open.length === 1) t = 'Listening to ' + open[0].spot.name.toLowerCase() + '. Roll the take, then try another microphone and compare.';
       else {
         const sum = open.reduce((a, c) => a + c.ch.fader, 0);
@@ -1998,6 +2186,7 @@
       if (playing && channels().map(channel => channel.id).join() !== curIds.join()) roll(true);
     }
 
+    showReference();
     renderAll();
     new ResizeObserver(() => { if (!S.hand) drawGuides(); }).observe(stage);
     if (startsWithSound && !C.embed) say(SOUND_START);

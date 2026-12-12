@@ -103,7 +103,7 @@
         3,
         'Which lamp would open the dark cheek?',
         'Fill opposite the key',
-        [["A second back light","Locate the missing facial detail."],["Move the key behind the person","That would make the face darker."],["Raise the ISO a lot","That brightens everything and adds grain; it does not shape the shadow."]],
+        [["A second back light","Locate the missing facial detail."],["Move the key behind the person","That would make the face darker."],["Turn up the key light","A stronger key makes the lit cheek brighter. The other cheek still needs light."]],
         'Locate the missing facial detail.',
         'Fill returns light to the shadow.',
       ],

@@ -1,5 +1,17 @@
 (function () {
   const T = window.Textbook, D = T.draw;
+  const seatLabel = (x, y, text) => D.txt(x, y, text, { anchor: 'middle', fill: '#171b1f', size: 12 });
+  const seatPlan = D.svg(
+    '<rect width="320" height="180" rx="8" fill="#f3f1ec"/>' +
+    seatLabel(160, 20, 'Speaker') +
+    '<circle cx="160" cy="44" r="14" fill="#e9c6a5" stroke="#171b1f" stroke-width="2"/>' +
+    '<path d="M148 51L160 58L172 51" stroke="#171b1f" stroke-width="2" fill="none"/>' +
+    '<path d="M160 63V111" stroke="#6c7480" stroke-width="2" stroke-dasharray="4 4"/>' +
+    '<path d="M147 125L151 113H169L173 125" fill="#374465"/>' +
+    '<rect x="140" y="125" width="40" height="18" rx="4" fill="#171b1f"/>' +
+    [101, 219].map(x => '<rect x="' + (x - 15) + '" y="113" width="30" height="30" rx="6" fill="#ccd7f1" stroke="#3157c8" stroke-width="2"/>').join('') +
+    seatLabel(101, 161, 'Seat A') + seatLabel(160, 161, 'Camera') + seatLabel(219, 161, 'Seat B')
+  );
   T.topic({
   "slug": "interview-setup",
   "minutes": 15,
@@ -170,18 +182,18 @@
   ],
   "check": [
     {
-      "q": "Which object sets the direction of the subject’s gaze in the plan?",
+      "q": "Where should the interviewer sit so the speaker looks toward screen right?",
       "options": [
-        "The interviewer’s seat",
+        "Seat B",
         {
-          "text": "The light",
-          "clue": "Follow the dashed line between people."
+          "text": "Seat A",
+          "clue": "Use the camera operator’s view. Follow the direction from the lens to each seat."
         }
       ],
       "answer": 0,
-      "explain": "The subject looks toward the person asking questions.",
-      "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" fill=\"#0f1113\"/><rect x=\"4\" y=\"4\" width=\"312\" height=\"172\" rx=\"7\" fill=\"#16191c\" stroke=\"#ffffff26\"/><text x=\"308\" y=\"168\" font-size=\"8\" font-weight=\"650\" letter-spacing=\"0.8\" text-anchor=\"end\" fill=\"#a3abb2\">BIRD’S-EYE VIEW</text><circle cx=\"158\" cy=\"47\" r=\"17\" fill=\"#c98f6b\" stroke=\"#a3abb2\"/><text x=\"181\" y=\"51\" font-size=\"12\" font-weight=\"650\" fill=\"#a3abb2\">Subject</text><path d=\"M159 65L119 131\" stroke=\"#e58f5e\" stroke-width=\"3\" stroke-dasharray=\"5 3\"/><circle cx=\"114\" cy=\"140\" r=\"12\" fill=\"#e58f5e\"/><text x=\"18\" y=\"146\" font-size=\"12\" font-weight=\"650\" fill=\"#a3abb2\">Interviewer</text><rect x=\"146\" y=\"126\" width=\"27\" height=\"22\" fill=\"#7ea2ff\"/><text x=\"141\" y=\"165\" font-size=\"12\" font-weight=\"650\" fill=\"#a3abb2\">Cam A</text><path d=\"M54 71l20-8 2 18z\" fill=\"#f2c065\"/><text x=\"15\" y=\"61\" font-size=\"12\" font-weight=\"650\" fill=\"#a3abb2\">Light</text><rect x=\"166\" y=\"74\" width=\"6\" height=\"16\" rx=\"2\" fill=\"#a3abb2\"/><text x=\"179\" y=\"90\" font-size=\"10\" font-weight=\"650\" fill=\"#a3abb2\">Mic</text></svg>",
-      "alt": "The subject looks toward the person asking questions."
+      "explain": "The speaker looks at the person asking questions. Seat B is just right of the lens from the camera’s view.",
+      "svg": seatPlan,
+      "alt": "Overhead plan. The camera points up the page at the speaker. Seat A is left of the camera and seat B is right of it."
     },
     {
       "q": "A second camera records the same answer. Where should it stay for matching direction?",
@@ -213,6 +225,6 @@
     "Frame the [[interview subject]] with space in the direction of the gaze.",
     "Keep both angles in a [[two-camera setup]] on the same side of the line."
   ],
-  "realCamera": "Set up a one-minute interview. Choose the listening seat, check the mic and light, and frame the eyes before recording."
+  "realCamera": "Frame a volunteer using your seat map. Have them look at the interviewer and hold. Show where you left room for their gaze."
 });
 })();

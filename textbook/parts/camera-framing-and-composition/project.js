@@ -2,15 +2,15 @@
 window.TEXTBOOK_PROJECT = {
   part: 'camera-framing-and-composition',
   title: 'Profile: a 60-second interview portrait',
-  time: 'About 3 class periods: plan, film, edit',
-  brief: '<p>Make a 60-second video portrait of one person: a classmate, a teacher, a coach or someone at home. They answer one question on camera, like “What are you really good at?” Between answers, show them doing the thing they talk about.</p><p>Your goal is camera judgment. Every shot should be sharp, well lit and framed on purpose. Use the checks from this part on every single take.</p>',
+  time: 'Two periods to plan and shoot, one to edit after Part 8',
+  brief: '<p>With permission, film a volunteer for a 60-second portrait. They answer one question on camera, like “What are you really good at?” Between answers, show them doing the thing they talk about.</p><p>On set, show your teacher the interview frame and four shot sizes in playback. Mark the takes you want on your shot list. Save the edit for after Part 8.</p>',
   requirements: [
     'A pre-shoot check before you start: battery, card, clean lens, settings, steady support.',
     'One interview frame: chest-up, eyes on the top line of the [[rule of thirds]], a little [[headroom]] and [[looking room]] in front of the face.',
     'At least four shot sizes: a [[wide shot]], a [[medium shot]], a [[close-up]] and an [[extreme close-up]].',
     'At least one [[insert shot]] or [[point-of-view shot]].',
     'At least one angle chosen on purpose ([[low angle]], [[high angle]] or [[bird’s-eye view|birds-eye-view]]), with the reason on your shot list.',
-    'Focus on purpose: one shot with [[shallow depth of field]] or a [[rack focus]].',
+    'Focus on purpose: try [[shallow depth of field]] or a [[rack focus]]. With fixed focus, move closer until the detail fills the frame and check sharpness.',
     'Most shots [[locked off|locked-off-shot]]. At most one smooth [[pan]] or [[tilt]], and no zooming while recording.',
     'Every take checked with [[playback]] before you move on.'
   ],
@@ -25,7 +25,7 @@ window.TEXTBOOK_PROJECT = {
     'My angles are eye level unless I had a reason.',
     'Shots are steady. No zooming while recording.',
     'I played back every take on set.',
-    'I watched the whole video from start to finish before exporting.'
+    'After Part 8, I played the complete 60-second edit.'
   ],
   rubricLevels: ['4 · Strong', '3 · Solid', '2 · Developing', '1 · Beginning'],
   rubric: [

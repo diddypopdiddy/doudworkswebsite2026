@@ -48,7 +48,7 @@
       "blocks": [
         {
           "type": "text",
-          "html": "<p>[[Source media]] is the material you record or bring into the edit. A [[project file]] stores the sequence and points to media. Keep both to continue editing.</p><p>An [[export]] is a rendered viewing copy. Use the delivery name and context to distinguish it from an original camera clip.</p>"
+          "html": "<p>[[Source media]] is the material you record or bring into the edit. A [[project file]] stores the sequence and points to media. Keep both to continue editing.</p><p>An [[export]] is a rendered viewing copy. The .prproj in this illustration belongs to Premiere Pro. Resolve saves edits in its project library. A .drp is a project export. Keep the source files with it.</p>"
         },
         {
           "type": "figure",
@@ -227,18 +227,18 @@
   ],
   "check": [
     {
-      "q": "Which item should stay with the editable timeline?",
+      "q": "Your editor has the source clips. Which file lets them resume your Resolve edit?",
       "options": [
         {
-          "text": "TheNote_final.mp4",
-          "clue": "Find the line labeled editable sequence."
+          "text": "Choir_show.mp4",
+          "clue": "A screening copy plays the result. Find the file that holds the cuts."
         },
-        "TheNote.prproj"
+        "Choir.drp"
       ],
       "answer": 1,
-      "explain": "The .prproj file holds the edit decisions.",
-      "svg": downloadsPic,
-      "alt": "The .prproj file holds the edit decisions."
+      "explain": "Import Choir.drp to recover the timeline. Keep the clips available so Resolve can find them.",
+      "svg": D.win11({"crop": [4, 4, 226, 111], "windows": [{"x": 8, "y": 8, "w": 218, "h": 102, "title": "Choir", "path": ["School drive", "Choir"], "cmd": false, "cols": [], "items": [{"name": "Choir_show.mp4", "note": "Screening copy"}, {"name": "Choir.drp", "note": "Project export"}, {"name": "Source", "note": "Camera takes"}]}]}),
+      "alt": "Choir contains Choir_show.mp4 labeled screening copy, Choir.drp labeled project export and Source labeled camera takes."
     },
     {
       "q": "Where should a camera original that ends in .mp4 go?",
@@ -271,6 +271,6 @@
     "Use a [[naming convention]] that identifies each take."
   ],
   "realCameraTitle": "Try it on your computer",
-  "realCamera": "Rename five practice copies to follow the class rule. Have a partner identify a shot and take from one name."
+  "realCamera": "Point to or name the camera take, Resolve project export and review video in the practice set. Which file can a viewer play to see your edit?"
 });
 })();

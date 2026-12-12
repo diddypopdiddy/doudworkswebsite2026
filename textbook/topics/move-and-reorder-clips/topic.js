@@ -25,21 +25,21 @@
     objectives: ['Select a clip and move it without losing surrounding clips.', 'Put four clips in the order a viewer can follow.'],
     sections: [
       teach('Pick up the clip, keep the story', 'In Selection mode you can move whole clips by dragging their middles.',
-        '<p>Use [[Selection mode]] and [[select]] the clip. Drag the center of it. Dragging the ends changes its length instead.</p><p>To [[reorder]] clips safely, move a clip to open space first. An occupied spot can overwrite footage. Keep [[snapping]] on to align the final edges.</p>',
+        '<p>Press A for [[Selection mode]]. Click to [[select]] a clip, then drag its middle to move it. Dragging an end changes its length.</p><p>To move several shots together, drag from empty timeline space to draw a selection box across them. Release, then drag the middle of any selected clip. The spacing stays the same.</p><p>To [[reorder]] clips safely, move a clip to open space first. An occupied spot can overwrite footage. Keep [[snapping]] on to align the final edges.</p>',
         figure(wrong, 'The spaces in this draft give you places to park a shot.')),
-      practice('Practice: repair the story order', 'Move React to empty space beyond 12 seconds first. Then move Sit before Open and bring React back to the end.',
+      practice('Practice: repair the story order', 'Move Face · reaction past the last shot. Then put Table · medium between Hall and Book. Keep all four shots.',
         exercise(1, ids, { video: 1, audio: 1, clips: draftOrder.map((shot, i) =>
           ({ media: ids[shot], track: 'V1', start: i * 3, in: sourceIns[shot], duration: 2 })) },
           'Put the cause first', '“Show the book opening before we see the student react.”', [
-            step('Move React after the book opens.', 'Park React past the end so you have room for the other clips.', api => {
+            step('Move the reaction after the book opens.', 'Park Face · reaction past the end so you have room for the other clips.', api => {
               const list = api.clips('V1').map(c => c.media);
               return list.length === 4 && list.indexOf(ids[3]) > list.indexOf(ids[2]);
-            }, false, { target: { at: 'clip:' + ids[3], say: 'Drag <b>React</b> past the last clip, beyond 12 seconds.' } }),
-            step('Keep all four in storyboard order.', 'The final order is Hall, Sit, Open, React. Each shot still runs two seconds.', api => {
+            }, false, { target: { at: 'clip:' + ids[3], say: 'Drag <b>Face · reaction</b> into empty space after the last clip. Zoom out if you need more room.' } }),
+            step('Keep all four in storyboard order.', 'Move Table · medium to 2 seconds, Book · detail to 4 and Face · reaction to 6. Keep each shot two seconds long.', api => {
               const clips = api.clips('V1');
               return clips.length === 4 && clips.every((c, i) => c.media === ids[i] && api.near(c.duration, 2));
             }, false, { target: api => {
-              const list = api.clips('V1').map(c => c.media), names = ['Hall', 'Sit', 'Open', 'React'];
+              const list = api.clips('V1').map(c => c.media), names = ['Hall · wide', 'Table · medium', 'Book · detail', 'Face · reaction'];
               const i = ids.findIndex((id, k) => list[k] !== id);
               return i < 0 ? null : { at: 'clip:' + ids[i], say: 'Drag <b>' + names[i] + '</b> into place number ' + (i + 1) + ', right after ' + (i ? names[i - 1] : 'the start') + '.' };
             } })
@@ -51,7 +51,7 @@
       q('What keeps you from overwriting the shot already in a slot?', 'Park one clip in an empty area before the swap.', [['Move them both into the same area.', 'The editor must decide which clip occupies that time.'], ['Change the file names.', 'The overlap is on the timeline.']], 'Empty timeline space lets you move the other clip without overlap.')
     ],
     remember: ['Use [[Selection mode]] to move the whole clip.', '[[Select]] and drag the body rather than its trim handle.', '[[Reorder]] shots so a cause makes sense before its result.'],
-    realCameraTitle: 'Try it', realCamera: 'Make two versions of your three-clip sequence. Move the reveal earlier in the second. Describe how the story changes.',
+    realCameraTitle: 'Try it', realCamera: 'Duplicate the three-shot timeline. Move the reveal one shot earlier. Play both versions and ask a viewer what they knew sooner.',
     notes: { sketch: 'Sketch a clip swap using empty timeline space.', frames: 2, frameLabels: ['Draft', 'Reordered'], think: 'What would viewers assume if the reaction played first?' }
   });
 })();

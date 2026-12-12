@@ -85,9 +85,9 @@
           ],
           guide: "guided",
           tasks: [
-            { text: "Right-click draft.txt and choose **Rename** (the pencil icon). Name it plan.txt.", check: s => s.exists("Desktop > plan.txt") && s.did("context-menu"), hint: "On a trackpad, click with two fingers. Type plan and press Enter; the .txt stays.",
+            { text: "Select draft.txt. Right-click and choose **Rename** or press F2. Name it plan.txt.", check: s => s.renamed("Desktop > plan.txt"), hint: "On a trackpad, click with two fingers. Type plan and press Enter; the .txt stays.",
               target: [{ at: ".w11-rename", say: "Type **plan** and press **Enter**. The .txt stays." }, { at: "menu:Rename", say: "Choose **Rename**." }, { at: "desk:draft.txt", say: "Right-click draft.txt. On a trackpad, click with two fingers." }] },
-            { text: "Drag plan.txt onto the Project folder and let go. Open Project and double-click plan.txt.", check: s => s.previewed("Desktop > Project > plan.txt"),
+            { text: "Drag plan.txt into Project or use Ctrl+X, open Project and press Ctrl+V. Open plan.txt.", check: s => s.previewed("Desktop > Project > plan.txt"),
               target: [{ at: "item:plan.txt", when: s => s.exists("Desktop > Project > plan.txt"), say: "Double-click plan.txt." },
                 { at: "desk:Project", when: s => s.exists("Desktop > Project > plan.txt"), say: "Double-click Project to open it." },
                 { at: "desk:plan.txt", to: "desk:Project", say: "Drag plan.txt onto the Project folder and let go." }] },
@@ -97,7 +97,7 @@
                 { at: "menu:Cut", say: "Choose **Cut** (the scissors)." },
                 { at: "item:plan.txt", when: s => s.exists("Desktop > Project > plan.txt"), say: "Right-click plan.txt in the Project window." },
                 { at: "desk:Project", say: "Open Project first." }] },
-            { text: "Hold the **right** mouse button, drag Poster.jpg onto Project, let go and choose **Copy here**.", check: s => s.did("right-drag") && s.copiedTo("Desktop > Project > Poster.jpg"), hint: "A menu appears when you let go of the right button.",
+            { text: "Right-drag Poster.jpg onto Project and choose **Copy here**, or copy with Ctrl+C and paste inside Project with Ctrl+V.", check: s => s.exists("Desktop > Poster.jpg") && s.copiedTo("Desktop > Project > Poster.jpg"), hint: "A menu appears when you let go of the right button.",
               target: [{ at: "menu:Copy here", say: "Choose **Copy here**." }, { at: "desk:Poster.jpg", to: "desk:Project", say: "Hold the right button on Poster.jpg, drag it onto Project and let go." }] }
           ]
         }
@@ -106,18 +106,18 @@
   ],
   "check": [
     {
-      "q": "What will Rename change in this menu?",
+      "q": "You click the Copy icon. What will be ready to paste?",
       "options": [
         {
-          "text": "The name of its parent folder",
-          "clue": "The menu opened on the highlighted file."
+          "text": "Both folders",
+          "clue": "Check how many names are highlighted behind the menu."
         },
-        "The name of draft.txt"
+        "The folder called Props"
       ],
       "answer": 1,
-      "explain": "The menu belongs to draft.txt.",
-      "svg": menuPic,
-      "alt": "The menu belongs to draft.txt."
+      "explain": "The menu belongs to Props. Pasting into another folder will copy Props and its contents.",
+      "svg": D.win11({"crop": [4, 4, 226, 124], "windows": [{"x": 8, "y": 8, "w": 218, "h": 102, "title": "Stage", "path": ["Documents", "Stage"], "cmd": false, "cols": [], "items": [{"name": "Lights"}, {"name": "Props", "sel": true}]}], "menu": {"x": 93, "y": 65, "w": 124, "hover": "copy", "tip": "Copy (Ctrl+C)", "items": [{"label": "Open", "icon": "open", "key": "Enter"}, {"label": "Properties", "icon": "props"}]}}),
+      "alt": "Stage contains Lights and Props. Only Props is selected. Its right-click menu shows Copy (Ctrl+C)."
     },
     {
       "q": "Your pointer is over Project while you still hold the file. When does the move happen?",
@@ -150,6 +150,6 @@
     "With [[drag and drop]], release over the intended folder."
   ],
   "realCameraTitle": "Try it on your computer",
-  "realCamera": "Right-click an empty area of a practice folder and find New, then Folder. Rename the new folder."
+  "realCamera": "Inside your practice folder, press Ctrl+Shift+N to create a folder. Use F2 or right-click and choose Rename. Type Practice and press Enter."
 });
 })();

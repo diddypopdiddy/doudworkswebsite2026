@@ -23,7 +23,7 @@
     objectives: [
       'Explain how a [[substitution splice]] makes something appear to change by magic.',
       'Describe how [[stop motion]] is made, [[frame-by-frame]].',
-      'Give an example of an action built from separate shots.'
+      'Predict how changing the distance between poses changes the motion at a fixed frame rate.'
     ],
     sections: [
       {
@@ -39,8 +39,8 @@
         title: 'Try the trick',
         intro: 'Step through the frames to find the swap.',
         blocks: [
-          { type: 'stop-motion', mode: 'swap', frames: 16, fps: 6, caption: 'The camera stops, the cup is swapped for a flower, and filming continues. At full speed, it looks like magic.' },
-          { type: 'callout', kind: 'onset', html: 'The trick only works if the camera is a [[locked-off shot]]. If it moves even a little during the swap, viewers see the jump.' }
+          { type: 'stop-motion', mode: 'swap', standin: false, frames: 16, fps: 6, caption: 'The camera stops, the cup is swapped for a flower, and filming continues. At full speed, it looks like magic.' },
+          { type: 'callout', kind: 'onset', html: 'Use a [[locked-off shot]] for this swap. If the camera shifts, the whole desk can jump.' }
         ]
       },
       {
@@ -48,14 +48,26 @@
         intro: 'Stop motion takes the trick and repeats it hundreds of times.',
         blocks: [
           { type: 'text', html: '<p>In [[stop motion]], you move an object a tiny amount, take one photo, move it again, take another photo. Each photo becomes one [[frame]]. Played back quickly, the object seems to move on its own. Because you make it [[frame-by-frame]], you control every instant.</p>' },
-          { type: 'stop-motion', mode: 'move', frames: 24, fps: 8, caption: 'Change the speed. Below about 8 frames per second, the movement starts to look jerky.' },
+          { type: 'stop-motion', mode: 'move', standin: false, frames: 24, fps: 8, caption: 'Play the same 24 poses at 4 fps, then 12 fps. Each pose stays on screen longer at 4 fps. The ball still follows the same path.' },
           { type: 'video-segments', media: 'pd-funny-faces', label: 'Humorous Phases of Funny Faces, 1906', segments: [ { label: 'The title draws itself', from: 2, to: 20 }, { label: 'Faces', from: 20, to: 64 }, { label: 'The clown', from: 120, to: 160 } ],
             pauses: [ { at: 36, prompt: 'The hand is gone, but the drawing keeps changing. How?' } ],
             caption: 'J. Stuart Blackton drew on a blackboard, filmed a frame or two, changed the drawing a little, and filmed again: one of the first animated films.' },
           { type: 'video-segments', media: 'pd-cameramans-revenge', label: 'The Cameraman’s Revenge, 1912', segments: [ { label: 'The beetle’s drive', from: 28, to: 58 } ],
             caption: 'Ladislas Starewicz animated model beetles, moving their legs a tiny amount for every frame.' },
-          { type: 'figure', media: 'stopmotion-desk', caption: 'Coming soon: a stop motion of the note from this part’s story.' },
-          { type: 'callout', kind: 'try', html: 'Put your phone on a stack of books so it can’t move. Take 24 photos of a coin sliding across a desk, moving it a finger-width each time. Play them back as a video.' }
+        ]
+      },
+      {
+        title: 'How far should the note move?',
+        intro: 'The camera stays still. Both versions use 12 photos at 4 frames per second. Predict which note will travel farther in three seconds.',
+        blocks: [
+          { type: 'stop-motion', mode: 'spacing', standin: false, frames: 12, fps: 4,
+            caption: 'Choose One space. Step forward three times. Check the pointer under the note at frame 4. Repeat with Two spaces. Then play both versions from the start.' },
+          { type: 'quick-check', q: 'At frame 4, how far has the note moved from its starting point?',
+            options: ['Three spaces in the first version and six in the second',
+              { text: 'Four and eight spaces', clue: 'Frame 1 is the starting pose. Count the moves after it.' },
+              { text: 'The same distance in both', clue: 'The frames last the same time. Compare the pointer against the ruler.' }],
+            answer: 0, explain: 'Three moves at two spaces each take the note twice as far. Both clips last 12 ÷ 4 = 3 seconds.' },
+          { type: 'callout', kind: 'try', html: 'Film a paper note on a marked desk. Keep the camera fixed. Take 12 photos, moving one mark each time. Reset the note and try two marks per move. Play both at 4 fps. If the desk shifts too, check the camera support.' }
         ]
       },
       {
@@ -78,26 +90,26 @@
         { text: 'The camera crossed the line.', clue: 'The magician is on the same side in both frames.' },
         { text: 'It was a cut on action.', clue: 'Nothing is moving to hide this change.' }
       ], answer: 0, explain: 'A substitution splice: stop, swap, start again.' },
-      { q: 'Stop motion is made by…', options: [
-        'Moving an object a little, taking a photo, and repeating',
-        { text: 'Filming in slow motion', clue: 'Stop motion is built one photo at a time.' },
-        { text: 'Pausing a video at random', clue: 'Each frame is planned.' }
-      ], answer: 0, explain: 'Every frame is a separate photo.' },
-      { q: 'Why must the camera stay locked off for stop motion?', options: [
+      { q: 'Both takes use 12 photos at 4 fps. You double the distance between poses. What changes?', options: [
+        'The note travels twice as far in the same three seconds.',
+        { text: 'The clip lasts six seconds.', clue: 'The photo count and playback rate are unchanged.' },
+        { text: 'The desk jumps too.', clue: 'The camera stays fixed.' }
+      ], answer: 0, explain: 'Each move covers twice the distance. Both takes still last three seconds.' },
+      { q: 'Why keep the camera locked off for this desk scene?', options: [
         'If it moves, the whole picture jumps between frames.',
         { text: 'To save battery', clue: 'It’s about what viewers see.' },
         { text: 'So the photos are bigger', clue: 'Think about what changes between frames.' }
       ], answer: 0, explain: 'Only the object should move.' },
       { q: 'You play 24 stop-motion photos at 4 frames per second instead of 12. The movement looks…', options: [
         'Jerkier, and it lasts three times as long',
-        { text: 'Smoother and shorter', clue: 'Fewer frames each second means bigger jumps.' },
+        { text: 'Smoother and shorter', clue: 'Fewer frames each second means each pose stays on screen longer.' },
         { text: 'Exactly the same', clue: 'Speed changes how motion looks.' }
       ], answer: 0, explain: '24 frames at 4 fps is 6 seconds; at 12 fps it is 2 seconds.' }
     ],
     remember: [
       'A [[substitution splice]] stops the camera, swaps something, and starts again.',
       '[[Stop motion]] is made [[frame-by-frame]], one photo per tiny move.',
-      'A cut can build one believable action from separate pieces.'
+      'At the same frame rate, larger moves make a [[stop motion]] object travel faster.'
     ],
     realCamera: 'Make a 3-second stop motion: 36 photos played at 12 frames per second. Keep the phone locked off. Then add one substitution trick: halfway through, swap the object for something else.'
   });

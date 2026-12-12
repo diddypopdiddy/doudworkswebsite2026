@@ -112,18 +112,18 @@
   ],
   "check": [
     {
-      "q": "Which plan has three equipment moves?",
+      "q": "The gym closes at 10:20. Which plan finishes both shots in time?",
       "options": [
         {
-          "text": "Plan B",
-          "clue": "Follow each arrow between rooms."
+          "text": "Plan A",
+          "clue": "Include travel time before counting minutes in the gym."
         },
-        "Plan A"
+        "Plan B"
       ],
       "answer": 1,
-      "explain": "Plan A returns to each location.",
-      "svg": D.editCards("Half-hour shoot  •  two plans", [["Plan A", "Hall → Library", "Library → Hall", "Hall → Library"], ["Plan B", "Hall shots together", "Move once", "Library shots together"]]),
-      "alt": "Plan A returns to each location."
+      "explain": "Plan B takes 18 minutes including travel. Plan A takes 22 minutes and runs two minutes late.",
+      "svg": D.editCards("Start 10:00 · finish in gym", [["Plan A", "Hall shot 8 min", "Walk 4 min", "Gym shot 10 min"], ["Plan B", "Hall shot 6 min", "Walk 4 min", "Gym shot 8 min"]]),
+      "alt": "Both start at 10:00. Plan A takes 8 minutes in the hall, 4 walking and 10 in the gym. Plan B takes 6 in the hall, 4 walking and 8 in the gym."
     },
     {
       "q": "A substitute crew member needs the arrival time and gear list. What should you send?",
@@ -156,6 +156,6 @@
     "Use [[rehearsal]] to settle the [[blocking]]."
   ],
   "realCameraTitle": "Try it",
-  "realCamera": "Make a half-hour call sheet with two setups, crew arrival, travel and a rehearsal. Check it against the room schedule."
+  "realCamera": "Fit two setups, travel, rehearsal and cleanup into your next period. Mark the last time you can start a take."
 });
 })();

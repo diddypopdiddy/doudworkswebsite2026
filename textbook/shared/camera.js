@@ -554,7 +554,7 @@
       const deep = st.fstop >= 8, shallow = st.fstop <= 2.8;
       const explanations = [
         b.controls.indexOf('focus') >= 0 ? T.html('<p>The sharp layer is <strong>' + FOCUS.find(x => x.v === st.focus).label.replace(/ \(.*/, '').toLowerCase() + '</strong>. Viewers look there first.</p>') : null,
-        b.controls.indexOf('fstop') >= 0 ? T.html('<p>At <strong>f/' + st.fstop + '</strong> the depth of field is ' + (shallow ? '<strong>shallow</strong>: only the person is sharp.' : deep ? '<strong>deep</strong>: almost everything is sharp.' : 'in between.') + (b.controls.indexOf('distance') >= 0 ? ' Moving closer to the subject makes it shallower.' : '') + '</p>') : null
+        b.controls.indexOf('fstop') >= 0 ? T.html('<p>At <strong>f/' + st.fstop + '</strong> the depth of field is ' + (shallow ? '<strong>shallow</strong>: only the person is sharp.' : deep ? '<strong>deeper</strong>. Compare the edges of the books with the same view at f/2.8.' : 'in between.') + (b.controls.indexOf('distance') >= 0 ? ' Moving closer to the subject makes it shallower.' : '') + '</p>') : null
       ];
       note.replaceChildren(el('p', { className: 'label', text: 'What you see' }), ...explanations.filter(Boolean));
     }
@@ -621,20 +621,127 @@
     return { el: el('div', { className: 'player' }, el('div', { className: 'fps-box' }, lanes.map(l => l.row)), el('div', { className: 'controls' }, btn), b.caption ? el('p', { className: 'caption', html: T.rich(b.caption) }) : null), interactive: true, printNote: 'Frame-rate demo: open this topic online to play it.' };
   };
 
+  // One second of action, sampled at two rates and shown frame-for-frame at 24 fps.
+  function tossStudy(frame) {
+    const lanes = [24, 60].map((rate, i) => {
+      const n = Math.min(frame, rate - 1), t = n / rate;
+      const y = 77 + 88 * i;
+      const color = i ? '#9c4023' : COBALT;
+      return '<rect width="320" y="' + (i * 88) + '" height="86" fill="' + (i ? '#faf0e7' : '#edf2fc') + '"/>' +
+        txt(10, y - 61, rate + ' fps capture · 24 fps playback', { fill: INK }) +
+        txt(310, y - 61, frame >= rate ? 'Done' : (n + 1) + ' / ' + rate, { anchor: 'end', fill: color }) +
+        '<path d="M18 ' + y + ' q142 -98 284 0" stroke="#80868d" stroke-dasharray="3 3" fill="none"/>' +
+        '<circle cx="' + (18 + 284 * t) + '" cy="' + (y - 196 * t * (1 - t)) + '" r="7" fill="' + color + '"/>';
+    });
+    return svg(lanes.join(''));
+  }
+
+  // A simplified flat hallway elevation. Marks on the lockers show the direction of the reframing.
+  function hallStudy(t, mode) {
+    const travel = mode === 2 ? 0 : 270 * t;
+    const x = mode === 1 ? travel : mode === 2 ? 135 : 0;
+    const y = mode === 2 ? 158 - 169 * t : 0;
+    let wall = '';
+    for (let i = 0; i < 11; i++) {
+      wall += '<g transform="translate(' + (i * 64) + ' -22)"><rect width="62" height="252" rx="3" fill="' +
+        (i === 4 ? '#9e482b' : '#315a72') + '"/><path d="M17 44H45 M17 50H45 M17 56H45 M17 222H45 M17 228H45" stroke="#19323f" stroke-width="3"/>' +
+        '<rect x="46" y="125" width="7" height="24" rx="2" fill="#dbdfda"/>' +
+        txt(31, 29, String(201 + i), { size: 14, anchor: 'middle', fill: '#fff' }) + '</g>';
+    }
+    const step = mode === 2 ? 0 : Math.sin(t * Math.PI * 8) * 18;
+    const leg = dx => '<path d="M0 69 L' + dx + ' 122 h9" stroke="#202637" fill="none" stroke-linecap="round" stroke-width="10"/>';
+    const walker = '<g transform="translate(' + (mode === 2 ? 295 : 90 + travel) + ' 119)">' +
+      leg(step - 4) + leg(4 - step) + '<rect x="-16" y="14" width="34" height="58" rx="11" fill="#ffc554"/>' +
+      '<rect x="-24" y="24" width="16" height="39" rx="5" fill="#673358"/><circle cy="1" r="17" fill="#d29b70"/>' +
+      '<path d="M-17 9 Q-24 -24 6 -17 Q15 -15 18 -6 L-6 -5 L-9 9Z" fill="#282326"/><circle cx="10" cy="1" r="2"/></g>';
+    return svg('<rect width="320" height="180" fill="#e5e0d6"/><g transform="translate(' + (-x) + ' ' + (-y - (mode === 2 ? 0 : 72)) + ')">' +
+      '<rect y="230" width="720" height="70" fill="#c3b8a4"/>' + wall + walker + '</g>');
+  }
+
+  // User-started studies share transport with the book players. A slider also works without motion.
+  T.blocks['camera-study'] = b => {
+    const toss = b.study === 'toss', hall = b.study === 'hall';
+    const count = toss ? 60 : 96, stage = el('div', { className: 'demo-stage' });
+    const out = el('output'), seek = el('input', { type: 'range', min: 0, max: count, value: 0, step: 1, 'aria-label': b.label + ' playback time' });
+    let frame = 0, raf = 0, start, mode = 0;
+    function draw(n) {
+      frame = n;
+      const u = Math.max(0, Math.min(1, (n - 16) / 64));
+      const t = u * u * (3 - 2 * u);
+      let picture, description;
+      if (toss) {
+        picture = tossStudy(n);
+        description = [24, 60].map(r => r + ' fps capture at 24 fps playback, ' + (n >= r ? 'finished' : 'frame ' + (n + 1) + ' of ' + r)).join('. ');
+      } else if (hall) {
+        picture = hallStudy(t, mode);
+        description = ['The walker crosses right. The lockers stay fixed.', 'The walker stays in place in the frame. Lockers slide left.', 'The view rises from the walker’s shoes to the head. Lockers slide down.'][mode];
+      } else {
+        const focus = 1 / ((1 - t) / 0.8 + t / 2);
+        picture = D.lensScene({ focus, fstop: 1.8 });
+        description = 'Fixed camera. Focus distance ' + focus.toFixed(2) + ' m. ' + (t < .1 ? 'Mug sharp.' : t > .9 ? 'Reader sharp.' : 'Focus passing between mug and reader.');
+      }
+      stage.replaceChildren(T.svg(picture, 'illus', description));
+      seek.value = n;
+      out.textContent = (n / 24).toFixed(2) + ' s';
+      seek.setAttribute('aria-valuetext', out.textContent + '. ' + description);
+    }
+    function stop() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      play.textContent = frame === count ? 'Replay' : 'Play';
+    }
+    function tick(now) {
+      const next = Math.max(frame, Math.min(count, Math.floor((now - start) * 24 / 1000)));
+      if (frame !== next) draw(next);
+      if (frame === count) stop();
+      else raf = requestAnimationFrame(tick);
+    }
+    const play = T.button('Play', () => {
+      if (raf) return stop();
+      T.stopPlayers(api);
+      if (frame === count) draw(0);
+      start = performance.now() - frame * 1000 / 24;
+      play.textContent = 'Pause';
+      raf = requestAnimationFrame(tick);
+    }, 'primary');
+    const api = { stop };
+    T.players.add(api);
+    seek.addEventListener('input', () => { draw(Number(seek.value)); stop(); });
+    const choices = ['Locked off', 'Pan right', 'Tilt up'].map((name, i) => el('button', {
+      type: 'button', text: name, className: 'chip', 'aria-pressed': String(i === mode),
+      onclick: () => {
+        mode = i;
+        choices.forEach((btn, k) => btn.setAttribute('aria-pressed', String(k === mode)));
+        draw(0);
+        stop();
+      }
+    }));
+    draw(0);
+    const review = el('details', {}, el('summary', { text: 'Check your observation' }), el('p', { text: b.answer }));
+    const player = el('div', { className: 'player' }, stage,
+      hall ? el('div', { className: 'chips', role: 'group', 'aria-label': 'Camera move' }, choices) : null,
+      el('div', { className: 'slider-row' }, el('label', {}, 'Playback', out), seek),
+      el('div', { className: 'controls' }, play, T.button('Start over', () => { draw(0); stop(); }, 'small')));
+    return { el: T.stage(player, [T.card(b.label + ' diagram', el('div', {}, el('p', { text: b.prompt }), review))]),
+      wide: true, interactive: true, printNote: b.label + ' diagram. ' + b.answer };
+  };
+
   /* ---------------------------------------------------------------- Zoom versus dolly */
   // A person in front of two trees and a far house. Simple perspective: size = focal × height / distance.
   D.zoomDolly = (mode, t) => {
-    const f0 = 150, fEnd = 360, dSubj = 6, camZ = mode === 'dolly' ? t * dSubj * (1 - f0 / fEnd) : 0, focal = mode === 'zoom' ? f0 + (fEnd - f0) * t : f0;
-    const proj = (z, h) => focal * h / (z - camZ);
-    const horizon = 112;
-    // Scale is normalised so the person starts about 84 px tall; size enlarges far objects so they stay visible.
-    const obj = (z, x, size, draw) => { const s = proj(z, 1) * (dSubj / f0) * size; return '<g transform="translate(' + (160 + x * 22 * s / size) + ' ' + horizon + ') scale(' + s + ')">' + draw + '</g>'; };
+    // Match the projected person at every setting. The camera starts 6 m away.
+    const gain = 1 + t, camZ = mode === 'dolly' ? 6 - 6 / gain : 0;
+    const focal = mode === 'zoom' ? gain : 1;
+    const horizon = 92;
+    const obj = (z, x, size, draw) => {
+      const scale = z === 6 ? gain : focal * 6 / (z - camZ);
+      return '<g transform="translate(' + (160 + x * scale) + ' ' + (horizon + 42 * scale) + ') scale(' + (size * scale) + ')">' + draw + '</g>';
+    };
     const tree = '<rect x="-4" y="-60" width="8" height="60" fill="#7a5a3a"/><circle cx="0" cy="-74" r="26" fill="#5f8f4e"/>';
     const house = '<rect x="-40" y="-50" width="80" height="50" fill="#e2d6c2"/><path d="M-48 -50 L0 -86 L48 -50z" fill="#a8442a"/><rect x="-10" y="-26" width="20" height="26" fill="#7a5a3a"/>';
     const person = '<rect x="-7" y="-64" width="14" height="40" rx="5" fill="' + COBALT + '"/><rect x="-6" y="-26" width="5" height="26" fill="' + COBALT + '"/><rect x="1" y="-26" width="5" height="26" fill="' + COBALT + '"/><circle cx="0" cy="-74" r="9" fill="' + SKIN + '"/>';
     return svg('<rect width="320" height="180" fill="#dfe8ef"/><rect y="' + horizon + '" width="320" height="' + (180 - horizon) + '" fill="#cfdcb8"/>' +
-      obj(60, 0, 5, house) + obj(26, -7, 2.5, tree) + obj(22, 8, 2.5, tree) + obj(dSubj, 0, 1, person) +
-      txt(12, 20, mode === 'zoom' ? 'Zoom: the camera stays put' : 'Dolly: the camera moves closer', { fill: INK, size: 11 }));
+      obj(30, 125, 2.9, house) + obj(22, -193, 1.65, tree) + obj(22, 209, 1.65, tree) + obj(6, 0, 1, person));
   };
   T.blocks['zoom-dolly'] = b => {
     let mode = 'zoom', t = 0;
@@ -644,9 +751,9 @@
     const chips = el('div', { className: 'chips', role: 'group', 'aria-label': 'Choose a camera move' }, ['zoom', 'dolly'].map(m => { const c = el('button', { type: 'button', className: 'chip', 'aria-pressed': String(m === mode), text: m === 'zoom' ? 'Zoom in' : 'Dolly in' }); c.addEventListener('click', () => { mode = m; chips.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === c))); draw(); }); return c; }));
     r.addEventListener('input', () => { t = Number(r.value) / 20; draw(); });
     function draw() {
-      out.textContent = t === 0 ? 'Start' : t === 1 ? 'All the way in' : Math.round(t * 100) + '%';
+      out.textContent = (1 + t).toFixed(2) + '× subject size';
       stage.replaceChildren(T.svg(D.zoomDolly(mode, t), 'illus', 'A person standing in front of two trees and a house.'));
-      note.replaceChildren(el('p', { className: 'label', text: mode === 'zoom' ? 'Zoom' : 'Dolly' }), T.html(mode === 'zoom'
+      note.replaceChildren(el('p', { className: 'label', text: mode === 'zoom' ? 'Zoom · 6 m away' : 'Dolly · ' + (6 / (1 + t)).toFixed(1) + ' m away' }), T.html(mode === 'zoom'
         ? '<p>The camera doesn’t move. The lens magnifies <strong>everything</strong> by the same amount, so the trees and house grow as much as the person. The background seems to crowd in.</p>'
         : '<p>The camera moves toward the person. The person grows a lot, but the far trees and house <strong>barely change</strong>. You feel like you are walking into the scene.</p>'));
     }

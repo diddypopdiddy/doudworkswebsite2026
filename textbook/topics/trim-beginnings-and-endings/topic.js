@@ -26,22 +26,26 @@
       teach('Keep the useful section', 'A trim changes where a clip starts or stops in your edit.',
         '<p>The [[head]] is at the beginning. Drag its left handle later to choose the [[in point]]. The [[tail]] is at the end. Drag the right handle earlier to choose the [[out point]].</p><p>When you [[trim]] a clip, your source file stays whole. Leave room on either end if another cut still needs it.</p>',
         figure(guide, 'The strip between In and Out is the part viewers will see.')),
-      practice('Practice: trim to the marks', 'Trim each clip to its two markers. Zoom in for a one-frame adjustment.',
+      practice('Practice: trim to the marks', 'Press A for Selection mode. Drag the clip edges on V1 to their markers. Zoom in for a one-frame adjustment.',
         exercise(1, ids, { video: 1, audio: 1, clips: meta.map((a, i) => ({ media: ids[i], track: 'V1', start: starts[i], duration: a.duration })), markers: marks.map(([, t]) => t) },
           'Tighten the take', '“Start each shot at the movement and end it after the important action.”', [
             step('Trim both heads to their In markers.', 'Drag the left ends to the first and third markers. In the keyboard controls, use source seconds ' + cut[0][0] + ' and ' + cut[1][0] + '.', api => api.clips('V1').length === 2 && api.clips('V1').every((c, i) => api.near(c.in, cut[i][0])), false,
               { target: api => { const i = api.clips('V1').findIndex((c, k) => !api.near(c.in, cut[k][0])); return i < 0 ? null : { at: 'clipstart:' + ids[i], say: 'Drag this left edge to the ' + (i ? 'third' : 'first') + ' marker.' }; } }),
-            step('Trim both tails to their Out markers.', 'Drag the right ends to the second and fourth markers. The source Out times are ' + cut[0][1] + ' and ' + cut[1][1] + ' seconds.', api => api.clips('V1').length === 2 && api.clips('V1').every((c, i) => api.near(c.out, cut[i][1])), false,
+            step('Trim both tails to their Out markers.', 'Drag the right ends to the second and fourth markers. In Edit with the keyboard, use Trim end at source times ' + cut[0][1] + ' and ' + cut[1][1] + ' seconds.', api => api.clips('V1').length === 2 && api.clips('V1').every((c, i) => api.near(c.out, cut[i][1])), false,
               { target: api => { const i = api.clips('V1').findIndex((c, k) => !api.near(c.out, cut[k][1])); return i < 0 ? null : { at: 'clipend:' + ids[i], say: 'Drag this right edge to the ' + (i ? 'fourth' : 'second') + ' marker.' }; } })
           ]))
     ],
     check: [
-      q('What change would keep the action and skip the waiting?', 'Set In at 2 seconds and Out at 8.', [['Set In at 0 and Out at 10.', 'That leaves both waiting strips.'], ['Set In at 8 and Out at 10.', 'That keeps only the end strip.']], 'The useful action sits between the two marks.', guide),
+      q('Which trim keeps the complete jump and removes the setup and reset?', 'In at 3 s, Out at 7 s',
+        [['In at 3 s, Out at 10 s', 'That leaves the reset after the landing.'], ['In at 0 s, Out at 7 s', 'That keeps the three seconds of setup.']],
+        'Start where the jumper takes off and finish at the end of the landing.',
+        line('Jump rehearsal', 'Setup lasts from 0 to 3 seconds, the jump and landing from 3 to 7 and the reset from 7 to 10.', 10,
+          [['Setup',0,3],['Jump + landing',3,7,'detail'],['Reset',7,10]], [['3 s',3],['7 s',7]])),
       q('Which handle moves the beginning of the selected clip?', 'The left handle.', [['The right handle.', 'The right edge is where the clip ends.'], ['The center of the clip.', 'Drag the body to move the clip without a trim.']], 'The left edge is the head.'),
       q('You trimmed too much from the tail. How can you bring it back?', 'Drag the out point later, as far as the source allows.', [['Import a second copy of the clip.', 'The original media is still present.'], ['Increase the video track height.', 'Track height only changes the view.']], 'The edit still refers to the original recording.')
     ],
     remember: ['A [[trim]] changes the range you see in the edit.', 'The [[in point]] sets what stays after the [[head]].', 'The [[out point]] sets where the [[tail]] begins.'],
-    realCameraTitle: 'Try it', realCamera: 'Trim a phone take so it starts just before the action and stops as soon as the viewer has seen it.',
+    realCameraTitle: 'Try it', realCamera: 'Trim a practice take. Keep the first frame needed to understand the action. Watch past the last useful movement and trim any extra time.',
     notes: { sketch: 'Draw a take with a head, action and tail. Mark what to keep.', frames: 1, frameLabels: ['Trim plan'], think: 'When might leaving a few extra frames improve the edit?' }
   });
 })();

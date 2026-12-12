@@ -22,15 +22,15 @@
       teach('Change your view of the edit', 'Zoom changes how much time you see at once. It keeps all the source and cuts the same.',
         '<p>Use Shift+Z for [[zoom to fit]]. Zoom in to spread the same seconds across more of the screen. Increase [[track height]] to see bigger pictures or sound shapes.</p><p>[[Snapping]] pulls a clip edge to a nearby cut, marker or playhead. Turn it off when it catches the wrong spot.</p>',
         { type: 'figure-row', items: [{ ...zoomed, caption: 'Far out' }, { ...detail, caption: 'Close in' }] }),
-      practice('Practice: see the whole edit and one frame', 'Use Zoom to fit, zoom in, and turn on the magnet. Drag the edge of the V1 track header to make it taller.',
+      practice('Practice: see the whole edit and one frame', 'Fit the whole edit on screen. Then zoom in, make V1 taller and turn on the magnet.',
         Object.assign(exercise(1, [id], { video: 1, audio: 1, clips: [{ media: id, track: 'V1', duration: 14 }] },
           'Read the timeline', '“Let me see our whole cut first, then get close enough to fix a single frame.”', [
             step('Use Zoom to fit.', 'Press Shift+Z or choose the Zoom to fit icon on the timeline toolbar.', api => Math.abs(api.timelineZoom - api.fitZoom) < 1, true,
               { target: { at: 'button:Zoom to fit', say: 'Click <b>Zoom to fit</b>, or press Shift+Z.' } }),
             step('Zoom in for detail.', 'Use the timeline zoom slider or press = until you can see the small tick marks.', api => api.timelineZoom >= 240, true,
               { target: { at: '.nle-zoomr', say: 'Drag the zoom slider to the right, or press = a few times.' } }),
-            step('Make V1 taller.', 'Drag down from the bottom edge of the V1 label. There is also a Track height control under Edit with the keyboard.', api => api.tracks().some(t => t.name === 'V1' && t.height > 68), false,
-              { target: { at: 'track:V1', say: 'Drag the bottom edge of the V1 header down.' } }),
+            step('Make V1 taller.', 'Slide Track height to the right. To resize just one track, drag the grip under its name or focus the grip and press the up arrow.', api => api.tracks().some(t => t.name === 'V1' && t.height > 68), false,
+              { target: { at: '.nle-height', say: 'Drag the <b>Track height</b> slider to the right.' } }),
             step('Turn on snapping.', 'Click the magnet icon or press N while the editor has focus.', api => api.snapping, false,
               { target: { at: 'button:Snapping', say: 'Click the <b>magnet</b>, or press N.' } })
           ], { startZoom: 150, startSnapping: false }), { guide: 'guided' }))
@@ -41,7 +41,7 @@
       q('Two clips should touch with no gap. What helps as you drag the second one?', 'Snapping', [['Track height', 'A taller track makes labels larger.'], ['Viewer zoom', 'Viewer zoom changes the picture display.']], 'Snapping catches the nearby edge.')
     ],
     remember: ['[[Zoom to fit]] gives you the whole sequence at a glance.', 'Change [[track height]] to read clips more easily.', 'Use [[snapping]] to line up edges.'],
-    realCameraTitle: 'Try it', realCamera: 'Fit a short timeline on your editor screen. Zoom into a cut, then use the fit shortcut to return.',
+    realCameraTitle: 'Try it', realCamera: 'Note the timeline duration. Zoom into one cut and back out. Did the length change?',
     notes: { sketch: 'Draw the same cut zoomed out and zoomed in. Include ruler ticks.', frames: 2, frameLabels: ['Overview', 'Detail'], think: 'When would you turn snapping off for a precise edit?' }
   });
 })();

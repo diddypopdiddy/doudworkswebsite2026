@@ -13,20 +13,21 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "Two takes share a clap. What should you line up first?",
-      "Both clap moments against the same master sound",
-      "The last frame of each take",
-      "The same event gives both takes a common time reference.",
+      "To sync the clap with the master, how much lead-in should you trim from each take before lining up the starts?",
+      "A 2 s, B 1 s",
+      "A 1 s, B 2 s",
+      "Leave one second before the clap in each take. Check a later beat too.",
       [
         [
-          "The first frame of each take",
-          "Takes start at different moments."
+          "A 3 s, B 2 s",
+          "That puts both claps at zero. The master clap lands at one second."
         ],
         [
-          "The brightest frame of each take",
-          "Brightness does not line up time."
+          "A 1 s, B 1 s",
+          "A would still clap a second late."
         ]
-      ]
+      ],
+      "A has the longer lead-in."
     ],
     [
       "B starts halfway through the song in your edit. Which source moment belongs there?",
@@ -63,14 +64,14 @@ Textbook.postTopic({
   ],
   "remember": [
     "Each [[performance take|performance-take]] covers the same performance time.",
-    "[[Sync|sync]] keeps the master sound and visible motion together.",
+    "Align each [[performance take|performance-take]] with the same master sound.",
     "[[A/B editing|a-b-editing]] switches angles for a specific gesture or expression."
   ],
   "objectives": [
     "Select a take for a visible performance moment.",
     "Switch between takes without shifting their source time."
   ],
-  "realCamera": "Film the same four-beat gesture twice against a repeating sound. Switch takes on beat three.",
+  "realCamera": "Film a four-beat gesture twice to one loop. Switch angles on beat three. Check the final gesture against the sound.",
   "notes": {
     "sketch": "Draw what the audience can see in take A early and in take B late. Mark the shared switch time.",
     "frames": 2,
@@ -84,8 +85,13 @@ Textbook.postTopic({
   "teachIntro": "Pick the best moment from each synced take.",
   "teach": [
     "Music videos are usually filmed by playing the song several times while the performer sings along. Each recording is a [[performance take|performance-take]], often from a different angle. The finished video cuts between them. This is [[A/B editing|a-b-editing]].",
-    "The key is [[sync|sync]]. Every take must line up with one master copy of the song, usually by matching a clap or the first beat. Then any moment in Take B happens at the same time as that moment in Take A, and you can cut between them while the lips still match the words.",
-    "Choose each take for what it shows: a clear face on one line, a strong gesture on the next. Never slide a take out of position to grab a moment, or the lips will stop matching the song."
+    "For [[sync|sync]], line up the same cue in each take against one master track. Check a gesture near the end too. If a performer missed a beat, matching the opening clap alone cannot repair the later gesture.",
+    "Choose each take for what it shows: a clear face on one line, a strong gesture on the next. Never slide a take out of position to grab a moment, or the lips will stop matching the song.",
+    "The two practice views are silent gesture studies. Use the rehearsal pulse in the edit to check when the gesture lands."
   ],
-  "practiceTitle": "Switch takes in sync"
+  "practiceTitle": "Switch takes in sync",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">One clap in each recording</text><rect x=\"12\" y=\"34\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">Master audio</text><rect x=\"180\" y=\"34\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"187.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">1 s</text><rect x=\"12\" y=\"77.3333\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">A   Wide view</text><rect x=\"180\" y=\"77.3333\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"187.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">3 s</text><rect x=\"12\" y=\"120.667\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">B   Hands</text><rect x=\"180\" y=\"120.667\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#e1d7f3\"/><text x=\"187.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">2 s</text></svg>",
+    "alt": "One clap in each recording. Master audio → 1 s. A   Wide view → 3 s. B   Hands → 2 s."
+  }
 });

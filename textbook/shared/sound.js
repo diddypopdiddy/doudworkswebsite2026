@@ -14,6 +14,15 @@
     }
     return a;
   }
+  function notes(id, includeSound = true) {
+    const r = record(id);
+    if (!r) return null;
+    const text = [r.transcript, includeSound && r.alt].filter(Boolean).join(' ');
+    if (!text) return null;
+    return el('details', { className: 'listening-notes' },
+      el('summary', { text: includeSound ? 'Sound description' : 'Transcript' }),
+      el('p', { text }));
+  }
   function waveform(peaks = []) {
     const bins = Math.min(peaks.length, 120),
       points = [];
@@ -38,9 +47,10 @@
         s.label,
         () => {
           end = s.to ?? Infinity;
+          status.textContent = '';
           seen.clear();
           a.currentTime = s.from || 0;
-          a.play().catch(() => {});
+          a.play().catch(() => { status.textContent = 'Playback failed. Try the audio controls.'; });
         },
         'small',
       ),
@@ -51,7 +61,7 @@
         end = Infinity;
       }
       const pause = (b.pauses || []).find(
-        (p, i) => !seen.has(i) && a.currentTime >= p.at && a.currentTime < p.at + 0.4,
+        (p, i) => p.at < end && !seen.has(i) && a.currentTime >= p.at && a.currentTime < p.at + 0.4,
       );
       if (pause) {
         seen.add(b.pauses.indexOf(pause));
@@ -63,11 +73,12 @@
       el: el(
         'div',
         { className: 'audio-card' },
-        el('p', { className: 'caption', text: b.label + ' · Stand-in recording' }),
+        el('p', { className: 'caption', text: b.label + ' · Simulation' }),
         a,
         waveform(record(b.media)?.peaks),
         el('div', { className: 'audio-segments' }, controls),
         status,
+        notes(b.media),
       ),
       wide: true,
       interactive: true,
@@ -76,11 +87,31 @@
   T.blocks['layer-mixer'] = (b) => {
     const status = el('div', { 'aria-live': 'polite' }),
       channels = b.stems.map((s) => ({ s, a: audio(s.media, s.label, false) }));
-    let raf = 0,
-      run = 0;
+    const music = channels.find(({ s }) => s.id === 'music');
+    const duck = music && channels.length === 2 ? el('input', { type: 'checkbox' }) : null;
+    const progress = el('progress', { value: 0, max: record(channels[0].s.media).duration, 'aria-label': 'Mix playback' });
+    const clock = el('span', { text: '0.0 s' });
+    let raf = 0, run = 0;
+    function follow(time) {
+      progress.value = time;
+      clock.textContent = time.toFixed(1) + ' s';
+      if (!duck) return;
+      // Match the A/B example. Enter the dip before speech, return after the final word.
+      const depth = duck.checked ? Math.max(0, Math.min(1, (time - 0.68) / 0.24, (8.55 - time) / 0.39)) : 0;
+      const level = Number(music.gain.value) / 100 * (1 - 0.86 * depth);
+      music.a.volume = level;
+      music.read.textContent = Math.round(100 * level) + '%';
+    }
+    function changed() {
+      status.replaceChildren();
+      status.className = '';
+      follow(channels[0].a.currentTime);
+    }
+    if (duck) duck.onchange = changed;
     function stop() {
       run++;
       cancelAnimationFrame(raf);
+      follow(0);
       channels.forEach(({ a }) => {
         a.pause();
         a.currentTime = 0;
@@ -95,7 +126,10 @@
       try {
         await Promise.all(channels.map(({ a }) => a.play()));
       } catch {
-        if (run === playing) status.textContent = 'Playback did not start. Press Play mix to retry.';
+        if (run === playing) {
+          stop();
+          status.textContent = 'Playback did not start. Press Play mix to retry.';
+        }
         return;
       }
       if (run !== playing) return;
@@ -105,14 +139,16 @@
           stop();
           return;
         }
+        follow(lead.currentTime);
         channels.slice(1).forEach(({ a }) => {
-          if (!a.ended && Math.abs(a.currentTime - lead.currentTime) > 0.12) a.currentTime = lead.currentTime;
+          if (!a.ended && Math.abs(a.currentTime - lead.currentTime) > 0.06) a.currentTime = lead.currentTime;
         });
         raf = requestAnimationFrame(tick);
       }
       tick();
     }
-    const rows = channels.map(({ s, a }) => {
+    const rows = channels.map((channel) => {
+      const { s, a } = channel;
       const enabled = el('input', { type: 'checkbox', checked: true, 'aria-label': 'Enable ' + s.label }),
         gain = el('input', {
           type: 'range',
@@ -121,13 +157,14 @@
           value: s.level,
           'aria-label': s.label + ' volume',
         }),
-        read = el('output');
+        read = el('span', { className: 'mix-level' });
+      Object.assign(channel, { gain, read, enabled });
       function update() {
         a.muted = !enabled.checked;
         a.volume = Number(gain.value) / 100;
         read.textContent = gain.value + '%';
       }
-      enabled.oninput = gain.oninput = update;
+      enabled.oninput = gain.oninput = () => { update(); changed(); };
       update();
       return el('div', { className: 'mixer-row' }, enabled, el('span', { text: s.label }), gain, read);
     });
@@ -135,9 +172,9 @@
       ? T.button(
           'Check mix',
           () => {
-            const wrong = channels.find(({ s, a }) => {
+            const wrong = channels.find(({ s, a, gain }) => {
               const range = b.judge[s.id],
-                level = a.muted ? 0 : Math.round(a.volume * 100);
+                level = a.muted ? 0 : Number(gain.value);
               return range && (level < range[0] || level > range[1]);
             });
             T.feedback(
@@ -145,21 +182,25 @@
               wrong
                 ? wrong.s.id === 'voice'
                   ? 'Check the voice switch and raise the words above the bed.'
-                  : 'Keep the music audible beneath the words. Listen through the last phrase.'
-                : 'You can hear the words and still follow the music between phrases.',
-              !wrong,
+                  : 'Set a clear music level for the opening and ending. Try the upper half of the music slider.'
+                : !duck.checked
+                  ? 'The bed stays at one level. Turn on ducking and listen to the end.'
+                  : 'The settings fit this exercise. Play through the ending. Can a partner repeat the destination and hear the music return?',
+              !wrong && duck.checked,
             );
           },
           'primary',
         )
       : null;
     return {
-      el: T.stage(T.media(b.picture || 'interview-a'), [
+      el: T.stage(T.media(b.picture || 'p7-note-insert'), [
         el(
           'div',
           { className: 'mixer' },
-          el('p', { className: 'caption', text: 'Stand-in scene stems' }),
+          el('p', { className: 'caption', text: 'Simulated tracks · Uncheck a track to mute it.' }),
           rows,
+          duck && el('label', { className: 'mix-duck' }, duck, ' Duck music during speech (−17 dB)'),
+          el('div', { className: 'mix-time' }, progress, clock),
           el(
             'div',
             { className: 'actions' },
@@ -168,6 +209,7 @@
             check,
           ),
           status,
+          notes(channels[0].s.media, false),
         ),
       ]),
       wide: true,
@@ -203,6 +245,7 @@
       a.src = T.mediaURL(record(take.media));
       T.mediaUsed.add(take.media);
       indicator.textContent = take.label;
+      gain.setAttribute('aria-valuetext', take.label);
       note.textContent = take.note;
       animate();
     }
@@ -217,7 +260,7 @@
         'div',
         { className: 'meter-sim' },
         el('div', { className: 'meter', 'aria-hidden': 'true' }, bar),
-        el('div', {}, indicator, gain, a, note),
+        el('div', {}, indicator, gain, a, note, notes(b.takes[0].media, false)),
       ),
       wide: true,
       interactive: true,
@@ -236,7 +279,7 @@
         choices.querySelectorAll('audio').forEach((a) => a.pause());
         choices.replaceChildren(
           ...groups[Number(select.value)].options.map((o) =>
-            el('label', { className: 'listen-option' }, o.label, audio(o.media, o.label)),
+            el('div', { className: 'listen-option' }, o.label, audio(o.media, o.label), notes(o.media, false)),
           ),
         );
       }
@@ -289,7 +332,7 @@
             },
             'small',
           );
-        opts.append(el('div', { className: 'listen-option' }, el('strong', { text: label }), a, bt));
+        opts.append(el('div', { className: 'listen-option' }, el('strong', { text: label }), a, bt, notes(o.media)));
       });
       host.replaceChildren(
         el(
@@ -323,8 +366,12 @@
       if (other !== current) other.pause();
     });
   }, true);
+  // A correct slider alone cannot restore a disabled clip or a muted track.
+  H.audibleClip = (api, clip) => !clip.disabled && clip.volume > 0 &&
+    api.tracks().some(t => t.name === clip.track && !t.muted && t.enabled !== false) &&
+    api.tracks().every(t => !t.solo || t.name === clip.track);
   H.audio = (media, label, segments = [], pauses = []) => ({ type: 'audio', media, label, segments, pauses });
-  H.audioHook = (...examples) => ({ audioExamples: examples.map(([media, label]) => ({ media, label })) });
+  H.audioHook = (...examples) => ({ audioExamples: examples.map(([media, label]) => ({ media, label: label + ' · Simulation' })) });
   H.wave = (name, id) => H.art('wave', [name, record(id)?.peaks || []], name + ' waveform');
   H.listening = (...rows) => ({
     type: 'listen-choice',

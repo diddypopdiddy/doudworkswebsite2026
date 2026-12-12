@@ -28,12 +28,12 @@
     objectives: ['Sort media by the extension at the end of its name.', 'Distinguish media from the editor’s project file.'],
     sections: [
       teach('Read the ending', 'The part after the dot is a clue to what a file contains.',
-        '<p>A [[file extension]] follows the last dot in the name. Here, .mp4 is a [[video file]], .wav is an [[audio file]], and .jpg is an [[image file]].</p><p>A [[project file]] keeps the editor’s decisions and links to the source clips. A final export plays on its own.</p>',
+        '<p>A [[file extension]] follows the last dot in the name. Here, .mp4 is a [[video file]], .wav is an [[audio file]], and .jpg is an [[image file]].</p><p>A [[project file]] keeps the editor’s decisions and links to the source clips. Resolve saves the edit in a project library. Export a .drp to transfer the edit and bring the source clips too. A finished MP4 plays on its own.</p>',
         figure(icons, 'The extension, rather than the icon color, tells these files apart.')),
       practice('Practice: sort the project folder', 'Find the file type before you choose where it belongs.', sorter),
-      practice('Practice: show the extensions', 'New Windows computers hide the part after the dot. Turn it on, then sort a real folder.',
+      practice('Practice: show the extensions', 'This practice folder hides the part after the dot. Show the extensions, then sort the files.',
         { type: 'desktop-sim', extensions: false, open: 'Downloads', view: 'large',
-          downloads: [{ name: 'Note.mp4', media: 'p8-note-wide' }, 'Room.wav', { name: 'Poster.jpg', media: 'p4-hard-edge' }, { name: 'Hall.mov', media: 'p8-note-hall' }, 'Title.png', 'Note.drp', 'Final.mp4'],
+          downloads: [{ name: 'Note.mp4', media: 'p8-note-wide' }, 'Room.wav', { name: 'Poster.jpg', media: 'p4-hard-edge' }, { name: 'Hall.mov', media: 'p8-note-hall' }, 'Title.png', 'Note.drp', { name: 'Final.mp4', media: 'the-note' }],
           tasks: [
             { text: 'Two files look like they are both called Note. Turn on extensions: **View > Show > File name extensions**.', check: s => s.extensions,
               target: [{ at: 'menu:File name extensions', say: 'Choose **File name extensions**.' }, { at: 'menu:Show', say: 'Point at **Show**.' }, { at: ".w11-cmdbar button[aria-label='View']", say: 'Click **View** in the command bar.' }] },
@@ -47,12 +47,19 @@
           ] })
     ],
     check: [
-      q('Which file would you import to play the room sound?', 'Room.wav', [['Note.mp4', 'The MP4 includes a moving picture.'], ['Poster.jpg', 'A JPG is a still picture.']], 'The WAV extension points to audio.', icons),
+      q('The team needs a still logo for the opening. Which file should you import?', 'Club.png',
+        [['Club.mov', 'This MOV holds moving footage.'], ['Club.wav', 'A WAV holds sound.']],
+        'The PNG extension identifies the still image even though all three names start alike.',
+        {
+          svg: D.win11({ crop: [4, 4, 220, 116], windows: [{ x: 8, y: 8, w: 212, h: 104, title: 'Club assets', path: ['Club assets'], view: 'icons',
+            items: [{ name: 'Club.wav' }, { name: 'Club.mov' }, { name: 'Club.png' }] }] }),
+          alt: 'Club assets contains Club.wav, Club.mov and Club.png.'
+        }),
       q('Which item stores your choices about what comes first?', 'The project file', [['The WAV file', 'The recorder stores sound.'], ['The JPG file', 'A still stores one picture.']], 'The project file holds your editing plan.'),
       q('What happens if you rename Door.jpg to Door.mp4?', 'The name changes. The data stays an image.', [['It becomes a video', 'The filename does not change the picture data.'], ['The editor makes a clip for you', 'Creating video takes an export or a conversion.']], 'Changing an extension does not convert a file.')
     ],
     remember: ['Read the [[file extension]] before you sort.', 'An [[image file]] holds a still. An [[audio file]] holds sound.', 'Keep the [[project file]] with its linked media.'],
-    realCameraTitle: 'Try it', realCamera: 'Find three different extensions in your Downloads folder. Name the type of media each suggests.',
+    realCameraTitle: 'Try it', realCamera: 'Compare a camera MP4, a Resolve .drp and a review MP4 from the class share. Identify the edit instructions and play the finished result.',
     notes: { sketch: 'Draw icons for one moving image, one sound recording and one still. Write a filename under each.', frames: 3, frameLabels: ['Video', 'Audio', 'Image'], think: 'Why can’t a project file take the place of its original clips?' }
   });
 })();

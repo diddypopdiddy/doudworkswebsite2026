@@ -35,12 +35,17 @@
         ] })
     ],
     check: [
-      q('Which facts should the crew verify first?', 'Music use rights and permission to show the person.', [['The editor’s folder names.', 'The question is about public use.'], ['Only the closing credits.', 'Credit alone does not establish permission.']], 'There are separate checks for the work and the people.', caseCard),
+      q('The crew wants to post this edit on the school website. Which part still needs approval or replacement?', 'The interview footage',
+        [['The music track', 'The recorded music approval includes the school website.'], ['Neither part', 'Read where the interviewee agreed to appear.']],
+        'The interview is approved for class only. Ask for approval for the website or replace that footage before posting.',
+        card('Approved audiences',
+          'Music approval covers class and the school website. Interview approval covers class only.',
+          [['Music track', 'Class screening', 'School website'], ['Interview footage', 'Class screening only']])),
       q('What should you do if a cut changes a speaker’s meaning?', 'Restore the context or choose another accurate excerpt.', [['Use the new meaning if it is more exciting.', 'The edit would misrepresent the speaker.'], ['Turn the sound down to hide it.', 'The caption can still carry the wrong meaning.']], 'Represent the speaker’s actual point.'),
       q('Why check the destination on a release?', 'Its permission may cover only a specific audience or use.', [['All audiences are included automatically.', 'Read the scope of the actual release.'], ['The form sets the camera format.', 'The form records consent, not recording settings.']], 'A classroom screening and a public site can have different permissions.')
     ],
     remember: ['Check [[copyright]] and ask about [[fair use]] before you rely on it.', 'Check what a [[release form]] actually allows.', 'Check your [[representation]] against the original context.'],
-    realCameraTitle: 'Try it', realCamera: 'Before your next interview, ask the teacher which release applies. Match the permission to the audience you plan to share with.',
+    realCameraTitle: 'Try it', realCamera: 'Compare showing an interview in class with posting it publicly. Ask your teacher which use is approved and which still needs permission.',
     notes: { sketch: 'Draw one box for the music check and one for the permission to appear. Add a destination under both.', frames: 2, frameLabels: ['Media rights', 'People and privacy'], think: 'Why does a school screening permission need a fresh check before a public upload?' }
   });
 })();

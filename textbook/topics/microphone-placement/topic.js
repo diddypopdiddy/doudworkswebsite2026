@@ -20,7 +20,7 @@
     teachTitle: 'Place the microphone near the source',
     intro: 'Look at the camera border before choosing a position.',
     teach:
-      ["The single best way to improve sound is to get the microphone closer to the mouth. As [[mic distance]] grows, the voice gets quieter while the echo and noise of the room stay the same. Turning up the volume later makes both louder, so the voice never sounds close again.","A [[lavalier mic]] (a lav) clips onto clothing about a hand’s width below the chin. It moves with the speaker and stays close all the time. Hide the cable under the shirt, and keep the mic away from jackets, necklaces and hair, which rub and rustle.","A [[shotgun mic]] on a boom pole hangs just above the frame, pointed at the mouth. Its [[pickup pattern]] hears best in the direction it points, so aim it carefully. Check the monitor before every take. If the mic tip dips into the frame, the shot is ruined."],
+      ["The single best way to improve sound is to get the microphone closer to the mouth. As [[mic distance]] grows, the voice gets quieter while the echo and noise of the room stay the same. Turning up the volume later makes both louder, so the voice never sounds close again.","A [[lavalier mic]] (a lav) clips onto clothing about a hand’s width below the chin. It moves with the speaker and stays close all the time. Hide the cable under the shirt, and keep the mic away from jackets, necklaces and hair, which rub and rustle.","A [[shotgun mic]] on a boom pole hangs just above the frame, pointed at the mouth. Its [[pickup pattern]] hears best in the direction it points, so aim it carefully. Check the monitor before every take. If the mic tip dips into the frame, lift it just clear of the picture and check the sound again."],
     practiceTitle: "Place the mic",
     afterTeach: [
       H.row(
@@ -36,7 +36,7 @@
         'Compare three distances',
         'Increasing distance changes the balance of direct sound and room reflections.',
         H.text(
-          'Play the same line from close, middle and far positions. Choose a microphone model and compare distances within it. These simulations illustrate distance and reflections. Actual pickup varies by microphone, placement and room.',
+          'Play the same line from close, middle and far positions. Keep the same microphone selected. Listen for the tail after “table” as the direct voice gets quieter. These simulations vary a voice and its reflections. The distances are examples, and the sounds do not measure or rank real microphones.',
         ),
         {
           type: 'listen-choice',
@@ -128,7 +128,7 @@
       'A [[lavalier mic]] travels with the speaker.',
       'Aim a [[shotgun mic]] with its [[pickup pattern]] in mind.',
     ],
-    realCamera: 'Record one sentence at six inches and at arm’s length. Compare the room sound.',
+    realCamera: 'Keep the microphone, gain and room the same. Record one sentence at six inches and at arm’s length. Play both for a partner. Which take has more room sound relative to the words?',
     sketch: 'Mark a lav and a boom position on a camera frame.',
     frameLabels: ['Before', 'After'],
     hookMedia: H.audioHook(['p5-distance-far', 'A'], ['p5-distance-close', 'B']),

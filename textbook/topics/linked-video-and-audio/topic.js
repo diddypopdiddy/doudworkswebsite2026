@@ -23,18 +23,18 @@
     objectives: ['Recognize a picture and sound offset.', 'Unlink, move and relink a pair of clips to restore sync.'],
     sections: [
       teach('One take can fill two tracks', 'A camera recording can put picture on V1 and its matching sound on A1.',
-        '<p>A [[linked clip]] keeps its video and audio moving together when linked selection is on. When you [[unlink]], you can move one without the other.</p><p>If the picture and sound go [[out of sync]], find a moment you can both see and hear, like a clap. Line it up before you link again.</p>',
+        '<p>With Linked Selection on, clicking either half of a [[linked clip]] selects the picture and sound together. The chain button changes how you select clips. The link itself stays in place.</p><p>To [[unlink]] the pair, right-click a clip and choose Unlink Audio/Video. Now you can move one part independently.</p><p>If the picture and sound go [[out of sync]], find a moment you can both see and hear, like a clap. Line it up before you link again.</p>',
         figure(shifted, 'Shifting the audio later makes the clap arrive late.')),
       practice('Practice: break and restore sync', 'Unlink the two clips and move only the audio. Watch and listen around the clap. Then put them back together.',
         exercise(2, [id], { video: 1, audio: 1, clips: [{ media: id, duration: rec.duration, linkAudio: true }], markers: [rec.events.clap] },
           'Line up the clap', '“The sound needs to land when the hands touch. Show me what happens when it’s late, then fix it.”', [
-            step('Unlink the video and audio.', 'Right-click the clip and choose Unlink Audio/Video. The keyboard panel has an Unlink selected button.', api => tracks(api).every(c => c && !c.linked), true,
+            step('Unlink the video and audio.', 'Leave Linked Selection on. Right-click the clip and choose Unlink Audio/Video, or use Unlink selected in Edit with the keyboard.', api => tracks(api).every(c => c && !c.linked), true,
               { target: [{ at: 'menu:Unlink', say: 'Choose <b>Unlink Audio/Video</b>.' }, { at: 'clip:' + id + '@V1', say: 'Right-click the clip.' }] }),
             step('Make the clap late by moving only A1 half a second.', 'Move Audio on A1 to 0.5 seconds. Leave the V1 clip at zero and play it.', api => {
               const [v, a] = tracks(api);
               return v && a && api.near(v.start, 0) && api.near(a.start, 0.5);
             }, true, { target: { at: 'clip:' + id + '@A1', say: 'Drag only the audio on A1 right to 0.5 seconds.' } }),
-            step('Return A1 to zero and link both parts again.', 'Move A1 back to the start. Select V1 and A1 together and choose Link Selected Clips.', api => {
+            step('Return A1 to zero and link both parts again.', 'Move A1 back to the start. Drag a selection box across both clips from empty space. Right-click either clip and choose Link Selected Clips.', api => {
               const [v, a] = tracks(api);
               return v && a && v.linked && a.linked && api.near(v.start - v.in, a.start - a.in);
             }, false, { target: api => {
@@ -48,12 +48,20 @@
           ]))
     ],
     check: [
-      q('Which track should move left to return the sound to the picture?', 'A1, by half a second.', [['V1, by half a second.', 'The picture is already at the clap mark.'], ['Both tracks together.', 'Moving both does not fix the offset.']], 'The green A1 track started later than V1.', shifted),
+      q('Keep the picture fixed. After unlinking, how should you move A1 to sync the drum hit?', 'One second to the right',
+        [['One second to the left', 'That makes the sound even earlier.'], ['Three seconds to the right', 'Three seconds is the contact time. Measure the gap between events.']],
+        'We hear the drum at 2 seconds and see contact at 3. Delay A1 by one second, check the hit and relink.',
+        {
+          svg: D.editTimeline({title:'Drum take · sync check',length:6,lanes:[
+            {name:'V1',clips:[['Drumstick',0,6]]},{name:'A1',clips:[['Drum sound',0,5]]}
+          ],marks:[['Hit 2 s',2],['Touch 3 s',3]]}),
+          alt: 'V1 shows the stick touching the drum at 3 seconds. A1 has the sound of the hit at 2 seconds.'
+        }),
       q('What is the point of linking on a timeline?', 'It helps the matching sound and picture move together.', [['It combines the source files on disk.', 'A link affects timeline selection and edits.'], ['It makes the sound louder.', 'Volume has a separate control.']], 'Moving a linked pair preserves its timing.'),
       q('Can you fix sync just by linking two clips in the wrong positions?', 'No. Line them up before linking.', [['Yes, the link aligns any clap.', 'A link does not inspect the clap.'], ['Yes, linking moves the picture to zero.', 'The link does not set a timeline location.']], 'The timeline offsets stay as they were when you link.')
     ],
     remember: ['A [[linked clip]] can keep video and audio together.', '[[Unlink]] when you need to adjust just one part.', 'Fix clips that are [[out of sync]] before you link them again.'],
-    realCameraTitle: 'Try it', realCamera: 'Record a single clap. Unlink picture and sound, drag audio a little later, then return it to the clap frame.',
+    realCameraTitle: 'Try it', realCamera: 'On a copy of a two-clap take, offset the audio. Match the first peak to the frame where the hands meet. Check the second clap and link the tracks again.',
     notes: { sketch: 'Draw two tracks and align the picture and sound of a clap.', frames: 2, frameLabels: ['Out of sync', 'Aligned'], think: 'What other action could give you a clear picture-and-sound sync point?' }
   });
 })();

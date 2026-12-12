@@ -46,8 +46,8 @@
         title: 'Step through, then play',
         intro: 'Look at each frame, then play them in order.',
         blocks: [
-          { type: 'text', html: '<p>Laid side by side, Muybridge’s photos are a [[sequence]]: separate pictures in order. Shown quickly one after another, they turn back into motion. Muybridge did exactly that in 1879 with a projector he called the zoopraxiscope.</p><p>This drawn runner stands in for his photos. Step through the frames, then press play.</p>' },
-          { type: 'flipbook', frames: Array.from({ length: 12 }, (_, i) => run(i)), fps: 2, strip: true, standin: 'Drawn stand-in', side: { title: 'Look closely', html: '<p>Step to the frame where the legs stretch widest, then the one where they pass each other. At normal speed you would never notice those moments.</p>' } }
+          { type: 'text', html: '<p>Laid side by side, Muybridge’s photos are a [[sequence]]: separate pictures in order. Shown quickly one after another, they turn back into motion. Muybridge did exactly that in 1879 with a projector he called the zoopraxiscope.</p><p>Study the same idea with a drawing of a runner. Step through the frames, then press play.</p>' },
+          { type: 'flipbook', frames: Array.from({ length: 12 }, (_, i) => run(i)), fps: 2, strip: true, caption: 'Illustrated motion study of a runner.', side: { title: 'Look closely', html: '<p>Step to the frame where the legs stretch widest, then the one where they pass each other. At normal speed you would never notice those moments.</p>' } }
         ]
       },
       {
@@ -60,7 +60,11 @@
       }
     ],
     check: [
-      { svg: rig(), alt: 'Twelve cameras beside a track.', q: 'Why did Muybridge use twelve cameras?', options: ['To take photos a split second apart as the horse passed', { text: 'To take the same photo twelve times', clue: 'Each camera fired at a different moment.' }, { text: 'Because one camera was too slow to film video', clue: 'There was no video in 1878.' }], answer: 0, explain: 'Each camera caught a different moment.' },
+      { svg: D.svg('<rect width="320" height="180" fill="#f3f1ec"/>' +
+          [110, 69, 54, 69, 110].map((y, i) => '<g transform="translate(' + (5 + 62 * i) + ' 0)"><rect y="20" width="58" height="116" fill="#fff"/><path d="M0 122H58" stroke="#57605d" stroke-width="2"/><circle cx="29" cy="' + y + '" r="11" fill="#3157c8"/>' + D.txt(29, 158, String(i + 1), { anchor: 'middle' }) + '</g>').join('')),
+        alt: 'Five evenly timed drawings of a ball. It rises in frames one through three and falls in four and five.',
+        q: 'Like Muybridge’s cameras, a burst captures moments too quick to judge by eye. Which frame shows the highest position in this sequence?',
+        options: ['Frame 2', 'Frame 3', 'Frame 4'], answer: 1, explain: 'The ball sits lower in both neighboring frames. Separate pictures let us compare the last rise and the first drop.' },
       { q: 'What is a motion study?', options: ['A series of photos that breaks one movement into separate moments', { text: 'A blurry photo of something moving', clue: 'Each photo is sharp and separate.' }, { text: 'A film with one long shot', clue: 'That is a single-shot film.' }], answer: 0, explain: 'One movement, many moments.' },
       { svg: run(6), alt: 'A drawn runner frame.', q: 'What happens if you show twelve frames like this one quickly, in order?', options: ['The runner seems to move', { text: 'You see twelve different runners', clue: 'Fast enough, they join together.' }, { text: 'Nothing changes', clue: 'Think of the flip book.' }], answer: 0, explain: 'That is apparent motion.' }
     ],
@@ -70,6 +74,6 @@
       'Played quickly, the frames became motion, pointing the way to film.'
     ],
     realCameraTitle: 'Try it',
-    realCamera: 'Use your phone’s burst mode to photograph a friend jumping. Swipe through the photos. Find the frame where they are highest in the air.'
+    realCamera: 'Take a burst of photos of a partner jumping. Mix up three neighboring frames near the top of the jump. Have a partner order them and pick the highest point. What do the frames on either side tell you about the direction of motion?'
   });
 })();

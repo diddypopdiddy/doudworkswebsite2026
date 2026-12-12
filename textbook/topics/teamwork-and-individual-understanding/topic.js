@@ -39,7 +39,7 @@
       q('What should everyone be able to explain even if only one person holds the camera?', 'Who will watch, what the video should do and what the next shot adds.', [['Only the settings on the camera.', 'The video has a shared audience and purpose.'], ['Only their name and title.', 'Knowing a role alone does not explain the plan.']], 'The crew shares one plan and different jobs.')
     ],
     remember: ['A [[crew]] uses one shared plan.', 'Make each [[role]] and handoff clear.', 'Use [[collaboration]] to solve problems and [[accountability]] to make a record of each job.'],
-    realCameraTitle: 'Try it', realCamera: 'Write a team agreement with roles, one deadline and a way to settle a question on set.',
+    realCameraTitle: 'Try it', realCamera: 'Ask each crew member separately what the audience should do and which shot proves it. Agree on one owner and one deadline for that shot.',
     notes: { sketch: 'Draw three crew roles around the same script. Write each person’s first check.', frames: 1, frameLabels: ['Shared plan'], think: 'What should another crew member be able to do if you are absent?' }
   });
 })();

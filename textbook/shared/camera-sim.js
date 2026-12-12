@@ -20,6 +20,95 @@
     grip: 'Grip side',
     top: 'Top',
   };
+  // Only first-use controls belong in the finder. Other working controls
+  // keep their physical location and reveal their name individually.
+  const basics = {
+    power: 'Power', record: 'Record', play: 'Playback', menu: 'Menu',
+    zoom: 'Zoom', focus: 'Focus', monitor: 'Monitor',
+    cap: 'Lens cap', 'lens-cover': 'Lens cover', 'card-door': 'Card door',
+    'battery-door': 'Battery door', 'battery-bay': 'Battery', 'card-slot': 'SD card',
+    'card-slot-2': 'SD card 2', 'mic-cover': 'Mic cover', 'mic-socket': 'Mic input',
+    'terminal-cover': 'Terminal cover', 'headphone-socket': 'Headphones',
+  };
+  // The model also describes passive parts (tripod mount, hot shoe, etc.).
+  // Only create a tab stop for controls with a simulator action.
+  const actions = new Set([...Object.keys(basics), 'shutter', 'mode', 'wb', 'exposure',
+    'front-dial', 'rear-dial', 'control-dial', 'up', 'down', 'left', 'right',
+    'delete', 'disp', 'lvf', 'aelock', 'focus-mode', 'set', 'auto-manu',
+    'iris', 'gain', 'shutter-speed', 'nd', 'slot-select', 'exit', 'iso']);
+  function controlBox(body, view, key, info) {
+    // Use the lever beside the shutter, not the entire ring around it.
+    if (key === 'zoom' && view === 'top' && body !== 'hcx1600')
+      return { ...info, x: info.x - 4.5, y: info.y + info.h / 2 - 3, w: 6, h: 6 };
+    // The closed ELPH hatch projects onto both occupants. These are the
+    // separate openings measured in the open-door image.
+    if (body === 'elph180' && view === 'bottom') {
+      if (key === 'card-slot') return { ...info, x: 12, y: 60.5, w: 23, h: 4 };
+      if (key === 'battery-bay') return { ...info, x: 12, y: 66, w: 23, h: 18 };
+    }
+    // Stop at the lower edge of the FZ battery, above its separate SD slot.
+    if (body === 'fz300' && key === 'battery-bay') return { ...info, h: 24 };
+    return info;
+  }
+  function available(b, key) {
+    if ((b.show || []).includes(key)) return true;
+    if ((b.hide || []).includes(key) || key === 'iso') return false;
+    const level = b.level || (b.tasks && b.tasks.length ? 1 : 3);
+    if (
+      [
+        'iris',
+        'gain',
+        'shutter-speed',
+        'front-dial',
+        'rear-dial',
+        'focus',
+        'white-balance',
+        'wb',
+        'nd',
+      ].includes(key)
+    )
+      return level >= 3 || (key === 'gain' && level >= 2);
+    if (['aelock', 'focus-mode', 'exposure'].includes(key)) return level >= 2;
+    return true;
+  }
+  function viewControls(b, id, view) {
+    const entries = [];
+    for (const [key, info] of Object.entries(view.controls || {})) {
+      if (!actions.has(key) || !available(b, key)) continue;
+      // On the FZ300 each of these arrows shares a physical button with a setting.
+      if (b.body === 'fz300' && ((key === 'right' && available(b, 'wb')) ||
+          (key === 'up' && available(b, 'iso')))) continue;
+      const box = controlBox(b.body, id, key, info);
+      entries.push({ key, box, x: box.x + box.w / 2, y: box.y + box.h / 2 });
+    }
+    // Keep the 24px touch padding except where it would swallow a neighbour
+    // on small screens. Distances are in percent of the uncropped image width.
+    for (const c of entries) {
+      const distances = entries.filter(n => n !== c).map(n => {
+        const dx = Math.abs(c.x - n.x), dy = Math.abs(c.y - n.y) / view.aspect;
+        if (dy < c.box.h / (2 * view.aspect)) return dx;
+        if (dx < c.box.w / 2) return dy;
+        return Math.max(dx, dy);
+      });
+      const distance = Math.min(...distances.filter(d => d > 0));
+      if (distance < 7) {
+        c.padX = Math.max(c.box.w / 2, distance * .7);
+        c.padY = Math.max(c.box.h / (2 * view.aspect), distance * .7);
+      }
+    }
+    return entries;
+  }
+  function inferredCrop(data, isTop) {
+    const controls = Object.values(data.controls || {});
+    if (!controls.length) return null;
+    const boxes = data.lcd ? controls.concat([data.lcd]) : controls;
+    if (!isTop && !data.lcd) return null;
+    const x = Math.max(0, Math.min(...boxes.map((c) => c.x)) - 5),
+      y = Math.max(0, Math.min(...boxes.map((c) => c.y)) - 5),
+      right = Math.min(100, Math.max(...boxes.map((c) => c.x + c.w)) + 5),
+      bottom = Math.min(100, Math.max(...boxes.map((c) => c.y + c.h)) + 5);
+    return { x, y, w: right - x, h: bottom - y };
+  }
   const kitNames = {
     battery: 'Charged battery',
     card: 'Empty SD card',
@@ -94,6 +183,34 @@
     }
     return img;
   }
+  function rearCrop(id, view, settings, open = false) {
+    if (view !== 'rear' || !['g97','fz300'].includes(id)) return null;
+    const mounted = settings.mic !== 'camera';
+    if (!mounted && !settings.headphones) return null;
+    return { x:open?0:29, y:mounted?-26:0, w:open?100:71, h:mounted?126:100 };
+  }
+  // Move the isolated lever between the two measured Blender endpoint poses.
+  // The label, mode dial and the rest of the plate remain stationary.
+  function moveLever(node, id, value) {
+    if (!node.animate || !node.parentElement) return;
+    const g = id === 'g97', on = value === 'on';
+    const lever = node.cloneNode(false);
+    const from = g ? ['45% 70%', '66% 21%'] : ['57% 72%', '50% 30%'];
+    const angle = g ? 35 : 30;
+    const center = from[on ? 0 : 1];
+    const cover = el('i', { className: 'cam-lever-shade' });
+    cover.style.cssText = node.style.cssText;
+    const [dx,dy] = (g ? [21,-49] : [-7,-42]).map(n => on ? n : -n);
+    lever.style.clipPath = 'ellipse(' + (g ? '24% 13%' : '18% 22%') + ' at ' + center + ')';
+    lever.style.transformOrigin = center;
+    lever.classList.add('cam-moving-lever');
+    node.after(cover, lever);
+    const motion = lever.animate([
+      { transform:'none' }, { transform:'translate(' + dx + '%, ' + dy + '%) rotate(' +
+        (on ? -angle : angle) + 'deg)' }
+    ], {duration:390, easing:'cubic-bezier(.3,0,.22,1)', fill:'forwards'});
+    motion.onfinish = motion.oncancel = () => { cover.remove(); lever.remove(); };
+  }
   T.blocks['camera-sim'] = function (original) {
     const root = el('section', {
       className: 'cam-sim',
@@ -108,7 +225,6 @@
       viewId,
       monitorPose,
       closer = false,
-      labels = false,
       held = null,
       menuKind = '',
       menuOrigin = null,
@@ -127,6 +243,10 @@
       taskNodes = [],
       done = [],
       hintShown = false;
+    const sessions = new Map();
+    let guided = false, walk = null, portKey = '', portState = '';
+    const port = el('div', { className: 'cam-port', hidden: true });
+    let sceneId = original.scene || 'note-library';
     const audio = el('audio', { preload: 'none', loop: true }),
       bed = el('audio', { preload: 'none', loop: true });
     const header = el('div', { className: 'cam-heading' });
@@ -135,7 +255,53 @@
     const top = el('div', { className: 'cam-top' }),
       main = el('div', { className: 'cam-main' });
     const menu = el('div', { className: 'cam-menu', hidden: true });
-    const camera = el('div', { className: 'cam-camera' }, tabs, top, main, menu);
+    const finder = el('select', { 'aria-label': 'Find a control', 'data-cam-action': 'find' });
+    const caption = el('span', { className: 'cam-caption' });
+    const guide = el('div', { className: 'cam-finder' }, finder, caption);
+    const instruments = el('div', { className: 'cam-instruments' });
+    const rings = el('div', { className: 'cam-rings' });
+    const camera = el('div', { className: 'cam-camera' }, tabs, top, guide, main, instruments, menu);
+    let targets = [], marked = null;
+    function markControl(node) {
+      marked?.classList.remove('cam-located');
+      marked = node;
+      marked?.classList.add('cam-located');
+      caption.textContent = node && !finder.value
+        ? views[node.closest('.cam-view').dataset.camStage] + ' · ' + node.getAttribute('aria-label')
+        : '';
+    }
+    function refreshFinder() {
+      const available = targets.filter(n => !n.disabled && !n.hidden && basics[n.dataset.camControl]);
+      const previous = finder.value;
+      finder.replaceChildren(el('option', { value: '', text: 'Find a control' }));
+      for (const n of available) {
+        const view = views[n.closest('.cam-view').dataset.camStage];
+        finder.append(el('option', {
+          value: String(targets.indexOf(n)), text: view + ' · ' + n.getAttribute('aria-label'),
+        }));
+      }
+      finder.value = previous;
+      if (finder.selectedIndex < 0) finder.value = '';
+      if (marked?.disabled || marked?.hidden) markControl(null);
+      guide.hidden = !targets.length;
+      finder.hidden = !available.length;
+    }
+    finder.addEventListener('change', () => {
+      markControl(targets[finder.value] || null);
+    });
+    function followControl(node, source = node) {
+      const show = () => {
+        finder.value = '';
+        markControl(node);
+      };
+      const clear = () => {
+        if (!finder.value && marked === node && document.activeElement !== source) markControl(null);
+      };
+      source.addEventListener('pointerenter', () => { if (!finder.value) show(); });
+      source.addEventListener('pointerleave', clear);
+      source.addEventListener('focus', show);
+      source.addEventListener('blur', clear);
+    }
     const taskList = el('ol', { className: 'cam-tasks' }),
       taskCount = el('p', { className: 'cam-task-count' });
     const doneNote = el('p', { className: 'cam-done', hidden: true });
@@ -146,10 +312,7 @@
     const aside = el(
       'aside',
       { className: 'cam-aside' },
-      taskHeading,
-      taskCount,
-      taskList,
-      doneNote,
+      original.freePractice ? null : [taskHeading, taskCount, taskList, doneNote],
       el('h3', { text: 'Kit bag' }),
       kitList,
       kitHelp,
@@ -163,6 +326,7 @@
     });
     const hint = el('p', { className: 'cam-hint', hidden: true });
     const footer = el('div', { className: 'cam-footer' });
+    const cue = el('span', { className: 'cam-action-cue' });
     const button = (text, fn, attrs) =>
       el(
         'button',
@@ -173,20 +337,14 @@
       'Look closer',
       () => {
         closer = !closer;
-        if (closer) viewId = body.defaultView || (bodyId === 'hcx1600' ? 'lcd' : 'rear');
+        // A closer look at the plug must stay on the side the student chose.
+        if (closer && !body.views[viewId]?.controls?.['mic-socket'] &&
+            !body.views[viewId]?.controls?.['headphone-socket'])
+          viewId = body.defaultView || (bodyId === 'hcx1600' ? 'lcd' : 'rear');
         buildViews();
         closerButton.setAttribute('aria-pressed', closer);
       },
       { 'aria-pressed': 'false', 'data-cam-action': 'closer' },
-    );
-    const labelsButton = button(
-      'Labels',
-      () => {
-        labels = !labels;
-        root.classList.toggle('cam-labels', labels);
-        labelsButton.setAttribute('aria-pressed', labels);
-      },
-      { 'aria-pressed': 'false', 'data-cam-action': 'labels' },
     );
     const returnButton = button(
       'Full camera',
@@ -201,7 +359,43 @@
       },
     );
     tabs.after(returnButton);
-    footer.append(
+    const review = el('div', { className: 'cam-review', hidden: true });
+    const reviewInfo = el('span');
+    const soundButton = button('Sound on', () => act('playbackSound'), { 'data-cam-action': 'sound' });
+    review.append(reviewInfo, soundButton,
+      button('Back to camera', () => act('playback', false), { 'data-cam-action': 'live' }));
+    const playback = el('div', { className: 'cam-playback-controls', hidden: true });
+    playback.append(
+      button('Previous take', () => act('nextTake', -1), { 'data-cam-action': 'previousTake' }),
+      button('Play', () => act(engine.s.playback.playing ? 'pause' : 'play'), {
+        'data-cam-action': 'play',
+      }),
+      button('Next take', () => act('nextTake', 1), { 'data-cam-action': 'nextTake' }),
+    );
+    const seek = el('input', {
+      type: 'range',
+      min: 0,
+      max: 1,
+      step: 'any',
+      value: 0,
+      'aria-label': 'Playback position',
+      'data-cam-action': 'seek',
+      oninput: (e) => act('seek', +e.target.value),
+    });
+    playback.append(seek);
+    review.append(playback);
+    camera.append(review);
+    if (original.scenes) {
+      const scenes = el('select', { 'aria-label': 'Practice scene' });
+      original.scenes.forEach(([value, text]) => scenes.append(el('option', { value, text })));
+      scenes.value = sceneId;
+      scenes.addEventListener('change', () => {
+        sceneId = scenes.value;
+        choose(bodyId);
+      });
+      footer.append(el('label', { className: 'cam-scene-picker' }, 'Scene ', scenes));
+    }
+    if (!original.freePractice) footer.append(
       button(
         'Hint',
         () => {
@@ -209,11 +403,13 @@
           showHint();
         },
         { 'data-cam-action': 'hint' },
-      ),
-      button('Restart', () => choose(bodyId), { 'data-cam-action': 'restart' }),
+      ));
+    footer.append(
+      button('Restart', () => choose(bodyId, true), { 'data-cam-action': 'restart',
+        title: 'Reset this camera and scene, including its practice recordings' }),
       closerButton,
-      labelsButton,
       button('Call action', () => act('callAction'), { 'data-cam-action': 'callAction' }),
+      cue,
     );
     footer.append(
       el(
@@ -221,23 +417,18 @@
         { className: 'cam-keys' },
         el('summary', { text: 'Keys' }),
         el('p', {
-          text: 'R record · P playback · F half-press to focus · M look closer · arrows navigate · [ and ] turn the selected dial.',
+          text: 'R record · P playback · F half-press to focus · M look closer · Esc closes a menu or playback · [ and ] turn the selected dial. In playback, ↑ plays or pauses, ↓ stops, ← and → change takes at the start or step through paused frames.',
         }),
       ),
     );
-    root.append(
-      header,
-      picker,
-      el('div', { className: 'cam-workspace' }, camera, aside),
-      footer,
-      hint,
-      status,
-      audio,
-      bed,
-    );
+    camera.append(port);
+    const workspace = el('div', { className: 'cam-workspace' }, camera, aside);
+    if (original.freePractice) root.append(picker, footer, workspace, status, audio, bed);
+    else root.append(header, picker, workspace, footer, hint, status, audio, bed);
     const api = {
       stop: () => {
         running = false;
+        if (walk && (engine.s.recording || engine.s.playback.playing)) walk.interrupt();
         if (engine && engine.s.playback.playing) {
           engine.act('pause');
           engine.s.message = 'Playback paused.';
@@ -279,7 +470,15 @@
     }
     function act(action, value) {
       activate();
+      const photosBefore = engine.s.photos;
       const succeeded = engine.act(action, value);
+      if (engine.s.photos > photosBefore) {
+        for (const m of monitors) {
+          clearTimeout(m.photoTimer);
+          m.photo.hidden = false;
+          m.photoTimer = setTimeout(() => { m.photo.hidden = true; }, 1350);
+        }
+      }
       if (
         succeeded &&
         (action === 'setting' ||
@@ -311,7 +510,7 @@
         const display =
           key === 'headphones'
             ? v
-              ? 'connected; live monitoring on'
+              ? 'connected. Live monitoring is on'
               : 'disconnected'
             : key === 'mic'
               ? { camera: 'built-in', wireless: 'wireless receiver', shotgun: 'shotgun' }[v]
@@ -355,13 +554,35 @@
       update();
       schedule();
     }
-    function choose(id) {
+    function choose(id, restart = false) {
+      if (walk) {
+        if (guided && !restart && bodyId === id) return;
+        walk.dispose();
+        walk = null;
+      }
+      const sessionKey = id + '/' + sceneId;
+      if (!guided && !restart && engine && sessions.get(sessionKey) === engine) return;
       api.stop();
+      if (engine) {
+        engine.s.playback.open = false;
+        engine.s.menu = null;
+      }
       bodyId = id;
-      b = Object.assign({}, original, original.forBody && original.forBody[id], { body: id });
+      b = Object.assign({}, original, original.forBody && original.forBody[id], { body: id, scene: sceneId });
+      if (original.freePractice) b.tasks = [];
       body = (window.TEXTBOOK_CAMERA_BODIES || {})[id] || { name: names[id], views: {}, kit: {} };
       profile = T.cameraProfiles[id];
-      engine = T.createCameraEngine(b, id);
+      if (guided) b = T.walkthroughSetup(b, id);
+      engine = (!guided && !restart && sessions.get(sessionKey)) || T.createCameraEngine(b, id);
+      if (!guided) sessions.set(sessionKey, engine);
+      portKey = portState = '';
+      port.hidden = true;
+      if (engine.s.settings.mic !== 'camera') portKey = 'mic-socket';
+      if (engine.s.settings.headphones) portKey = 'headphone-socket';
+      menuOrigin = null;
+      kitHelp.textContent = 'Choose an item, then its socket or door.';
+      if (restart) engine.s.message = 'This camera and scene have been reset.';
+      else if (engine.s.takes.length) engine.s.message = engine.s.takes.length + ' saved on this practice card. Open Playback to review.';
       monitorPose =
         id === 'hcx1600'
           ? engine.s.display.open
@@ -373,7 +594,7 @@
       root.cameraEngine = engine;
       root.dataset.camBody = id;
       selectedDial = id === 'elph180' ? 'zoom' : 'comp';
-      covers = {};
+      covers = { 'mic-cover': engine.s.settings.mic !== 'camera', 'terminal-cover': !!engine.s.settings.headphones };
       viewId = body.defaultView || (id === 'hcx1600' ? 'lcd' : 'rear');
       closer = false;
       held = null;
@@ -383,7 +604,6 @@
       hintShown = false;
       closerButton.setAttribute('aria-pressed', 'false');
       closerButton.hidden = id === 'phone';
-      labelsButton.hidden = id === 'phone';
       header.replaceChildren(
         el(
           'div',
@@ -393,8 +613,8 @@
         ),
         el('span', { className: 'cam-body-name', text: names[id] }),
       );
-      if ((T.cameraScenes[b.scene || 'note-library'] || {}).standin)
-        header.append(el('span', { className: 'cam-standin', text: 'Scene: drawn stand-in' }));
+      if (T.cameraScenes[sceneId]?.kind === 'drawn')
+        header.append(el('span', { className: 'cam-standin', text: 'Illustrated scene' }));
       if (b.intro) header.append(el('p', { className: 'cam-intro', text: b.intro }));
       picker
         .querySelectorAll('[data-cam-body]')
@@ -411,6 +631,43 @@
         ),
       );
       taskList.replaceChildren(...taskNodes);
+      workspace.hidden = footer.hidden = status.hidden = guided;
+      root.classList.toggle('cam-guided', guided);
+      if (guided) {
+        // Only the current camera is running. The free session stays on its own practice card.
+        targets = [];
+        menu.hidden = true;
+        main.replaceChildren();
+        top.replaceChildren();
+        tabs.replaceChildren();
+        instruments.replaceChildren();
+        kitList.replaceChildren();
+        kitAction.replaceChildren();
+        const draw = (view) => {
+          layerNodes = [];
+          monitors = [];
+          rings.replaceChildren();
+          instruments.replaceChildren();
+          if (id === 'phone') {
+            buildPhone();
+            return main.firstElementChild;
+          }
+          viewId = view;
+          const stage = makeView(view);
+          stage.querySelectorAll('button,.cam-cover-actions').forEach(n => n.remove());
+          return stage;
+        };
+        walk = T.cameraWalkthrough({
+          root, id, name: names[id], views, body, engine, draw, act, update, activate,
+          monitor: () => makeMonitor(true),
+          detail: cameraDetail, rearCrop,
+          openCover: key => { covers[key] = true; update(); },
+          openLCD: () => { monitorPose = 'open'; act('monitor', true); },
+          reset: () => choose(id, true),
+        });
+        walk.start();
+        return;
+      }
       buildKit();
       buildViews();
       showHint();
@@ -439,9 +696,21 @@
     function buildViews() {
       monitors = [];
       layerNodes = [];
+      portState = '';
+      port.hidden = true;
+      camera.classList.remove('cam-has-port');
+      markControl(null);
+      targets = [];
+      finder.value = '';
+      guide.hidden = top.hidden = tabs.hidden = bodyId === 'phone';
+      rings.replaceChildren();
+      instruments.replaceChildren();
       top.replaceChildren();
       main.replaceChildren();
       menu.hidden = true;
+      pendingDelete = false;
+      whiteSetReady = false;
+      engine.s.menu = null;
       menuKind = '';
       root.classList.toggle('cam-closer', closer);
       returnButton.hidden = !closer;
@@ -474,7 +743,9 @@
         top.append(stage);
         const crop =
           bodyId === 'hcx1600'
-            ? inferredCrop(body.views.top, true)
+            ? {x:18,y:20,w:78,h:66}
+            : bodyId === 'fz300' ? {x:0,y:40,w:100,h:60}
+            : bodyId === 'g97' ? {x:0,y:38,w:100,h:62}
             : body.views.top.bodyCrop || inferredCrop(body.views.top, true);
         if (crop) {
           const viewport = cropView(stage, crop, body.views.top.aspect);
@@ -497,8 +768,12 @@
       if (body.views[viewId]) {
         const stage = makeView(viewId);
         main.append(stage);
-        if (!closer && monitorPose !== 'open-side') {
-          const crop = body.views[viewId].defaultCrop || inferredCrop(body.views[viewId], false);
+        const rigCrop = rearCrop(bodyId, viewId, engine.s.settings, monitorPose === 'open-side');
+        if (!closer && rigCrop) cropView(stage,rigCrop,body.views[viewId].aspect);
+        else if (!closer && monitorPose !== 'open-side') {
+          // A hot-shoe receiver sits outside the unrigged camera silhouette.
+          const crop = ['left', 'grip'].includes(viewId) ? null :
+            body.views[viewId].defaultCrop || inferredCrop(body.views[viewId], false);
           if (crop) cropView(stage, crop, body.views[viewId].aspect);
         }
       } else
@@ -543,18 +818,10 @@
         .querySelectorAll('.cam-cover-actions,.cam-monitor-access')
         .forEach((node) => accessActions.append(node));
       main.prepend(accessActions);
+      targets = [...camera.querySelectorAll('.cam-control')];
+      refreshFinder();
+      updateKitTargets();
       update();
-    }
-    function inferredCrop(data, isTop) {
-      const controls = Object.values(data.controls || {});
-      if (!controls.length) return null;
-      const boxes = data.lcd ? controls.concat([data.lcd]) : controls;
-      if (!isTop && !data.lcd) return null;
-      const x = Math.max(0, Math.min(...boxes.map((c) => c.x)) - 5),
-        y = Math.max(0, Math.min(...boxes.map((c) => c.y)) - 5),
-        right = Math.min(100, Math.max(...boxes.map((c) => c.x + c.w)) + 5),
-        bottom = Math.min(100, Math.max(...boxes.map((c) => c.y + c.h)) + 5);
-      return { x, y, w: right - x, h: bottom - y };
     }
     function cropView(stage, crop, aspect) {
       const wrapper = el('div', {
@@ -570,9 +837,8 @@
         top: (-crop.y / crop.h) * 100 + '%',
       });
       stage.querySelectorAll('[data-cam-control]').forEach((n) => {
-        const c = body.views[stage.dataset.camStage].controls[n.dataset.camControl];
-        if (c && (c.x + c.w < crop.x || c.x > crop.x + crop.w || c.y + c.h < crop.y || c.y > crop.y + crop.h))
-          n.hidden = true;
+        const x = parseFloat(n.style.left), y = parseFloat(n.style.top);
+        n.hidden = x < crop.x || x > crop.x + crop.w || y < crop.y || y > crop.y + crop.h;
       });
       return wrapper;
     }
@@ -603,22 +869,28 @@
         stage.append(layer);
         layerNodes.push({ node: layer, key, desc, stage, base: img, data });
       });
+      const connections = T.cameraConnections?.(bodyId, id);
+      if (connections) {
+        connections.classList.add('cam-rig');
+        stage.append(connections);
+      }
+      // Two dark recesses on the camcorder render lack an operable surface.
+      // Use the projected model coordinates, including in the magnified view.
+      if (bodyId === 'hcx1600' && id === 'grip') {
+        stage.append(el('span', {className:'cam-hardware cam-hc-jack', 'aria-hidden':'true'}));
+      }
+      if (bodyId === 'hcx1600' && id === 'lcd') {
+        stage.append(el('span', {className:'cam-hardware cam-hc-lever', 'aria-hidden':'true'}));
+      }
       if (data.lcd) stage.append(place(makeMonitor(false), data.lcd));
-      else if (id !== 'top') {
+      else if (id !== 'top' && !guided) {
         const mon = makeMonitor(true);
         mon.classList.add('cam-small-monitor');
-        stage.append(mon);
+        instruments.append(mon);
       }
-      const seen = new Set();
-      Object.entries(data.controls || {})
-        .sort(([a], [c]) => (['wb', 'iso'].includes(a) ? -1 : 0) - (['wb', 'iso'].includes(c) ? -1 : 0))
-        .forEach(([key, info]) => {
-          const boxKey = [info.x, info.y, info.w, info.h].join(',');
-          if (!seen.has(boxKey)) {
-            seen.add(boxKey);
-            stage.append(makeControl(key, info, id));
-          }
-        });
+      for (const target of viewControls(b, id, data)) {
+        stage.append(makeControl(target, id));
+      }
       const coverActions = el('div', { className: 'cam-cover-actions' });
       ['mic-cover', 'terminal-cover', 'headphone-cover'].forEach((key) => {
         if (data.controls && data.controls[key]) {
@@ -732,49 +1004,35 @@
       return box;
     }
     function allowed(key) {
-      if ((b.show || []).includes(key)) return true;
-      if ((b.hide || []).includes(key)) return false;
-      const level = b.level || (b.tasks && b.tasks.length ? 1 : 3);
-      if (
-        [
-          'iso',
-          'iris',
-          'gain',
-          'shutter-speed',
-          'front-dial',
-          'rear-dial',
-          'focus',
-          'white-balance',
-          'wb',
-          'nd',
-        ].includes(key)
-      )
-        return level >= 3 || (key === 'gain' && level >= 2);
-      if (['aelock', 'focus-mode', 'exposure'].includes(key)) return level >= 2;
-      return true;
+      return available(b, key);
     }
-    function makeControl(key, info, surface) {
-      const label =
-        bodyId === 'hcx1600' && key === 'record'
-          ? 'REC'
-          : bodyId === 'elph180'
-            ? {
-                record: 'Movie button',
-                menu: 'MENU',
-                set: 'FUNC. SET',
-                up: 'AUTO',
-                down: 'INFO.',
-                delete: 'Delete',
-              }[key] ||
-              info.label ||
-              key
-            : info.label || key;
-      const topZoomLever = key === 'zoom' && surface === 'top';
-      // A top zoom lever surrounds the shutter. Its whole projected ring cannot
-      // be an input hit area without swallowing the shutter's separate target.
-      if (topZoomLever && bodyId !== 'hcx1600')
-        info = { ...info, x: info.x - 4.5, y: info.y + info.h / 2 - 3, w: 6, h: 6 };
-      if ((key === 'zoom' && !topZoomLever) || key === 'focus') {
+    function makeControl({ key, box, x, y, padX, padY }, surface) {
+      const label = {
+        'battery-door': profile.batteryAccess === 'clip' ? 'Battery release' :
+          profile.sharedCardBatteryDoor ? 'Card / battery door' : 'Battery door',
+        shutter: bodyId === 'hcx1600' ? 'Shutter speed' : 'Photo shutter',
+        record: 'Record or stop video',
+        'front-dial': 'Front dial · aperture',
+        'rear-dial': bodyId === 'hcx1600' ? 'Select dial' : 'Rear dial · shutter speed',
+        'focus-mode': 'Focus mode', wb: 'White balance',
+        up: bodyId === 'elph180' ? 'AUTO' : 'Up',
+        down: bodyId === 'elph180' ? 'INFO.' : 'Down',
+        right: 'Right', left: 'Left', delete: 'Delete', set: 'FUNC. SET',
+      }[key] || basics[key] || box.label || key;
+      const ring = (key === 'zoom' && surface !== 'top') || key === 'focus';
+      const n = place(button('', ring ? null : () => control(key), {
+        className: 'cam-control',
+        'aria-label': label,
+        'data-cam-control': key,
+      }), box);
+      Object.assign(n.style, {
+        left: x + '%',
+        top: y + '%',
+        transform: 'translate(-50%,-50%)',
+      });
+      if (padX) n.style.clipPath = 'inset(max(0px, 50% - ' + padY + 'cqw) max(0px, 50% - ' + padX + 'cqw))';
+      followControl(n);
+      if (ring) {
         const max = key === 'focus' ? 10 : profile.zoom[1];
         const min = key === 'focus' ? 0.5 : profile.zoom[0];
         const input = el('input', {
@@ -783,31 +1041,16 @@
           max,
           step: key === 'focus' || profile.zoom[0] < 2 ? 0.1 : 1,
           'aria-label': label,
-          'data-cam-control': key,
-          oninput: (e) =>
-            allowed(key)
-              ? act(key === 'focus' ? 'focusDistance' : 'zoom', +e.target.value)
-              : say('Not used in this lesson.'),
+          'data-cam-ring': key,
+          oninput: (e) => act(key === 'focus' ? 'focusDistance' : 'zoom', +e.target.value),
         });
-        const wrap = place(el('label', { className: 'cam-ring' }, el('span', { text: label }), input), info);
-        return wrap;
+        const field = el('label', { className: 'cam-ring' }, el('span', { text: label }), input);
+        rings.append(field);
+        instruments.append(rings);
+        followControl(n, input);
+        n.addEventListener('click', () => input.focus());
+        return n;
       }
-      const n = place(
-        button('', () => control(key), {
-          className: 'cam-control',
-          'aria-label': label,
-          title: label,
-          'data-cam-control': key,
-        }),
-        info,
-      );
-      Object.assign(n.style, {
-        left: info.x + info.w / 2 + '%',
-        top: info.y + info.h / 2 + '%',
-        transform: 'translate(-50%,-50%)',
-      });
-      n.append(el('span', { className: 'cam-control-label', text: label }));
-      if (key === 'record') n.classList.add('cam-record-control');
       if (['mode', 'front-dial', 'rear-dial', 'control-dial', 'zoom'].includes(key))
         n.addEventListener(
           'wheel',
@@ -844,12 +1087,24 @@
         say('Not used in this lesson.');
         return;
       }
+      if (!engine.s.power && !['power', 'cap', 'lens-cover', 'monitor', 'battery-door', 'battery-bay',
+          'card-door', 'card-slot', 'card-slot-2', 'mic-cover', 'terminal-cover', 'headphone-cover',
+          'mic-socket', 'headphone-socket'].includes(key)) {
+        say('Turn the camera on first.');
+        return;
+      }
       if (key === 'zoom') {
         openSetting('zoom');
         return;
       }
       if (['mic-cover', 'terminal-cover', 'headphone-cover'].includes(key)) {
+        const socket = key === 'mic-cover' ? 'mic-socket' : 'headphone-socket';
+        if (covers[key] && (socket === 'mic-socket' ? engine.s.settings.mic !== 'camera' : engine.s.settings.headphones)) {
+          say('Unplug the cable before closing this cover.');
+          return;
+        }
         covers[key] = !covers[key];
+        portKey = covers[key] ? socket : '';
         engine.s.message =
           (key === 'mic-cover' ? 'MIC cover' : 'Terminal cover') + (covers[key] ? ' open.' : ' closed.');
         update();
@@ -896,7 +1151,7 @@
         else {
           if (key === 'shutter') engine.act('halfPress');
           act(action);
-          if (key === 'shutter') closeMenu();
+          if (['shutter', 'power', 'record', 'play'].includes(key)) closeMenu();
           if (['card-door', 'battery-door'].includes(key)) {
             const close = root.querySelector('[data-cam-close-door="' + key + '"]');
             if (close && !close.hidden) close.focus();
@@ -965,9 +1220,15 @@
               : 'Open the battery door first.',
           );
         else say('Choose the charged battery from the kit bag.');
-      } else if (key === 'mic-socket') {
-        act('mic', 'camera');
-      } else if (key === 'headphone-socket') act('headphones', false);
+      } else if (key === 'mic-socket' || key === 'headphone-socket') {
+        portKey = key;
+        if (key === 'mic-socket' && engine.s.settings.mic !== 'camera') act('mic', 'camera');
+        else if (key === 'headphone-socket' && engine.s.settings.headphones) act('headphones', false);
+        else {
+          update();
+          say('Choose ' + (key === 'mic-socket' ? 'a microphone' : 'headphones') + ' from the kit bag.');
+        }
+      }
       else say('Not used in this lesson.');
     }
     function cursor(key) {
@@ -1006,6 +1267,8 @@
     }
     function menuShell(title) {
       if (menu.hidden) menuOrigin = document.activeElement;
+      pendingDelete = menuKind === 'delete';
+      whiteSetReady = false;
       menu.hidden = false;
       menu.replaceChildren(
         el(
@@ -1016,12 +1279,20 @@
         ),
       );
       engine.act('menu', title);
-      requestAnimationFrame(() => menu.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+      requestAnimationFrame(() => {
+        if (menu.hidden) return;
+        if (!menu.contains(document.activeElement))
+          menu.querySelector('select, input, [data-cam-focus], [data-cam-action="closeMenu"]')?.focus({ preventScroll: true });
+        menu.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      });
       return menu;
     }
     function closeMenu() {
       const wasOpen = !menu.hidden;
       menu.hidden = true;
+      pendingDelete = false;
+      whiteSetReady = false;
+      engine.s.menu = null;
       menuKind = '';
       pendingDelete = false;
       engine.s.menu = '';
@@ -1106,7 +1377,7 @@
             : bodyId === 'hcx1600'
               ? [1.9, 2, 2.8, 4, 5.6, 8, 11]
               : [3.5, 4, 5.6, 8, 11, 16, 22];
-      else if (key === 'shutter') options = profile.shutter.map((v) => [v, '1/' + v]);
+      else if (key === 'shutter') options = profile.shutter.filter(v => v >= engine.s.settings.fps).map((v) => [v, '1/' + v]);
       else if (key === 'gain') options = Array.from({ length: 19 }, (_, i) => [i - 12, i - 12 + ' dB']);
       else if (key === 'cameraGain' || key === 'videoGain') {
         setting = 'videoGain';
@@ -1119,6 +1390,10 @@
           [6, '1/64'],
         ];
       selectedDial = setting;
+      if (key === 'fstop') {
+        const floor = engine.s.picture.minimumFstop;
+        options = [...new Set([floor, engine.s.settings.fstop, ...options.filter(v => v >= floor)])].sort((a,b) => a - b);
+      }
       if (options) panel.append(optionSelect(panel.querySelector('h4').textContent, setting, options));
       if (key === 'zoom') {
         const suffix = profile.zoom[0] < 2 ? '×' : ' mm';
@@ -1140,12 +1415,15 @@
         slider.focus();
       }
       if (key === 'wb') {
-        panel.append(
+        if (bodyId !== 'hcx1600') panel.append(
           optionSelect(
             'Colour temperature',
             'kelvin',
-            Array.from({ length: 31 }, (_, i) => [2500 + i * 250, 2500 + i * 250 + ' K']),
+            [...new Set([3200, 5600, engine.s.settings.kelvin, ...Array.from({ length: 31 }, (_, i) => 2500 + i * 250)])]
+              .sort((a,b) => a - b).map(k => [k, k + ' K']),
           ),
+        );
+        panel.append(
           button(
             'Set from white card',
             () => {
@@ -1308,6 +1586,13 @@
       );
     }
     function turnDial(direction, key) {
+      if (!engine.s.power || (key && !allowed(key))) return;
+      if (!key && document.activeElement?.matches('select[data-cam-setting]')) {
+        const input = document.activeElement;
+        input.selectedIndex = Math.min(input.options.length - 1, Math.max(0, input.selectedIndex + direction));
+        input.dispatchEvent(new Event('change'));
+        return;
+      }
       if (key === 'zoom') selectedDial = 'zoom';
       if (key === 'mode' || (!key && selectedDial === 'mode')) {
         if (!allowed('mode')) return;
@@ -1315,15 +1600,15 @@
         act('mode', opts[(opts.indexOf(engine.s.mode) + direction + opts.length) % opts.length]);
         return;
       }
-      if (key === 'front-dial' && !['wb', 'iso', 'comp'].includes(selectedDial)) selectedDial = 'fstop';
-      if (key === 'rear-dial' && bodyId !== 'hcx1600' && !['wb', 'iso', 'comp'].includes(selectedDial))
+      if (key === 'front-dial' && (menu.hidden || !['wb', 'iso', 'comp'].includes(selectedDial))) selectedDial = 'fstop';
+      if (key === 'rear-dial' && bodyId !== 'hcx1600' && (menu.hidden || !['wb', 'iso', 'comp'].includes(selectedDial)))
         selectedDial = 'shutter';
       if (selectedDial === 'zoom') {
         act('zoom', Math.max(profile.zoom[0], Math.min(profile.zoom[1], engine.s.settings.zoom + direction)));
         return;
       }
       if (selectedDial === 'focusMode') {
-        const options = ['AFS', 'AFC', 'MF'];
+        const options = bodyId === 'hcx1600' ? ['AFS', 'MF'] : ['AFS', 'AFC', 'MF'];
         act(
           'focusMode',
           options[
@@ -1344,9 +1629,10 @@
             : bodyId === 'hcx1600'
               ? [1.9, 2, 2.8, 4, 5.6, 8, 11]
               : [3.5, 4, 5.6, 8, 11, 16, 22],
-        shutter: profile.shutter,
-        wb: ['AWB', 'daylight', 'cloudy', 'shade', 'incandescent'],
+        shutter: profile.shutter.filter(v => v >= engine.s.settings.fps),
+        wb: bodyId === 'hcx1600' ? ['AWB', 'daylight', 'incandescent', 'Ach', 'Bch'] : ['AWB', 'daylight', 'cloudy', 'shade', 'incandescent'],
       }[selectedDial] || [-3, -2, -1, 0, 1, 2, 3];
+      if (!options.length) return;
       const current = engine.s.settings[selectedDial];
       const i = options.every((value) => typeof value === 'number')
         ? options.reduce(
@@ -1394,19 +1680,31 @@
           button('Transmitter ON/OFF', () => act('transmitter'), { 'data-cam-action': 'transmitter' }),
         );
     }
+    function updateKitTargets() {
+      for (const n of targets)
+        n.classList.toggle('cam-drop-target', !!held && !n.disabled && (kitTargets[held] || []).includes(n.dataset.camControl));
+    }
     function selectKit(key, force) {
       held = force ? key : held === key ? null : key;
       kitList
         .querySelectorAll('[data-cam-kit]')
         .forEach((n) => n.setAttribute('aria-pressed', n.dataset.camKit === held));
-      root
-        .querySelectorAll('[data-cam-control]')
-        .forEach((n) =>
-          n.classList.toggle(
-            'cam-drop-target',
-            !!held && (kitTargets[held] || []).includes(n.dataset.camControl),
-          ),
-        );
+      const portTarget = (kitTargets[held] || [])[0];
+      if (portTarget?.endsWith('-socket')) {
+        portKey = portTarget;
+        const portView = Object.keys(body.views).find(v => body.views[v].controls?.[portKey]);
+        if (!force && portView && (viewId !== portView || closer)) {
+          viewId = portView;
+          closer = false;
+          closerButton.setAttribute('aria-pressed', 'false');
+          buildViews();
+        }
+      }
+      updateKitTargets();
+      showPort();
+      if (!force && portTarget?.endsWith('-socket') && !port.hidden && window.innerWidth < 860) {
+        port.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      }
       kitAction.replaceChildren();
       if (!held) {
         kitHelp.textContent = 'Choose an item, then its socket or door.';
@@ -1414,6 +1712,10 @@
       }
       kitHelp.textContent =
         (kitNames[held] || held) + ' selected. Choose its place on the camera, or use the button below.';
+      if (portTarget?.endsWith('-socket') && !port.hidden) {
+        kitHelp.textContent = (kitNames[held] || held) + ' selected. Use the close-up or the highlighted spot on the camera.';
+        return;
+      }
       const target = (kitTargets[held] || [])[0];
       if (held === 'slate') {
         const shot = el('input', { type: 'text', value: 'S04', maxlength: 16, 'aria-label': 'Shot number' }),
@@ -1466,6 +1768,7 @@
         say(engine.s.message);
         return;
       }
+      if (target.endsWith('-socket')) portKey = target;
       if (key === 'battery') act('battery', 1);
       else if (key === 'card') act('card', { minutes: 42, locked: false });
       else if (key === 'cloth') act('wipe');
@@ -1491,13 +1794,75 @@
       }
       selectKit(null);
     }
+    // The side-view close-up uses exactly the same pixels as the interactive body.
+    // Never duplicate the controls, tab stops or a second running scene.
+    function cameraDetail(stage, key, width = 22, centre) {
+      const data = body.views[stage.dataset.camStage], box = data.controls[key];
+      const x = centre?.[0] ?? (box.x + box.w / 2), y = centre?.[1] ?? (box.y + box.h / 2);
+      const h = width * data.aspect / 1.8;
+      const left = Math.min(100 - width, Math.max(0, x - width/2));
+      const topEdge = Math.min(100 - h, Math.max(0, y - h/2));
+      const detail = el('div', { className: 'cam-detail', 'aria-hidden': 'true' });
+      const layers = el('div', { className: 'cam-detail-layers',
+        style: 'width:' + 10000/width + '%;aspect-ratio:' + data.aspect +
+        ';left:' + (-100*left/width) + '%;top:' + (-100*topEdge/h) + '%' });
+      for (const child of stage.children) {
+        if (!child.matches('img,.cam-rig,.cam-hardware') || child.matches('.cam-moving-lever')) continue;
+        const copy = child.matches('.cam-rig') ? T.cameraConnections(bodyId, stage.dataset.camStage) : child.cloneNode(true);
+        if (child.matches('.cam-rig')) copy.classList.add('cam-rig');
+        copy.removeAttribute('srcset');
+        if (copy.tagName === 'IMG') copy.draggable = false;
+        layers.append(copy);
+      }
+      detail.append(layers);
+      return detail;
+    }
+    function showPort() {
+      const data = body.views[viewId], mic = portKey === 'mic-socket';
+      const stage = (!closer || !data?.lcd) && portKey && data?.controls?.[portKey] &&
+        main.querySelector('[data-cam-stage="' + viewId + '"]');
+      if (!stage || guided) {
+        if (portState) {
+          port.hidden = true;
+          portState = '';
+          camera.classList.remove('cam-has-port');
+        }
+        return;
+      }
+      const cover = mic ? 'mic-cover' : 'terminal-cover', k = engine.s.settings;
+      const closed = data.controls[cover] && !covers[cover];
+      const attached = mic ? k.mic !== 'camera' : k.headphones;
+      const selected = (kitTargets[held] || []).includes(portKey);
+      const cache = [viewId,portKey,closed,k.mic,k.headphones,held].join('/');
+      if (portState === cache) return;
+      portState = cache;
+      const key = closed ? cover : portKey;
+      const title = mic ? 'MIC input' : 'Headphone output';
+      const item = mic ? (k.mic === 'wireless' ? 'Wireless receiver' : 'Shotgun mic') : 'Headphones';
+      const help = closed ? 'Open the ' + (mic ? 'MIC' : 'terminal') + ' cover' :
+        selected ? (mic ? 'Connect ' + (held === 'mic-wireless' ? 'receiver' : 'shotgun mic') : 'Plug in headphones') :
+        attached ? 'Unplug ' + item.toLowerCase() : 'Choose ' + (mic ? 'a mic' : 'headphones') + ' from the kit bag.';
+      const portAction = button('', () => {
+        control(key);
+        port.querySelector('.cam-port-action:not(:disabled)')?.focus({preventScroll:true});
+      }, { className:'cam-port-action', disabled: !closed && !selected && !attached });
+      portAction.append(cameraDetail(stage, key, closed && !mic ? 39 : bodyId === 'hcx1600' ? 15 : 22),
+        el('span', {text:help}));
+      port.replaceChildren(el('div',{className:'cam-port-title'},
+        el('strong',{text:title}), el('span',{text:closed ? 'Closed' : attached ? 'Connected' : 'Open'})),
+        portAction);
+      port.hidden = false;
+      camera.classList.add('cam-has-port');
+      for (const n of targets) n.classList.toggle('cam-port-target', n.dataset.camControl === key && (selected || closed));
+    }
+
     function makeMonitor(copy) {
       const monitor = el('div', { className: 'cam-monitor', 'data-cam-monitor': copy ? 'copy' : 'main' });
       const scene = el('div', { className: 'cam-scene', 'aria-hidden': 'true' });
       const readouts = el('div', { className: 'cam-readouts', 'aria-hidden': 'true' });
       const topLeft = el('div', { className: 'cam-readout-tl' }),
         topRight = el('div', { className: 'cam-readout-tr' });
-      const cue = el('div', { className: 'cam-action-cue' });
+      const compact = el('div', { className: 'cam-readout-compact' });
       const bottom = el('div', { className: 'cam-readout-bottom' }),
         meter = el('div', { className: 'cam-meter' });
       meter.append(
@@ -1511,29 +1876,9 @@
         ),
         el('span', { className: 'cam-level-text' }),
       );
-      const playback = el('div', { className: 'cam-playback-controls', hidden: true });
-      if (!copy) {
-        playback.append(
-          button('Previous take', () => act('nextTake', -1), { 'data-cam-action': 'previousTake' }),
-          button('Play', () => act(engine.s.playback.playing ? 'pause' : 'play'), {
-            'data-cam-action': 'play',
-          }),
-          button('Next take', () => act('nextTake', 1), { 'data-cam-action': 'nextTake' }),
-        );
-        const seek = el('input', {
-          type: 'range',
-          min: 0,
-          max: 1,
-          step: 0.03,
-          value: 0,
-          'aria-label': 'Playback position',
-          'data-cam-action': 'seek',
-          oninput: (e) => act('seek', +e.target.value),
-        });
-        playback.append(seek);
-      }
-      readouts.append(topLeft, topRight, meter, bottom, cue);
-      monitor.append(scene, readouts, playback);
+      readouts.append(topLeft, topRight, meter, bottom, compact);
+      const photo = el('span', { className: 'cam-still-notice', text: 'Photo taken', hidden: true });
+      monitor.append(scene, readouts, el('span', { className: 'cam-rec-time', hidden: true }), photo);
       if (!copy && profile.focus) {
         monitor.tabIndex = 0;
         monitor.setAttribute('role', 'group');
@@ -1558,25 +1903,17 @@
           focusAt(e);
         });
         function focusAt(e) {
-          const rect = monitor.getBoundingClientRect(),
-            x = (e.clientX - rect.left) / rect.width;
-          const layers = (T.cameraScenes[b.scene || 'note-library'] || {}).layers || [];
-          const id =
-            b.scene === 'interview-window'
-              ? x > 0.72
-                ? 'window'
-                : 'reader'
-              : b.scene === 'ball-toss'
-                ? 'ball'
-                : x < 0.32
-                  ? 'mug'
-                  : x > 0.78
-                    ? 'shelves'
-                    : 'reader';
+          const rect = monitor.getBoundingClientRect(), scale = engine.s.picture.zoomScale;
+          // Undo the centered zoom before matching a touch to the scene artwork.
+          const x = 320 + ((e.clientX - rect.left) / rect.width - .5) * 640 / scale;
+          const y = 180 + ((e.clientY - rect.top) / rect.height - .5) * 360 / scale;
+          const layers = engine.scene.layers;
+          const id = engine.focusTarget(x, y);
           if (layers.some((l) => l.id === id)) act('focus', id);
         }
         monitor.addEventListener('keydown', (e) => {
           if ((e.key === 'Enter' || e.key === ' ') && e.target === monitor) {
+            if (!engine.s.power || engine.s.playback.open) return;
             e.preventDefault();
             menuKind = 'focus';
             menuShell('Focus on').append(
@@ -1597,14 +1934,14 @@
       }
       monitors.push({
         node: monitor,
+        photo,
         scene,
         readouts,
         topLeft,
         topRight,
         bottom,
         meter,
-        playback,
-        cue,
+        compact,
         copy,
       });
       return monitor;
@@ -1631,7 +1968,7 @@
               button('Wipe the lens', () => act('wipe'), { 'data-cam-action': 'wipe' }),
               button('Storage', () => {
                 menuShell('Storage').append(
-                  el('p', { text: Math.floor(engine.s.card.minutes) + ' minutes of video available.' }),
+                  el('p', { text: Math.floor(engine.s.remainingSeconds / 60) + ' minutes of video available.' }),
                   button('Clear practice storage…', confirmFormat),
                 );
               }),
@@ -1695,8 +2032,8 @@
         value = covers[key] ? 'open' : 'closed';
       else if (key.startsWith('cap')) value = s.cap ? 'on' : 'none';
       else if (key.startsWith('lens-cover')) value = s.cap ? 'closed' : 'none';
-      else if (key.startsWith('receiver')) value = k.mic === 'wireless' ? 'mounted' : 'none';
-      else if (key.startsWith('mic-plug')) value = k.mic !== 'camera' ? 'in' : 'none';
+      else if (key.startsWith('receiver')) value = k.mic === 'wireless' || root.classList.contains('cw-mounted') ? 'mounted' : 'none';
+      else if (key.startsWith('mic-plug')) value = k.mic === 'wireless' ? 'in' : 'none';
       else if (key.startsWith('headphone-plug')) value = k.headphones ? 'in' : 'none';
       else if (key === 'card-door')
         value = s.cardDoor ? (s.card.present ? 'open-card' : 'open-empty') : 'closed';
@@ -1745,6 +2082,12 @@
         f = engine.frame();
       root.dataset.camRecording = !!s.recording;
       root.dataset.camPower = !!s.power;
+      if (bodyId === 'hcx1600') {
+        root.dataset.camCap = !!s.cap;
+        root.dataset.camLcd = !!s.display.open;
+      }
+      if (root.dataset.camMic !== k.mic) root.dataset.camMic = k.mic;
+      if (root.dataset.camHeadphones !== String(k.headphones)) root.dataset.camHeadphones = k.headphones;
       root.querySelectorAll('[data-cam-control]').forEach((n) => {
         const value = {
           power: s.power,
@@ -1755,8 +2098,19 @@
           monitor: s.display.open,
         }[n.dataset.camControl];
         if (value !== undefined) n.setAttribute('aria-pressed', String(!!value));
+        if (n.dataset.camControl === 'power' && ['g97','fz300'].includes(bodyId)) {
+          // The raised end of the two levers moves with the OFF/ON setting.
+          const box = body.views.top.controls.power;
+          const on = bodyId === 'g97' ? [74.6,71.5] : [71.35,77.55];
+          n.style.left = (s.power ? on[0] : box.x + box.w/2) + '%';
+          n.style.top = (s.power ? on[1] : box.y + box.h/2) + '%';
+        }
       });
       for (const m of monitors) {
+        if (!s.power || s.playback.open) m.photo.hidden = true;
+        const tally = m.node.querySelector('.cam-rec-time');
+        tally.hidden = !s.recording;
+        if (s.recording) tally.textContent = 'REC ' + fmt(s.recording.length);
         m.node.style.visibility = !m.copy && s.display.open === false ? 'hidden' : '';
         m.scene.innerHTML = f.svg;
         const active = s.power && s.display.on === 'monitor' && s.display.open !== false && !s.display.asleep;
@@ -1765,14 +2119,10 @@
         m.topLeft.textContent = s.playback.open
           ? 'PLAYBACK · Take ' + (f.take ? f.take.n : '—') + '\n' + fmt(s.playback.time)
           : s.mode + '  ' + k.quality + (s.recording ? '\nREC ' + fmt(s.recording.length) : '');
-        m.cue.textContent =
-          !s.playback.open && s.awaitingAction
-            ? 'Waiting for Call action'
-            : !s.playback.open && s.sceneTime < 0
-              ? 'Action starts in ' + Math.ceil(-s.sceneTime)
-              : '';
-        m.topRight.textContent =
-          (s.recording ? '● REC  ' : '') + (k.focusMode || 'AF') + '\n' + batteryMark(s.battery);
+        m.compact.textContent = s.playback.open ? 'PLAY ' + fmt(s.playback.time)
+          : s.recording ? 'REC ' + fmt(s.recording.length)
+          : Math.round(s.battery * 100) + '% · ' + (s.card.present ? remain(s.remainingSeconds) : 'NO CARD');
+        m.topRight.textContent = (f.settings.focusMode || 'AF') + '\n' + batteryMark(s.battery);
         const setting = f.settings || k;
         m.bottom.textContent =
           (setting.focusLocked ? 'AFL ' : '') +
@@ -1786,12 +2136,11 @@
           '  ' +
           (Number(setting.comp) >= 0 ? '+' : '') +
           setting.comp +
-          '  ISO ' +
-          Math.round(f.picture.effectiveISO || Number(setting.iso) || 400) +
+          (allowed('iso') ? '  ISO ' + Math.round(f.picture.effectiveISO || Number(setting.iso) || 400) : '') +
           '  ' +
           setting.wb +
           '\n' +
-          (s.card.present ? 'R' + remain(s.card.minutes * 60) : '----');
+          (s.card.present ? 'R' + remain(s.remainingSeconds) : '----');
         m.meter.hidden = !k.levelBars || !active || ['phone', 'elph180'].includes(bodyId);
         if (bodyId === 'elph180') {
           m.topLeft.textContent =
@@ -1803,7 +2152,7 @@
           m.bottom.textContent =
             Number(setting.zoom).toFixed(1) +
             '×  ' +
-            (s.card.present ? 'R' + remain(s.card.minutes * 60) : 'NO CARD');
+            (s.card.present ? 'R' + remain(s.remainingSeconds) : 'NO CARD');
         }
         if (bodyId === 'hcx1600') {
           m.topLeft.textContent =
@@ -1826,7 +2175,7 @@
             '  ND ' +
             ({ 0: 'CLR', 2: '1/4', 4: '1/16', 6: '1/64' }[setting.nd] || 'CLR') +
             '  ' +
-            (s.card.present ? 'R' + remain(s.card.minutes * 60) : 'NO CARD');
+            (s.card.present ? 'R' + remain(s.remainingSeconds) : 'NO CARD');
         }
         if (!m.copy)
           m.node.setAttribute(
@@ -1837,7 +2186,7 @@
               'Battery ' +
               Math.round(s.battery * 100) +
               ' percent. ' +
-              (s.card.present ? remain(s.card.minutes * 60) + ' left. ' : 'No card. ') +
+              (s.card.present ? remain(s.remainingSeconds) + ' left. ' : 'No card. ') +
               'Focus ' +
               setting.focusOn +
               '. Sound ' +
@@ -1860,15 +2209,40 @@
         m.meter.dataset.level = level;
         if (typeof peak === 'number')
           m.meter.style.setProperty('--cam-level', Math.max(0, Math.min(100, peak * 100)) + '%');
-        m.playback.hidden = !s.playback.open || m.copy;
-        if (s.playback.open && !m.copy) {
-          const play = m.playback.querySelector('[data-cam-action="play"]');
-          play.textContent = s.playback.playing ? 'Pause' : 'Play';
-          const seek = m.playback.querySelector('input');
-          seek.max = f.duration || 1;
-          if (document.activeElement !== seek) seek.value = s.playback.time;
-        }
+        if (s.playback.open) {
+          m.meter.hidden = !f.take || m.meter.hidden;
+          m.bottom.hidden = true;
+          if (!f.take) m.topLeft.textContent = 'PLAYBACK';
+        } else m.bottom.hidden = false;
       }
+      cue.textContent = !s.power || s.playback.open ? ''
+        : s.awaitingAction ? 'Waiting for Call action'
+        : s.sceneTime < 0 ? 'Action starts in ' + Math.ceil(-s.sceneTime) : '';
+      review.hidden = !s.playback.open;
+      if (s.playback.open) {
+        playback.hidden = !f.take;
+        if (f.take) {
+          const play = playback.querySelector('[data-cam-action="play"]');
+          play.textContent = s.playback.playing ? 'Pause' : f.take && s.playback.time >= f.duration ? 'Replay' : 'Play';
+          playback.querySelector('[data-cam-action="previousTake"]').disabled = s.playback.index === 0;
+          playback.querySelector('[data-cam-action="nextTake"]').disabled = s.playback.index + 1 >= s.takes.length;
+          seek.max = f.duration || 1;
+          if (s.playback.playing || document.activeElement !== seek) seek.value = s.playback.time;
+          seek.setAttribute('aria-valuetext', fmt(s.playback.time) + ' of ' + fmt(f.duration));
+        }
+        const t = f.take;
+        reviewInfo.textContent = t
+          ? 'Take ' + t.n + ' · ' + fmt(s.playback.time) + ' / ' + fmt(t.duration) + ' · ' +
+            t.settings.quality + (t.slow ? ' · ' + t.slowFactor + '× slow, silent' : '') +
+            (s.playback.playing && s.playback.speed !== 1 ? ' · ' + s.playback.speed + '× scan' : '') +
+            (t.interrupted ? ' · Interrupted by ' + t.interrupted : '') +
+            (t.reviewed ? ' · Watched' : '')
+          : s.card.present ? 'No recordings yet.' : 'No card inserted.';
+        soundButton.hidden = !t || t.slow;
+        soundButton.textContent = s.playback.soundOn ? 'Sound on' : 'Sound off';
+        soundButton.setAttribute('aria-pressed', String(s.playback.soundOn));
+      }
+      footer.querySelector('[data-cam-action="callAction"]').disabled = !s.power || s.playback.open;
       const replacements = new Map();
       layerNodes.forEach(({ node, key, desc, stage, base, data }) => {
         let value = stateFor(key, desc);
@@ -1887,6 +2261,8 @@
         } else if (id && node.dataset.media !== id) {
           const rec = media(id);
           if (rec) {
+            if (key === 'power' && node.dataset.media && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+              moveLever(node, bodyId, value);
             node.src = T.mediaURL(rec);
             node.dataset.media = id;
           }
@@ -1895,7 +2271,8 @@
       replacements.forEach(({ id, stage, data, desc, value }, base) => {
         const rec = media(id);
         if (rec && base.dataset.media !== id) {
-          base.src = T.mediaURL(rec);
+          base.src = bodyId === 'hcx1600' && stage.dataset.camStage === 'rear' && s.display.open &&
+            id === data.media ? T.mediaURL({file:'cameras/turns/hcx1600-rear-open.webp'}) : T.mediaURL(rec);
           base.removeAttribute('srcset');
           base.dataset.media = id;
         }
@@ -1904,14 +2281,14 @@
         if (mon && box) place(mon, box);
       });
 
-      root.querySelectorAll('[data-cam-control="zoom"],[data-cam-control="focus"]').forEach((n) => {
+      rings.querySelectorAll('[data-cam-ring]').forEach((n) => {
         if (n.tagName === 'INPUT') {
-          const value = n.dataset.camControl === 'zoom' ? k.zoom : k.focusDistance;
+          const value = n.dataset.camRing === 'zoom' ? k.zoom : s.picture.focusDistance;
           if (document.activeElement !== n) n.value = value;
           const span = n.closest('.cam-ring')?.querySelector('span');
           if (span)
             span.textContent =
-              n.dataset.camControl === 'zoom'
+              n.dataset.camRing === 'zoom'
                 ? 'Zoom ' + Number(value).toFixed(1).replace(/\.0$/, '') + (profile.zoom[0] < 2 ? '×' : ' mm')
                 : 'Focus ' + Number(value).toFixed(1) + ' m';
         }
@@ -1922,10 +2299,11 @@
       root
         .querySelectorAll('[data-cam-zoom]')
         .forEach((n) => n.setAttribute('aria-pressed', +n.dataset.camZoom === +k.zoom));
+      let changed = false;
       root.querySelectorAll('.cam-view').forEach((stage) => {
         const controls = body.views[stage.dataset.camStage]?.controls || {};
         stage.querySelectorAll('[data-cam-control]').forEach((n) => {
-          const key = n.dataset.camControl,
+          const wasDisabled = n.disabled, key = n.dataset.camControl,
             cover =
               key === 'mic-socket'
                 ? 'mic-cover'
@@ -1940,18 +2318,27 @@
             n.disabled = !s.batteryDoor;
           if (key === 'card-door') n.disabled = !!s.cardDoor;
           if (key === 'battery-door' && profile.batteryAccess === 'door') n.disabled = !!s.batteryDoor;
+          if (key === 'battery-bay' && profile.batteryAccess === 'clip') n.disabled = !s.batteryReleased;
           if (['mic-cover', 'terminal-cover', 'headphone-cover'].includes(key)) {
             n.disabled = !!covers[key];
             n.style.zIndex = covers[key] ? '4' : '9';
           }
           const requirement = controls[key]?.requiresMonitorState;
           if (requirement) n.disabled = requirement === 'closed' ? s.display.open : !s.display.open;
-          const ring = n.closest('.cam-ring');
-          if (ring) ring.hidden = !!n.disabled;
+          if (wasDisabled !== n.disabled) {
+            changed = true;
+            const input = rings.querySelector('[data-cam-ring="' + key + '"]');
+            if (input) input.closest('.cam-ring').hidden = n.disabled;
+          }
         });
       });
+      if (changed) {
+        refreshFinder();
+        updateKitTargets();
+      }
       root.querySelectorAll('[data-cam-close-cover]').forEach((n) => {
-        n.hidden = !covers[n.dataset.camCloseCover];
+        const mic = n.dataset.camCloseCover === 'mic-cover';
+        n.hidden = !covers[n.dataset.camCloseCover] || (mic ? k.mic !== 'camera' : k.headphones);
       });
       root.querySelectorAll('[data-cam-close-door]').forEach((n) => {
         n.hidden = !(n.dataset.camCloseDoor === 'card-door' ? s.cardDoor : s.batteryDoor);
@@ -1988,6 +2375,8 @@
       doneNote.hidden = !done.length || count !== done.length;
       doneNote.textContent = b.doneText || 'Practice complete.';
       if (hintShown) showHint();
+      if (guided) walk?.tick();
+      else showPort();
       syncAudio(f);
       if (
         lastSoundLevel !== s.sound.level &&
@@ -2059,6 +2448,19 @@
     root.addEventListener('focusin', activate);
     root.addEventListener('pointerdown', activate);
     root.addEventListener('keydown', (e) => {
+      if (guided) return;
+      if (e.key === 'Escape') {
+        if (!menu.hidden) closeMenu();
+        else if (held) selectKit(null);
+        else if (finder.value) { finder.value = ''; markControl(null); }
+        else if (engine.s.playback.open) act('playback', false);
+        else if (closer) returnButton.click();
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (e.repeat && /^[rpfm]$/i.test(e.key)) return;
       const dialKey = (e.key === '[' || e.key === ']') && e.target.matches('select,input[type=range]');
       if ((e.target.matches('input,select,textarea') && !dialKey) || e.ctrlKey || e.metaKey || e.altKey)
         return;
@@ -2070,14 +2472,11 @@
       else if (key === 'm' && bodyId !== 'phone') closerButton.click();
       else if (key === '[' || key === ']') turnDial(key === '[' ? -1 : 1);
       else if (key.startsWith('arrow')) cursor(key.slice(5));
-      else if (key === 'escape') {
-        closeMenu();
-        selectKit(null);
-      } else handled = false;
+      else handled = false;
       if (handled) e.preventDefault();
     });
     if (Array.isArray(original.body)) {
-      picker.append(el('p', { className: 'cam-picker-label', text: 'Pick your camera' }));
+      if (!original.freePractice) picker.append(el('p', { className: 'cam-picker-label', text: 'Pick your camera' }));
       original.body.forEach((id) => {
         const n = button('', () => choose(id), {
           className: 'cam-pick',
@@ -2096,6 +2495,11 @@
         : Array.isArray(original.body)
           ? original.body[0]
           : original.body || 'g97';
+    if (original.freePractice) root.setGuided = value => {
+      if (value === guided) return;
+      guided = value;
+      choose(bodyId);
+    };
     choose(initialBody);
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver((entries) => {
@@ -2120,5 +2524,232 @@
       interactive: true,
       printNote: 'Camera activity: open this topic online to try it.',
     };
+  };
+})();
+/* Physical audio connections for the orthographic camera views. The local
+   camera pack supplies the shoe and socket projections. Cable bends and the
+   unbranded short interference tube are illustrative teaching geometry. */
+(function () {
+  'use strict';
+
+  // Coordinates use the uncropped 800 px reference images. The two shoe
+  // coordinates are the centre of the foot, followed by pixels per model mm.
+  const views = {
+    'g97-left': {
+      shoe: [677.2, 165, 5.56], jack: [596.76, 328.18, -24],
+      mic: 'M772 73 C772 203 738 265 632 312',
+      phones: [558.6, 518, 62, 5.56],
+      cord: 'M575 548 C592 580 575 612 606 651 S684 684 692 747',
+    },
+    'fz300-left': {
+      shoe: [661, 184, 6.2], jack: [620.73, 451.29, -40],
+      mic: 'M767 82 C767 246 769 328 654 424',
+    },
+    'hcx1600-grip': {
+      shoe: [436.5, 91, 2.86], jack: [512.71, 222.67, -125],
+      mic: 'M388 44 C388 132 460 149 502 207',
+      // In this view the rendered receiver lead disappears inside the grip.
+      wireless: 'M465 80 C485 118 537 141 513 223',
+    },
+    'hcx1600-rear': {
+      // The rear plate is oblique. Start at the projecting end of the plug.
+      phones: [315, 459, 130, 5],
+      cord: 'M294 484 C253 537 274 585 202 606 Q161 617 153 650',
+    },
+    // Rear shoe centres from the plates above the eyecups. Jack heights
+    // carry over from the matching side views at the rear projection scale.
+    'g97-rear': {
+      rear: [487.3, 17, 3.58], edge: [305, 122], screen: [161, 356],
+      mic: 'M487 -42 C361 -42 275 -32 275 113',
+      wireless: 'M402 -40 C316 -40 275 7 275 113',
+      phonesRear: 'M275 258 C275 309 250 323 244 390',
+    },
+    'fz300-rear': {
+      rear: [474, 17, 3.66], edge: [302, 175], screen: [151, 346],
+      mic: 'M474 -43 C306 -43 271 -11 271 166',
+      wireless: 'M388 -42 C274 -42 271 36 271 166',
+    },
+    'g97-top': {
+      shoe: [315.4, 653.9, 5.56], edge: [34, 575], receiver: [204, 660],
+      mic: 'M315 748 C192 748 69 737 28 664 Q14 639 14 575',
+      wireless: 'M183 660 C96 660 14 665 14 575',
+    },
+    'fz300-top': {
+      shoe: [294.7, 696.6, 5.7], edge: [26, 659], receiver: [180, 697],
+      mic: 'M295 793 C127 793 45 759 22 703 Q10 681 10 659',
+      wireless: 'M159 697 C99 697 10 727 10 659',
+    },
+    'hcx1600-top': {
+      shoe: [310.8, 684.9, 5.35], edge: [640, 542], receiver: [414, 676],
+      mic: 'M311 776 C508 776 429 472 658 472 C756 472 767 542 694 542',
+      wireless: 'M435 676 C489 676 506 472 658 472 C756 472 767 542 694 542',
+    },
+  };
+  let serial = 0;
+  const repeat = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('');
+
+  window.Textbook.cameraConnections = function (id, view) {
+    const pose = views[id + '-' + view];
+    if (!pose) return null;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const height = 800 / window.TEXTBOOK_CAMERA_BODIES[id].views[view].aspect;
+    svg.setAttribute('viewBox', '0 0 800 ' + height);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('class', 'cam-connections');
+    svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:hidden';
+    if (pose.rear) {
+      svg.style.overflow = 'visible';
+      svg.style.clipPath = 'inset(-26% 0 0)';
+    }
+
+    // More than one practice camera can be in the document at a time.
+    const prefix = 'connection-' + ++serial + '-';
+    const paint = (name) => 'url(#' + prefix + name + ')';
+    function ramp(name, stops, horizontal = false) {
+      return `<linearGradient id="${prefix + name}" x2="${horizontal ? 1 : 0}" y2="${horizontal ? 0 : 1}">` +
+        stops.map(([offset, color]) => `<stop offset="${offset}" stop-color="#${color}"/>`).join('') +
+        '</linearGradient>';
+    }
+    const defs =
+      ramp('tube', [[0, '171a1d'], [.06, '484f56'], [.22, '686e72'], [.34, '474d53'],
+        [.62, '272b31'], [.92, '0d0f12'], [1, '25292c']]) +
+      ramp('rubber', [[0, '171b20'], [.17, '454c51'], [.36, '282e33'], [.85, '0c0e11'], [1, '1e2124']]) +
+      ramp('metal', [[0, '262b30'], [.16, 'd3d7d8'], [.38, '6b737a'], [.82, '212429'], [1, '81878d']]) +
+      ramp('wheel', [[0, '151619'], [.23, '515559'], [.51, '303438'], [1, '0b0d10']], true) +
+      ramp('suspension', [[0, '682721'], [.22, 'cf5443'], [.63, 'a02b21'], [1, '461411']], true);
+
+    // The shadow, jacket, and thin reflected highlight follow the same bend.
+    function cable(d, scale) {
+      return `<g fill="none" stroke-linecap="round">
+        <path d="${d}" stroke="#06070a" opacity=".25" stroke-width="${scale * 2.85}" transform="translate(${scale * .28} ${scale * .6})"/>
+        <path d="${d}" stroke="#0b0d11" stroke-width="${scale * 2.5}"/>
+        <path d="${d}" stroke="#34393e" stroke-width="${scale * 1.96}"/>
+        <path d="${d}" stroke="#8b9194" opacity=".85" stroke-width="${scale * .45}" transform="translate(${-scale * .5} ${-scale * .44})"/>
+      </g>`;
+    }
+    function plug([x, y, angle, scale], headphone) {
+      // Retain the rendered headphone plug and add its cable relief. The
+      // shotgun needs its own plug so no wireless receiver patch is used.
+      return `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">
+        ${headphone ? '' : `<circle r="3.9" fill="#07080a" cx="-.24" cy=".47" opacity=".66"/>
+          <circle r="3.55" fill="${paint('metal')}"/><circle r="3.22" fill="${paint('rubber')}"/>`}
+        <path d="M0 -2.15 H2.2 L7.5 -1.5 V1.5 L2.2 2.15 H0 A2.15 2.15 0 0 1 0 -2.15" fill="${paint('rubber')}"/>
+        <rect x="1.3" y="-2.15" width=".65" height="4.3" fill="${paint(headphone ? 'metal' : 'suspension')}"/>
+        ${repeat(4, i => `<rect x="${3 + i}" y="-1.7" width=".42" height="3.4" rx=".12" fill="#080a0d" opacity=".74"/>`)}
+      </g>`;
+    }
+    // The two still cameras use right-angle plugs at the left body edge.
+    function edgePlug([x, y], scale, receiver) {
+      const direction = id === 'hcx1600' ? 1 : -1;
+      const elbow = !receiver && direction === -1;
+      const length = receiver ? 6 : elbow ? (id === 'g97' ? 5.1 : 4.4) : 11;
+      return `<g transform="translate(${x} ${y}) scale(${direction * scale} ${scale})">
+        ${elbow ? `<rect x="${length - 3.4}" y="1" width="3.8" height="5" rx=".55" fill="${paint('wheel')}"/>` : ''}
+        <rect x="-.5" y="-3" width="${length + .8}" height="6" rx=".75" fill="${paint('rubber')}"/>
+        <rect x=".5" y="-3" width=".45" height="6" fill="${paint('metal')}"/>
+        ${elbow ? '' : `<rect x="${length - .5}" y="-2.2" width="1.4" height="4.4" rx=".45" fill="${paint('rubber')}"/>`}
+      </g>`;
+    }
+    function mount(top) {
+      const foot = top
+        ? `<rect x="-9" y="-9" width="18" height="18" rx="1" fill="${paint('wheel')}"/>
+           <circle r="10.2" fill="${paint('rubber')}" stroke="#15181a" stroke-width=".4"/>
+           <circle r="9.45" fill="none" stroke="#697074" stroke-width=".22"/>`
+        : `<rect x="-8" y="-2" width="16" height="2.5" rx=".4" fill="${paint('metal')}"/>
+           <rect x="-10.1" y="-5.3" width="20.2" height="3.8" rx=".65" fill="${paint('wheel')}"/>
+           ${repeat(22, i => `<path d="M${i * .88 - 9.25} -5.05v3.3" stroke="#030407" opacity=".58" stroke-width=".32"/>`)}
+           <rect x="-10.8" y="-6.4" width="21.6" height="1.6" rx=".5" fill="${paint('rubber')}"/>`;
+      return foot + [-1, 1].map(dir => `
+        <g transform="scale(${top ? 1 : dir} ${top ? dir : 1})">
+          <path d="${top ? 'M-10 5.5Q-11 10.4 -6 10.4H6Q11 10.4 10 5.5L7.8 5.5Q8.5 8.7 5.4 8.7H-5.4Q-8.5 8.7 -7.8 5.5Z' :
+            'M2 -5C3 -10 11 -8.5 9 -17H6.9C8.3 -10 0 -11 .1 -5Z'}"
+            fill="${paint('suspension')}" stroke="#481714" stroke-width=".22"/>
+        </g>`).join('');
+    }
+    function barrel(top) {
+      const sleeves = [-9, 6].map(x =>
+        `<rect x="${x}" y="-6.85" width="3.4" height="13.7" rx=".46" fill="${paint('rubber')}" stroke="#0c0d10" stroke-width=".23"/>
+         <rect x="${x + .4}" y="-6.85" width=".28" height="13.7" fill="#a4a5a7" opacity=".35"/>`).join('');
+      return `<g transform="${top ? 'rotate(90)' : 'translate(0 -16.5)'}">
+        <rect x="12" y="-2.45" width="7" height="4.9" rx="2" fill="${paint('rubber')}"/>
+        <rect x="-62" y="-6" width="75" height="12" rx="1" fill="${paint('tube')}" stroke="#14171b" stroke-width=".23"/>
+        <rect x="-62" y="-6.2" width="2.3" height="12.4" rx=".67" fill="${paint('rubber')}"/>
+        <rect x="-59.4" y="-6" width=".46" height="12" fill="${paint('metal')}"/>
+        ${repeat(18, i => `<rect x="${-57.25 + i * 2.43}" y="-4.15" width="1.04" height="8.3" rx=".51"
+            fill="#0b0d10" stroke="#848789" stroke-opacity=".44" stroke-width=".16"/>`)}
+        <rect x="-12.7" y="-6" width=".5" height="12" fill="#0b0c10"/>
+        ${sleeves}
+        <rect x="11.2" y="-6" width="1.8" height="12" rx=".55" fill="${paint('rubber')}"/>
+      </g>`;
+    }
+
+    let groups = '';
+    if (pose.rear) {
+      const [x, y, scale] = pose.rear;
+      const shoe = `translate(${x} ${y}) scale(${scale})`;
+      const jack = (at, direction) => `
+        <g transform="translate(${at.join(' ')}) scale(${scale} ${direction * scale})">
+          <rect x="-10.5" y="-2" width="4.1" height="8" rx=".8" fill="${paint('wheel')}"/>
+          <rect x="-11" y="-3.25" width="11.6" height="6.5" rx=".8" fill="${paint('rubber')}"/>
+          <rect x="-1.35" y="-3.25" width=".55" height="6.5" fill="${paint('metal')}"/>
+        </g>`;
+      // The two left-side ports sit forward of the articulated LCD. Keep
+      // each lead behind its bezel when the screen is swung out to the left.
+      const [upper, lower] = pose.screen;
+      groups = `<clipPath id="${prefix}clear">
+          <rect x="0" y="-110" width="800" height="${upper + 110}"/>
+          <rect x="0" y="${lower}" width="800" height="32"/>
+        </clipPath>
+        <style>.cam-body-image[data-media$="monitor-open-side"] ~ svg #${prefix}back { clip-path: ${paint('clear')} }</style>
+        <g id="${prefix}back">
+          <g class="cam-shotgun-rig">
+            <g transform="${shoe}">${mount(false)}
+              <circle cy="-16.5" r="7.2" fill="${paint('rubber')}" stroke="#131618" stroke-width=".45"/>
+              <circle cy="-16.5" r="5.95" fill="${paint('wheel')}" stroke="#93999c" stroke-width=".2"/>
+              <circle cy="-16.5" r="3.3" fill="#0b0e11"/>
+            </g>
+            ${cable(pose.mic, scale)}${jack(pose.edge, -1)}
+            <g transform="${shoe}">${plug([0, -16.5, 180, 1], true)}</g>
+          </g>
+          <g class="cam-wireless-lead">
+            ${cable(pose.wireless, scale)}${jack(pose.edge, -1)}
+            <g transform="${shoe}">
+              <rect x="-9" y="-6" width="18" height="6.5" rx=".5" fill="${paint('rubber')}"/>
+              <rect x="-10" y="-2.2" width="20" height="2" rx=".3" fill="${paint('wheel')}"/>
+              <rect x="-26" y="-18.5" width="7" height="5" rx=".7" fill="${paint('rubber')}"/>
+              <rect x="-20" y="-27.5" width="40" height="23" rx="1.7" fill="${paint('tube')}" stroke="#181a1d" stroke-width=".24"/>
+              <rect x="-19.35" y="-26.75" width="38.7" height="21.4" rx="1.2" fill="#353c42"/>
+              <rect x="-15.5" y="-22.25" width="22" height="12.5" rx=".85" fill="#0e1419" stroke="#4e595f" stroke-width=".35"/>
+              <rect x="-14.5" y="-21.25" width="20" height="10.5" rx=".45" fill="#1b3339"/>
+              <path d="M-14 -21H2L-8 -11H-14Z" fill="#b2d3db" opacity=".08"/>
+              ${[-19, -13].map(cy => `<circle cx="12.2" cy="${cy}" r="2.25" fill="${paint('rubber')}" stroke="#101114" stroke-width=".35"/>`).join('')}
+            </g>
+          </g>
+          ${pose.phonesRear ? `<g class="cam-headphone-lead">${cable(pose.phonesRear, scale)}${jack([305, 245], 1)}</g>` : ''}
+        </g>`;
+    }
+    if (pose.shoe) {
+      const [x, y, scale] = pose.shoe;
+      const top = view === 'top';
+      const mirror = view === 'grip' ? -1 : 1;
+      groups += `<g class="cam-shotgun-rig">${cable(pose.mic, scale)}
+        <g transform="translate(${x} ${y}) scale(${scale * mirror} ${scale})">
+          ${mount(top)}${barrel(top)}
+        </g>
+        ${top ? edgePlug(pose.edge, scale, false) : plug([...pose.jack, scale], false)}
+      </g>`;
+      if (pose.wireless) {
+        groups += `<g class="cam-wireless-lead">${cable(pose.wireless, scale)}
+          ${top ? edgePlug(pose.edge, scale, false) + edgePlug(pose.receiver, scale, true) : ''}
+        </g>`;
+      }
+    }
+    if (pose.phones) {
+      groups += `<g class="cam-headphone-lead">${cable(pose.cord, pose.phones[3])}${plug(pose.phones, true)}</g>`;
+    }
+    svg.innerHTML = '<defs>' + defs + '</defs>' + groups;
+    return svg;
   };
 })();

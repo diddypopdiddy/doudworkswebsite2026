@@ -13,7 +13,7 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "Which caption identifies a story-relevant sound for a silent viewer?",
+      "Which caption belongs at 2 seconds to explain why the doors open?",
       "[school bell rings]",
       "[something happens]",
       "A specific sound label communicates the information the viewer missed.",
@@ -70,7 +70,7 @@ Textbook.postTopic({
     "Compare an incorrect cue with an approved transcript.",
     "Correct caption words and align their start and end times."
   ],
-  "realCamera": "Caption a short spoken clip. Watch with sound off and check that its meaning still comes through.",
+  "realCamera": "Caption three phrases from a new clip. Watch muted for meaning, then listen and check the first and last word of each cue.",
   "notes": {
     "sketch": "Write one spoken phrase and its correct cue. Mark the first and last audible words with times.",
     "frames": 2,
@@ -87,5 +87,10 @@ Textbook.postTopic({
     "Accuracy means every word matches what was said. Automatic transcription is a helpful start, but it gets names, technical words and quiet speech wrong. Listen to each line and fix every mistake. Include sounds that matter to the story, such as [school bell rings].",
     "[[Caption timing|caption-timing]] means each caption appears when the words start and disappears when they end. A caption that comes too late or stays too long confuses viewers. Check both the start and the end of every line."
   ],
-  "practiceTitle": "Correct the captions"
+  "practiceTitle": "Correct the captions",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Sound log   /   hallway scene</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">0 s   Quiet hall</text><rect x=\"12\" y=\"77.3333\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">2 s   School bell rings</text><rect x=\"12\" y=\"120.667\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">3 s   Classroom doors open</text></svg>",
+    "alt": "Sound log   /   hallway scene. 0 s   Quiet hall. 2 s   School bell rings. 3 s   Classroom doors open."
+  },
+  "practiceIntro": "Use the book narration for this exercise. Listen first. Match each cue to the spoken words, then mute the sound and read all three cues in sequence."
 });

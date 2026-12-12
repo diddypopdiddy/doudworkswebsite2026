@@ -83,7 +83,7 @@
     check: [
       { media: shot('interview-b', false, GOOD, 'blur(4px)'), q: 'What is wrong with this shot?', options: ['It is out of focus', { text: 'Too much headroom', clue: 'The framing is fine.' }, { text: 'No looking room', clue: 'The framing is fine.' }], answer: 0, explain: 'Refocus on the eyes.' },
       { media: shot('interview-a', false, R(0.36, 0.30, 0.33)), q: 'The subject looks screen right. What is the fix?', options: ['Move the space in front of the face', { text: 'Add more headroom', clue: 'Look left and right, not up.' }, { text: 'Use a high angle', clue: 'The angle is fine.' }], answer: 0, explain: 'Looking room goes on the side of the gaze.' },
-      { q: 'Which check comes first on set?', options: ['Is it sharp?', { text: 'Is it a cool angle?', clue: 'Cool comes after correct.' }, { text: 'Is the actor ready?', clue: 'Check the camera first.' }], answer: 0, explain: 'A soft shot can’t be fixed in the edit.' },
+      { media: { id: 'p3-note-pov', filter: 'blur(8px)', alt: 'A simulated soft frame of a hand holding a handwritten message.' }, q: 'The viewer must read this message. On playback the words look this soft. What would you do?', options: ['Keep it because the audience sees a note', 'Refocus on the words, roll again and check that a partner can read them', 'Leave more headroom above the reader'], answer: 1, explain: 'The audience needs the words. A readable retake gives the editor the missing information.' },
       { media: 'p3-angle-high', alt: 'Seen from above.', q: 'What angle is this, and how does it make the person seem?', options: ['High angle: smaller, weaker', { text: 'Low angle: stronger', clue: 'The camera looks down.' }, { text: 'Eye level: neutral', clue: 'We see the top of the head and lots of floor.' }], answer: 0, explain: 'Lower the camera for a neutral look.' }
     ],
     remember: [
@@ -91,6 +91,6 @@
       'Then size, eyes on the top line, a little [[headroom]] and [[looking room]].',
       'Use [[eye level]] unless the story gives a reason for another angle.'
     ],
-    realCamera: 'Film a 15-second interview with a friend. Before you press record, say the checklist out loud: sharp, bright, size, eyes, headroom, room, angle, steady. Then play it back and grade yourself.'
+    realCamera: 'Film a 15-second interview. Ask the speaker to face a new direction for a second take while you keep the frame still. Pause each take. Decide whether to roll again and point to one visible reason. If needed, reframe and verify the fix on playback.'
   });
 })();

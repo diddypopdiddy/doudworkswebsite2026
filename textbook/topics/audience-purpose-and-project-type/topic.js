@@ -34,12 +34,13 @@
         quiz(q('Who needs the opening “How our school handles phones at lunch”?', 'Families who want to understand the school routine.', [['Performers about to film a music video.', 'The subject is a school routine.'], ['Students looking for a new soundtrack.', 'Nothing in the opening promises music.']], 'The opener refers to the school from a family’s point of view.')))
     ],
     check: [
-      q('Which opener invites viewers to do something during lunch?', 'A', [['B', 'B offers an explanation rather than a challenge.']], 'A gives the viewer a concrete action to try.', covers),
+      q('Which opening helps new students find their first rehearsal?', 'A · First rehearsal', [['B · Family concert', 'Who needs to know where to go after class?']], 'A gives a meeting place and time. B invites families to a performance.',
+        { svg: D.editCards("Choir announcements", [["A · First rehearsal", "Meet in Room 12", "after class today."], ["B · Family concert", "Bring your family", "Friday at seven."]]), alt: 'A asks singers to meet in Room 12 after class today. B invites families to a Friday evening concert.' }),
       q('Which project type works for asking students to try a new lunch habit?', 'A short PSA', [['A record of a past rehearsal', 'The students need a new action to try.'], ['A music video about an unrelated song', 'The type needs a link to the intended purpose.']], 'A PSA can make a clear request to a school audience.'),
       q('Which message can the crew film in one clear action?', 'Put the phone face down and ask a friend a question.', [['Talk about technology in many ways.', 'That gives the crew many unrelated directions.'], ['Make the video interesting.', 'That describes a wish for the video.']], 'The crew can show the specific action in the frame.')
     ],
     remember: ['Name the [[audience]] in one plain sentence.', 'Pick a [[project type]] that serves the [[purpose]].', 'Build each scene around a clear [[message]].'],
-    realCameraTitle: 'Try it', realCamera: 'For a video you want to make, write who should watch, what they should do or understand, and the one sentence they should remember.',
+    realCameraTitle: 'Try it', realCamera: 'Give a partner your one-sentence pitch. Can they name one intended viewer and the action you want that person to take?',
     notes: { sketch: 'Sketch two openings for the same message. Change the audience for the second one.', frames: 2, frameLabels: ['Students', 'Another audience'], think: 'What changes when the video is meant for a new audience?' }
   });
 })();

@@ -73,6 +73,6 @@
       'A [[point-of-view shot]] shows what a character sees.',
       'An [[insert shot]] is a close detail cut into a scene.'
     ],
-    realCamera: 'Film a friend reading a text in four shots: a two-shot with another friend, an over-the-shoulder shot, a point-of-view shot of the phone, and an insert of the screen.'
+    realCamera: 'Write a pretend message on paper. Film a reader looking at it from just behind their shoulder, then from their eye position with the shoulder out of view. Ask a partner which frame puts them beside the reader and which lets them see through the reader’s eyes.'
   });
 })();

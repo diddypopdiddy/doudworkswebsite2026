@@ -13,20 +13,21 @@ Textbook.postTopic({
   ],
   "questions": [
     [
-      "For how long does the voice carry over the listener?",
+      "How long do we hear the host over the listener?",
+      "4 seconds",
       "2 seconds",
-      "5 seconds",
-      "Subtract the picture change at 3 s from the voice ending at 5 s.",
+      "The listener appears at 2 seconds and the voice ends at 6. The tail lasts 4 seconds.",
       [
         [
-          "3 seconds",
-          "Three is when the picture changes, not how long the overlap lasts."
+          "6 seconds",
+          "The first two seconds still show the host."
         ],
         [
           "8 seconds",
-          "Subtract the picture change from the voice end."
+          "That counts the whole sequence."
         ]
-      ]
+      ],
+      "That is the time of the picture cut."
     ],
     [
       "A listener smiles during the speaker’s last word. Which cut shows both events?",
@@ -64,13 +65,13 @@ Textbook.postTopic({
   "remember": [
     "An [[L-cut|l-cut]] keeps the outgoing sound after its picture ends.",
     "An [[audio tail|audio-tail]] can carry a complete word across the cut.",
-    "Use a [[reaction shot|reaction-shot]] while the speaker finishes a thought."
+    "Use an [[L-cut|l-cut]] to show the listener while the speaker finishes a thought."
   ],
   "objectives": [
     "Identify the voice that crosses a picture change.",
     "Extend outgoing sound over a listener."
   ],
-  "realCamera": "Record a friend telling a short story and a listener nodding. Keep the final line over the nod.",
+  "realCamera": "Cut from a speaker to a listener nodding. Play across the cut. Have a partner repeat the words heard over the nod.",
   "notes": {
     "sketch": "Draw the picture and sound boundary for a cut from the speaker to the listener.",
     "frames": 2,
@@ -87,5 +88,9 @@ Textbook.postTopic({
     "The extra sound after the picture change is the [[audio tail|audio-tail]]. It is most often used in conversations. The speaker finishes the sentence while we cut to the listener, so we see the listener react while hearing the end of the line.",
     "L-cuts make dialogue feel natural, because in real life we often look at the listener before the speaker stops talking. Check that the tail carries whole words. A voice that cuts off in the middle of a word sounds like a mistake."
   ],
-  "practiceTitle": "Let the line finish"
+  "practiceTitle": "Let the line finish",
+  "checkVisual": {
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" font-weight=\"600\" font-size=\"14\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"22\">Rough cut   /   seconds</text><path d=\"M72 46v112\" stroke=\"#708082\"/><text x=\"72\" y=\"41\" text-anchor=\"middle\">0</text><path d=\"M106 46v112\" stroke=\"#708082\"/><text x=\"106\" y=\"41\" text-anchor=\"middle\">1</text><path d=\"M141 46v112\" stroke=\"#708082\"/><text x=\"141\" y=\"41\" text-anchor=\"middle\">2</text><path d=\"M176 46v112\" stroke=\"#708082\"/><text x=\"176\" y=\"41\" text-anchor=\"middle\">3</text><path d=\"M210 46v112\" stroke=\"#708082\"/><text x=\"210\" y=\"41\" text-anchor=\"middle\">4</text><path d=\"M244 46v112\" stroke=\"#708082\"/><text x=\"244\" y=\"41\" text-anchor=\"middle\">5</text><path d=\"M279 46v112\" stroke=\"#708082\"/><text x=\"279\" y=\"41\" text-anchor=\"middle\">6</text><path d=\"M314 46v112\" stroke=\"#708082\"/><text x=\"314\" y=\"41\" text-anchor=\"middle\">7</text><path d=\"M348 46v112\" stroke=\"#708082\"/><text x=\"348\" y=\"41\" text-anchor=\"middle\">8</text><text x=\"8\" y=\"80\">Picture</text><rect x=\"72\" y=\"55\" width=\"69\" height=\"42\" fill=\"#c8e1f1\" stroke=\"#263c48\"/><text x=\"106.5\" y=\"81\" text-anchor=\"middle\">Host</text><rect x=\"141\" y=\"55\" width=\"207\" height=\"42\" fill=\"#f9dfb8\" stroke=\"#263c48\"/><text x=\"244.5\" y=\"81\" text-anchor=\"middle\">Listener</text><text x=\"8\" y=\"133\">Sound</text><rect x=\"72\" y=\"108\" width=\"207\" height=\"42\" fill=\"#c4e4d9\" stroke=\"#263c48\"/><text x=\"175.5\" y=\"134\" text-anchor=\"middle\">Voice</text><rect x=\"279\" y=\"108\" width=\"69\" height=\"42\" fill=\"#f9dfb8\" stroke=\"#263c48\"/><text x=\"313.5\" y=\"134\" text-anchor=\"middle\">Room</text></svg>",
+    "alt": "8 seconds. Picture changes from Host to Listener at 2 seconds. Sound changes from Voice to Room at 6 seconds."
+  }
 });

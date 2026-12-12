@@ -79,7 +79,7 @@ window.TEXTBOOK_TEST = {
           "obj": 1,
           "stem": "What exposure adjustment would preserve this pale wall’s texture?",
           "options": [
-            "Raise ISO several stops",
+            "Increase the brightness of the whole shot",
             "Lower exposure while watching the subject",
             "Choose a warm grade",
             "Lift shadow brightness while keeping the blown highlights unchanged"

@@ -159,7 +159,7 @@ window.TEXTBOOK_TEST = {
           "level": 2,
           "topic": "export-and-watch-back",
           "obj": 0,
-          "stem": "Which file could fit a 150 MB upload limit and accepts H.264 MP4?",
+          "stem": "The site accepts H.264 MP4 files up to 150 MB. Which file fits?",
           "options": [
             "A: 4 GB master",
             "Either A or B",

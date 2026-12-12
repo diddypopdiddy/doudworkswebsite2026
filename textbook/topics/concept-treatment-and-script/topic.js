@@ -41,7 +41,7 @@
       q('You need to plan exact picture and sound together. Which document fits?', 'A two-column script', [['A logline', 'One sentence cannot specify each shot and cue.'], ['A crew release form', 'A release handles permission, a different job.']], 'The two columns connect what people see and hear.')
     ],
     remember: ['Pitch the [[concept]] with a quick [[logline]].', 'Use a [[treatment]] to lay out the main changes.', 'Write a [[two-column script]] to line up the picture with the sound.'],
-    realCameraTitle: 'Try it', realCamera: 'Write a logline and a six-row script for a 30-second video. Mark the seconds in each picture row.',
+    realCameraTitle: 'Try it', realCamera: 'Time six picture and sound rows for 45 seconds. For lunch, try table (8), scrolling (7), glance (6), phone down (8), conversation (9), request (7). Check the sum.',
     notes: { sketch: 'Draw two columns and write two rows for your opening.', frames: 1, frameLabels: ['Picture and sound'], think: 'What could your sound recordist miss if everyone works from the logline alone?' }
   });
 })();

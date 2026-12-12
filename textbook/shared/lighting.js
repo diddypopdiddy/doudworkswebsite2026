@@ -422,7 +422,7 @@
     label,
     segments: [{ label: 'Full example', from: 0, to: 4 }],
     pauses: [{ at, prompt }],
-    caption: 'Stand-in demonstration. Compare the evidence before and after the pause.',
+    caption: 'Lighting simulation. Compare the evidence before and after the pause.',
   });
 })();
 (function () {
