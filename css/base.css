@@ -4,11 +4,6 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "PermanentMarker"; /* Permanent Marker, Apache 2.0 (assets/fonts/PermanentMarker-LICENSE.txt): the ticket binder's Sharpie writing */
-  src: url("../assets/fonts/permanent-marker-latin.woff2") format("woff2");
-  font-display: swap;
-}
-@font-face {
   font-family: "Inter";
   src: url("../assets/fonts/inter-latin.woff2") format("woff2");
   font-weight: 100 900;
@@ -38,7 +33,6 @@
   --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --vince: "VinceHand", "BasementHand", "Kalam", cursive; /* "&" falls back to the pen hand */
   --hand: var(--vince); /* The same pen throughout the room and ticket notebook. */
-  --marker: "PermanentMarker", "Marker Felt", var(--hand);
   color-scheme: dark;
 }
 

@@ -140,7 +140,7 @@
 }
 .project-pad :where(h1,h2,p,ol) { margin:0; }
 .project-pad header { display:flex; align-items:center; justify-content:space-between; gap:32px; padding-bottom:20px; }
-.project-pad h1 { flex:none; font:400 clamp(min(9vw,36px),4.4vw,53px)/1.15 var(--marker); letter-spacing:-.035em; transform:rotate(-2deg); }
+.project-pad h1 { flex:none; font:400 clamp(min(9vw,36px),4.4vw,53px)/1.15 var(--hand); -webkit-text-stroke:.014em; transform:rotate(-2deg); }
 .project-pad header p { max-width:390px; }
 .project-pad p { font-size:16px; line-height:1.45; text-wrap:pretty; }
 .project-pad ol { padding:0; list-style:none; }

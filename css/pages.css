@@ -1136,14 +1136,14 @@ button.fw-item:hover { background: rgba(0,0,0,.06); }
 .phone-key:hover { background: rgba(255, 215, 130, .22); }
 .phone-key.is-press { animation: key-press .18s ease; }
 @keyframes key-press { 50% { background: rgba(0,0,0,.28); transform: translate(-50%, -46%); } }
-/* the email sticker: a postal label written on with a fat marker (drawn in contact.js), slapped across the lower door */
+/* Handwritten address on the postal label across the lower door. */
 .sticker {
   position: absolute; display: block; transform: rotate(var(--rot)); text-decoration: none;
   filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(1px 4px 5px rgba(0,0,0,.3));
   transition: transform .3s var(--ease-out), filter .3s;
 }
 .sticker svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.sticker-ink { mix-blend-mode: multiply; }
+.sticker-ink { font-family: var(--hand); mix-blend-mode: multiply; }
 .sticker:hover { transform: rotate(calc(var(--rot) + 1.2deg)) scale(1.025); filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(2px 8px 10px rgba(0,0,0,.4)) drop-shadow(0 0 7px rgba(255, 210, 122, .75)); }
 .sticker:focus-visible { outline: 3px solid var(--focus); outline-offset: 5px; border-radius: 6px; }
 .phone-dial {
