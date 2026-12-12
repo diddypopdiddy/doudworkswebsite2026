@@ -117,7 +117,7 @@ RT.createLessons = function (scene, map, world) {
       const id = k >> 2, dir = DIRK[k & 3], n = map.nodes[id];
       for (const out of DIRK) {
         const si = n.exits[out];
-        if (si === null || out === U.OPPOSITE[dir]) continue;
+        if (si === null || map.segments[si] === map.closedSegment || out === U.OPPOSITE[dir]) continue;
         const seg = map.segments[si], turn = out === dir ? 0 : TURN_COST;
         if (seg === dest.seg) { // last leg: along the destination street up to the stop
           const c = cd + turn + Math.abs(dest.at - coord(seg, n)) + (dest.park && gateSide(out) === 'left' ? CROSS_COST : 0);
@@ -249,7 +249,7 @@ RT.createLessons = function (scene, map, world) {
     if (!next) return null;
     for (const out of DIRK) {
       const si = sit.node.exits[out], d = U.DIRS[out];
-      if (si === null || out === next.travel || f.x * d.x + f.z * d.z < 0.85) continue;
+      if (si === null || map.segments[si] === map.closedSegment || out === next.travel || f.x * d.x + f.z * d.z < 0.85) continue;
       if ((s.x - sit.node.x) * d.x + (s.z - sit.node.z) * d.z <= 0) continue;
       const seg = map.segments[si];
       return { kind: 'seg', seg, dot: 1, travel: out, from: sit.node, node: map.nodes[otherEnd(seg, sit.node.id)] };
@@ -260,6 +260,17 @@ RT.createLessons = function (scene, map, world) {
   function refresh(car) {
     const s = car.state, f = car.forward();
     let sit = situation(s, f);
+    // The short space between a crosswalk and a barricade is an escape
+    // route back to the junction. Never point through the barricade.
+    if (sit.seg && sit.seg === map.closedSegment) {
+      const node = nearestNode(s.x,s.z), travel = map.dirToward(sit.seg,node.id);
+      const res = search([{node,dir:travel,cost:0}]);
+      plan = res ? {edges:chain(null,res),i:0} : null;
+      const facingIn = (s.x-node.x)*f.x + (s.z-node.z)*f.z > 0;
+      if (plan) trace({kind:'box'},s);
+      last = facingIn ? {blocked:true, text:'Road closed. Back up or reset',dist:0} : instruction(s);
+      return;
+    }
     if (plan && sit.kind === 'box') sit = leavingAnotherWay(sit, s, f) || sit;
     const aligned = sit.kind === 'seg' && Math.abs(sit.dot) >= 0.35; // clearly driving along a street
     let fresh = !plan;

@@ -6,7 +6,7 @@
   <title>AI Road Test: Permit Drive</title>
   <meta name="description" content="Drive a student-driver car around town, stop at red lights to answer AI literacy questions, and make full stops at stop signs to collect Road Notes about AI.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='20' y='4' width='24' height='56' rx='8' fill='%2313294b'/%3E%3Ccircle cx='32' cy='17' r='7' fill='%23ff3b30'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23ffc233'/%3E%3Ccircle cx='32' cy='47' r='7' fill='%2322e07a'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css?v=43p">
+  <link rel="stylesheet" href="css/style.css?v=46p">
   <link rel="stylesheet" href="/css/analytics-standalone.css">
 </head>
 <body>
@@ -55,6 +55,12 @@
     <div id="hudButtons">
       <button class="icon-btn" id="mapBtn" title="Town map (M)" aria-label="Open town map" data-icon="Map"></button>
       <button class="icon-btn" id="resetBtn" title="Stuck? Put the car back on the road (R)" aria-label="Reset car onto the road" data-icon="RotateCcw"></button>
+      <button type="button" class="icon-btn" id="cameraBtn" aria-label="Switch to cockpit view" aria-keyshortcuts="C">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+          <path d="M4 6.5h3L9 4h6l2 2.5h3a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2Z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+      </button>
       <button class="icon-btn" id="pauseBtn" title="Pause (Esc)" aria-label="Pause" data-icon="Pause"></button>
     </div>
 
@@ -100,11 +106,11 @@
         <summary><i data-icon="Keyboard"></i>Controls<i data-icon="ChevronDown"></i></summary>
           <table class="keyboard-help">
             <tr><td><kbd>W</kbd>/<kbd>↑</kbd></td><td>Gas</td></tr>
-            <tr><td><kbd>S</kbd>/<kbd>↓</kbd></td><td>Brake, then reverse</td></tr>
+            <tr><td><kbd>S</kbd>/<kbd>↓</kbd></td><td>Brake. Press again at a stop to reverse.</td></tr>
             <tr><td><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd></td><td>Steer</td></tr>
             <tr><td><kbd>Space</kbd></td><td>Brake</td></tr>
             <tr><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>Left / right turn signal</td></tr>
-            <tr><td><kbd>C</kbd></td><td>Change camera</td></tr>
+            <tr><td><kbd>C</kbd></td><td>Switch between Chase and Cockpit</td></tr>
             <tr><td><kbd>M</kbd></td><td>Town map</td></tr>
             <tr><td><kbd>R</kbd></td><td>Stuck? Back on the road</td></tr>
             <tr><td><kbd>Esc</kbd></td><td>Pause</td></tr>
@@ -155,14 +161,14 @@
           <h3>Settings</h3>
           <div class="settings">
             <label><input type="checkbox" id="optSound" checked> Sound</label>
-            <label><input type="checkbox" id="optEngine" checked> Engine hum</label>
+            <label><input type="checkbox" id="optEngine" checked> Engine and road sounds</label>
             <label><input type="checkbox" id="optSignals" checked> Turn-signal reminders</label>
             <label><input type="checkbox" id="optMotion"> Reduce motion</label>
             <label>Graphics
               <select id="optQuality"><option value="high">High</option><option value="normal">Normal</option><option value="low">Low (older laptops)</option></select>
             </label>
             <label>Camera
-              <select id="optCamera"><option value="chase">Chase</option><option value="far">Wide</option><option value="hood">Driver</option></select>
+              <select id="optCamera"><option value="chase">Chase</option><option value="far">Wide</option><option value="hood">Cockpit</option></select>
             </label>
           </div>
           <div id="saveState" role="status"></div>
@@ -202,9 +208,9 @@
         <div><b><i data-icon="RotateCcw"></i>Second look</b><span>If you miss a question, open Second look in Pause. Check the reason and try again at a red light.</span></div>
         <div><b><i data-icon="Flag"></i>Finish</b><span>Finish five routes and earn <span class="help-goal"></span>. Park in the gold circle at the Permit Office for hour six.</span></div>
         <div><b><i data-icon="ShieldCheck"></i>Safe driving</b><span>Run one red light and you get a warning. Run a second and you go back to the Permit Office. You keep your progress.</span></div>
-        <div><b><i data-icon="Pause"></i>Pause</b><span>Your progress, the town map, turn signals, reverse, Reset car and Recenter tilt are all in Pause.</span></div>
+        <div><b><i data-icon="Pause"></i>Camera and Pause</b><span>Tap the camera to switch between Chase and Cockpit. Pause for Wide view, the map, signals, reverse and more.</span></div>
       </div>
-      <p class="muted keyboard-help" style="font-weight:700">W/↑ gas · S/↓ brake then reverse · A D/← → steer · Space brake · Q/E turn signals · C camera · M map · R reset car · Esc pause</p>
+      <p class="muted keyboard-help" style="font-weight:700">W/↑ gas · S/↓ brake, press again at a stop to reverse · A D/← → steer · Space brake · Q/E turn signals · C camera · M map · R reset car · Esc pause</p>
     </div>
   </div>
 
@@ -225,6 +231,7 @@
         <p id="mapGoal"></p>
         <div id="mapItinerary" aria-label="Practice destinations"></div>
       <div class="legend">
+        <span id="closureKey" hidden><i class="lg works"></i>Road closed</span>
         <span><i class="lg route"></i>Route</span>
         <span><i class="lg you"></i>You</span>
         <span><i class="lg sig"></i>Traffic light</span>
@@ -283,28 +290,37 @@
 <!-- Game -->
 <script src="js/util.js?v=20"></script>
 <script src="js/icons.js?v=36"></script>
-<script src="js/progress.js?v=42"></script>
-<script src="js/map.js?v=43"></script>
-<script src="js/builder.js?v=36"></script>
-<script src="js/foliage.js?v=23"></script>
-<script src="js/world.js?v=24"></script>
-<script src="js/sky.js?v=36"></script>
-<script src="js/pedestrians.js?v=24"></script>
-<script src="js/props.js?v=22"></script>
-<script src="js/lessons.js?v=43"></script>
-<script src="js/assets-data.js?v=24"></script>
-<script src="js/maple.js?v=23"></script>
+<script src="js/progress.js?v=45"></script>
+<script src="js/map.js?v=45"></script>
+<script src="js/builder.js?v=44"></script>
+<script src="js/foliage.js?v=44"></script>
+<script src="js/architecture.js?v=44"></script>
+<script src="js/civic.js?v=45"></script>
+<script src="js/streets.js?v=44"></script>
+<script src="js/parks.js?v=44"></script>
+<script src="js/world.js?v=45"></script>
+<script src="js/sky.js?v=44"></script>
+<script src="js/crossings.js?v=45"></script>
+<script src="js/pedestrians.js?v=45"></script>
+<script src="js/props.js?v=45"></script>
+<script src="js/lessons.js?v=45"></script>
+<script src="js/assets-data.js?v=44"></script>
+<script src="js/maple.js?v=44"></script>
 <script src="js/assets.js?v=23"></script>
-<script src="js/vehicles.js?v=36"></script>
-<script src="js/car.js?v=36"></script>
-<script src="js/traffic.js?v=21"></script>
-<script src="js/rules.js?v=43"></script>
-<script src="js/audio.js?v=42"></script>
+<script src="js/vehicles.js?v=44"></script>
+<script src="js/hatch.js?v=44"></script>
+<script src="js/car.js?v=45"></script>
+<script src="js/traffic.js?v=45"></script>
+<script src="js/rules.js?v=45"></script>
+<script src="js/audio.js?v=45"></script>
 <script src="js/narration.js?v=42"></script>
-<script src="js/ui.js?v=43p"></script>
+<script src="js/ui.js?v=46p"></script>
 <script src="js/tilt-steering.js?v=3"></script>
 <script src="js/touch-drive.js?v=3"></script>
-<script src="js/game.js?v=43p"></script>
+<script src="js/roadwork.js?v=45"></script>
+<script src="js/reverse.js?v=45"></script>
+<script src="js/cockpit.js?v=45"></script>
+<script src="js/game.js?v=46p"></script>
   <script type="module" src="/js/analytics.js" data-vd-page="/aipermitgame/" data-vd-title="AI Road Test: Permit Drive"></script>
 </body>
 </html>

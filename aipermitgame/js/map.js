@@ -187,6 +187,7 @@ RT.buildMap = function () {
     return { x: n.x - d.x * back, z: n.z - d.z * back };
   }
 
+  let closedSegment = null;
   // Shortest route over the road graph (Dijkstra) from a point to a target node.
   function routeTo(fromX, fromZ, targetNodeId) {
     let best = null, bestD = Infinity;
@@ -205,7 +206,7 @@ RT.buildMap = function () {
       const n = nodes[cur];
       for (const k of ['N', 'E', 'S', 'W']) {
         const si = n.exits[k];
-        if (si === null) continue;
+        if (si === null || segments[si] === closedSegment) continue;
         const s = segments[si];
         const other = s.a === cur ? s.b : s.a;
         const nd = cd + SP;
@@ -223,6 +224,7 @@ RT.buildMap = function () {
   return {
     N, SP, O, AVE_W, ST_W, CROSSWALK, CORNER, nodes, segments, blocks, drive, lot, finishSpot, spawn,
     overlook, overlookSpot, office, officeNode, extent, namesakes, obstacles,
+    get closedSegment() { return closedSegment; }, set closedSegment(s) { closedSegment=s; },
     nodeAt, colX, rowZ, colW, rowW, stopsFor, halfAlong, halfSide, isDrivable, locate, dirToward, stopLine, routeTo, inRect
   };
 };

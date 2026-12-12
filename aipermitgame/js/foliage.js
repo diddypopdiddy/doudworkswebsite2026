@@ -42,15 +42,23 @@ RT.Foliage = (function () {
     const stats = { total: trees.length, near: 0, mid: 0, far: 0, species: {} };
     if (!pack) return { stats, update() {}, setDusk() {} };
     const rng = RT.U.seeded(71327);
+    const variation = RT.U.seeded(712);
+    const wind = {value:0};
     const placements = new Map(names.map(name => [name, []]));
     for (const tree of trees) {
       const options = groups[tree.kind];
       const name = options[Math.floor(rng() * options.length)];
       const scale = tree.s * (name === 'shrub' ? 1.49 : 1) * (0.88 + rng() * 0.24);
+      // Sun-warmed maple crowns among cooler evergreens, shared across LODs.
+      const tint = new T.Color();
+      if(name==='maple' && variation()<.58) tint.setRGB(2.52,.73,.41);
+      else if(name==='birch') tint.setRGB(1.56,1.12,.69);
+      else if(tree.kind===1)tint.setRGB(.76,1.07,1.14);
+      else tint.setRGB(.84+variation()*.42,1.09,.83+variation()*.24);
       placements.get(name).push({
         x: tree.x, y: tree.y ?? 0.135, z: tree.z,
         width: scale * (0.85 + rng() * 0.26), height: scale * (0.89 + rng() * 0.22),
-        yaw: rng() * Math.PI * 2, tint: 0.81 + rng() * 0.25
+        yaw: rng() * Math.PI * 2, tint: tint.multiplyScalar(.85 + rng() * .25)
       });
     }
     const leaf = pack.atlas && RT.Build.M({
@@ -62,11 +70,23 @@ RT.Foliage = (function () {
     const card = pack.cards && new T.MeshBasicMaterial({
       map: pack.cards, alphaTest: 0.38, side: T.DoubleSide, toneMapped: false
     });
+    // Bend the crowns in the vertex stage. The trunk stays planted. The
+    // identical deformation on the depth pass keeps the leaf shadows aligned.
+    for(const mat of [leaf,depth]) if (mat && quality.pbr) mat.onBeforeCompile = shader=>{
+      shader.uniforms.windClock=wind;
+      shader.vertexShader='uniform float windClock;\n'+shader.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        float phase = dot(instanceMatrix[3].xz, vec2(.29,.19));
+        float breeze = sin(windClock*1.36 + phase + position.y*.23);
+        float flutter = sin(windClock*3.4 + phase + position.x*1.55 + position.z*1.8);
+        transformed.xz += smoothstep(.65,6.2,position.y)*vec2(.077*breeze+.02*flutter,.031*breeze);
+      `);
+    };
     const nearLimit = quality.traffic >= 16 ? 42 : quality.pbr ? 33 : 23;
     const midLimit = quality.traffic >= 16 ? 101 : quality.pbr ? 80 : 63;
     const position = new T.Vector3(), size = new T.Vector3();
     const up = new T.Vector3(0, 1, 0), rotation = new T.Quaternion(), matrix = new T.Matrix4();
-    const color = new T.Color(), last = new T.Vector3(Infinity, Infinity, Infinity);
+    const last = new T.Vector3(Infinity, Infinity, Infinity);
     const batches = names.map((name, id) => {
       const plants = placements.get(name), dimensions = pack.dimensions[name];
       stats.species[name] = plants.length;
@@ -94,7 +114,8 @@ RT.Foliage = (function () {
       }
     });
 
-    function update(camera) {
+    function update(camera, time=0) {
+      wind.value = time;
       if (last.distanceToSquared(camera) < 4) return;
       last.copy(camera);
       stats.near = stats.mid = stats.far = 0;
@@ -111,7 +132,7 @@ RT.Foliage = (function () {
           position.set(p.x, p.y + (distant ? dimensions.center * p.height : 0), p.z);
           size.set(p.width, p.height, p.width);
           mesh.setMatrixAt(mesh.count, matrix.compose(position, rotation, size));
-          mesh.setColorAt(mesh.count++, color.setScalar(p.tint));
+          mesh.setColorAt(mesh.count++, p.tint);
         }
         for (const [level, mesh] of [['near', near], ['mid', mid], ['far', far]]) {
           if (!mesh) continue;

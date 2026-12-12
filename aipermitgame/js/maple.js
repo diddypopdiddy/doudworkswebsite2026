@@ -115,8 +115,8 @@ RT.Maple = (function () {
           Object.assign(params, { map: leaf, side: T.DoubleSide, alphaTest: 0.4 });
         }
         if (name === 'Fabric') params.side = T.DoubleSide;
-        if (name === 'Glass') Object.assign(params, { transparent: true, opacity: 0.25, depthWrite: false });
-        if (name === 'Room') Object.assign(params, { emissive: 0xb57942, emissiveIntensity: 0.06 });
+        if (name === 'Glass') Object.assign(params, { transparent: true, opacity: 0.34, depthWrite: false });
+        if (name === 'Room') Object.assign(params, { emissive: 0xb57942, emissiveIntensity: 0.09 });
         if (name === 'WindowLit') Object.assign(params, { emissive: 0xffc17a, emissiveIntensity: 0.15 });
         if (name === 'LampLit') Object.assign(params, { emissive: 0xffad64, emissiveIntensity: 0 });
         let mat;
@@ -138,11 +138,14 @@ RT.Maple = (function () {
       }
       mesh.material = converted.get(source);
       mesh.castShadow = quality.shadows && !['Room', 'WindowLit', 'Glass', 'Walk', 'LampLit', 'LightPool', 'Ridge'].includes(name);
-      mesh.receiveShadow = name !== 'Glass' && name !== 'Oak';
+      mesh.receiveShadow = name !== 'Glass';
     });
     oak?.removeFromParent();
     if (pools) pools.visible = false;
     pack.model.position.set((block.x1 + block.x0) / 2, 0, (block.z1 + block.z0) / 2);
+    // The original circular ridge intersected the far shore of Lakeview.
+    const ridge = pack.model.getObjectByName('maple_ridges');
+    if (ridge) ridge.scale.x *= 1.88;
     scene.add(pack.model);
     return {
       block,

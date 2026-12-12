@@ -161,6 +161,24 @@ RT.Build = (function () {
     return toTexture(c, true);
   }
 
+  function houseSurface(roof) {
+    const [c,g]=canvas(512,512);
+    const rnd=RT.U.seeded(240);
+    for(let i=0;i<16;i++){
+      const y = i*32, step=roof ? 64 : 512;
+      for(let x=roof ? -(i%2)*32 : 0; x<512; x+=step){
+        const grad=g.createLinearGradient(0,y,0,y+32);
+        const v=roof?Math.round(198+rnd()*55):250;
+        grad.addColorStop(0,'#767676');
+        grad.addColorStop(.19,'rgb('+[v*.9,v*.9,v*.9]+')');
+        grad.addColorStop(1,'rgb('+[v,v,v]+')');
+        g.fillStyle=grad;g.fillRect(x,y,step,32);
+        if(roof) { g.fillStyle='#585858';g.fillRect(x,y,1.7,32); }
+      }
+    }
+    return toTexture(c,true);
+  }
+
   function grassTexture() {
     const [c, g] = canvas(512, 512);
     g.fillStyle = '#7aae63'; g.fillRect(0, 0, 512, 512);
@@ -337,5 +355,5 @@ RT.Build = (function () {
     return t;
   }
 
-  return { M, setPBR, facadeMask, Batch, windowTexture, grassTexture, signTexture, canvas, toTexture, asphaltTexture, concreteTexture, cloudTexture, facade };
+  return { houseSurface, M, setPBR, facadeMask, Batch, windowTexture, grassTexture, signTexture, canvas, toTexture, asphaltTexture, concreteTexture, cloudTexture, facade };
 })();

@@ -21,7 +21,7 @@ RT.createRules = function (map, signals, car, settings, hooks) {
     const axis = U.axisOf(travel);
     let kind = node.degree >= 3 ? node.kind : 'none';
     if (kind === 'stop' && !map.stopsFor(node, axis)) kind = 'none';
-    return { key: node.id + ':' + travel, seg, travel, node, axis, kind, stopRange: kind === 'stop' ? 9 : 32,
+    return { key: node.id + ':' + travel, seg, travel, node, axis, kind, stopRange: kind === 'stop' ? 9 : 4.5,
       decided: false, outcome: null, stopT: 0, stoppedDone: false, answered: false, crossed: false, dlPrev: Infinity,
       blinkerSeen: 0, carded: false };
   }
@@ -166,6 +166,12 @@ RT.createRules = function (map, signals, car, settings, hooks) {
         } else if (ap.kind === 'stop' && !ap.stoppedDone) hooks.violation('rolled-stop');
       }
       ap.dlPrev = dl;
+      // A queue can put the stop line out of reach. A saved pending question
+      // must also resume even when the simulated queue has since dispersed.
+      if (ap.kind === 'signal') {
+        ap.queued = dl >= 4.5 && dl <= 32 && !!hooks.queuedAt?.(ap,s);
+        ap.stopRange = ap.retryId || ap.queued ? 32 : 4.5;
+      }
       const atStop = speed < 0.4 && beforeLine && dl < ap.stopRange;
 
       // stopped at a stop sign

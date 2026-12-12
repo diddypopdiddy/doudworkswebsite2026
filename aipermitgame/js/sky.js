@@ -20,14 +20,17 @@ RT.createSky = function (scene, sun, hemi, photo) {
       void main(){
         vec3 d = normalize(vDir);
         float h = d.y;
-        vec3 col = h > 0.0 ? mix(horizonColor, topColor, pow(smoothstep(0.0, 0.62, h), 0.8)) : mix(horizonColor, groundColor, smoothstep(0.0, -0.2, h));
+        vec3 col = h > 0.0 ? mix(horizonColor, topColor, pow(smoothstep(0.0, 0.62, h), 0.8)) : mix(horizonColor, groundColor, smoothstep(0.0, 0.2, -h));
         #ifdef MAPLE_PHOTO_SKY
         vec2 uv = vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(h, -1.0, 1.0)) * 0.31830989 + 0.5);
-        vec3 sky = texture2D(skyPhoto, uv).rgb * skyBalance;
-        col = mix(col, sky, smoothstep(-0.045, 0.21, h) * 0.92);
+        vec3 sky = texture2D(skyPhoto, uv).rgb;
+        // Deep blue overhead, warm scattered light at the horizon.
+        float blue = smoothstep(0.04,0.29,sky.b-sky.r);
+        sky *= mix(vec3(1.26,1.28,1.28), vec3(0.52,1.01,1.37), blue) * skyBalance;
+        col = mix(col, sky, smoothstep(-0.018, 0.22, h) * 0.9);
         #endif
         float s = max(dot(d, normalize(sunDir)), 0.0);
-        col += sunColor * (pow(s, 900.0) * 3.0 + pow(s, 40.0) * 0.28 + pow(s, 6.0) * 0.12);
+        col += sunColor * (pow(s, 7200.0) * 6.0 + pow(s, 110.0) * 0.74 + pow(s, 10.0) * 0.28);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -60,10 +63,10 @@ RT.createSky = function (scene, sun, hemi, photo) {
 
   // keyframes across the drive (t = 0 morning ... 1 golden hour)
   const KEYS = [
-    { t: 0.0, el: 20, az: 105, sun: 0xffe0b5, si: 2.0, hs: 0xd6e6f5, hg: 0x6c7d52, hi: 1.25, top: 0x6aa6dc, hor: 0xf2e4d2, ground: 0xb7b39c, cloud: 0xfff1e2 },
-    { t: 0.35, el: 58, az: 165, sun: 0xfff5e6, si: 2.5, hs: 0xdcefff, hg: 0x6a8a4a, hi: 1.35, top: 0x4b93df, hor: 0xcfe6fb, ground: 0xa9b8a0, cloud: 0xffffff },
-    { t: 0.7, el: 36, az: 215, sun: 0xffeccc, si: 2.3, hs: 0xdbe9f5, hg: 0x6a8048, hi: 1.3, top: 0x5698dd, hor: 0xe0eaf0, ground: 0xaab39a, cloud: 0xfffaf2 },
-    { t: 1.0, el: 11, az: 255, sun: 0xffb36b, si: 2.2, hs: 0xf5d8bd, hg: 0x5d5a45, hi: 1.05, top: 0x5c7fbf, hor: 0xffc690, ground: 0xb59a7e, cloud: 0xffd2b0 }
+    { t: 0.0, el: 28, az: 123, sun: 0xffe3c0, si: 3.65, hs: 0xcae4ff, hg: 0xb7a48a, hi: 1.56, top: 0x5699ed, hor: 0xffe1be, ground: 0xb7b39c, cloud: 0xfff1e2 },
+    { t: 0.35, el: 60, az: 154, sun: 0xfff6eb, si: 3.18, hs: 0xdcefff, hg: 0xbfb29a, hi: 1.58, top: 0x4b93df, hor: 0xcfe6fb, ground: 0xa9b8a0, cloud: 0xffffff },
+    { t: 0.7, el: 38, az: 229, sun: 0xffebd4, si: 3.75, hs: 0xc6e1ff, hg: 0xb3a08a, hi: 1.48, top: 0x5698dd, hor: 0xe0eaf0, ground: 0xaab39a, cloud: 0xfffaf2 },
+    { t: 1.0, el: 10, az: 260, sun: 0xffa151, si: 4.4, hs: 0xabbcf8, hg: 0x9e7367, hi: 1.16, top: 0x735bbd, hor: 0xff925a, ground: 0xb59a7e, cloud: 0xffd2b0 }
   ];
   const sunDir = new T.Vector3();
   const tmpA = new T.Color(), tmpB = new T.Color();
@@ -94,10 +97,10 @@ RT.createSky = function (scene, sun, hemi, photo) {
     if (photo) {
       const late = Math.max(0, (t - 0.65) / 0.35);
       const noon = Math.sin(t * Math.PI);
-      uniforms.skyBalance.value.set(0.84 + noon * 0.12, 0.85 - late * 0.27, 0.92 - late * 0.45);
+      uniforms.skyBalance.value.set(0.94 + noon * 0.18 + late * 0.46, 1.02 - late * 0.46, 1.09 - late * 0.64);
       if (environmentIntensity) scene.environmentIntensity = environmentIntensity * (1 - late * 0.32);
     }
-    if (scene.fog) scene.fog.color.copy(uniforms.horizonColor.value);
+    if (scene.fog) scene.fog.color.copy(uniforms.horizonColor.value).lerp(uniforms.topColor.value, .33);
     scene.background = uniforms.horizonColor.value.clone();
     const cc = lerpC(a.cloud, b.cloud, f);
     for (const m of cloudMats) m.color.copy(cc);
@@ -111,7 +114,31 @@ RT.createSky = function (scene, sun, hemi, photo) {
     scene.environmentIntensity = environmentIntensity;
     const c = current; current = -1; setTime(c);
     if (photo) {
-      envRT = pmrem.fromEquirectangular(photo);
+      // Give car paint and storefront glass a city to reflect. Work on a copy
+      // of the sky, retaining HDR highlights, then prefilter only once at boot.
+      const streets = photo.clone(), { width, height, data } = photo.image;
+      const pixels = data.slice(), rng = RT.U.seeded(5127);
+      streets.source = new T.Source({ width, height, data: pixels });
+      for (let left = 0; left < width;) {
+        const span = Math.ceil(width * (.012 + .064*rng()));
+        const levels = 2 + Math.floor(rng() * 8);
+        const base = rng() > .3 ? [.065,.089,.12] : [.34,.30,.24];
+        for (let x = left; x < Math.min(width, left+span); x++) {
+          const bay = (x-left) / width * 138;
+          for (let y = Math.floor(height*.43); y < height*(.5+levels*.025); y++) {
+            const row = (y / height - .5) * 40;
+            const glass = row>0 && row%1>.22 && bay%1>.13;
+            const skyStrip = x-left > span*.91;
+            const rgb = row < 0 ? [.065,.06,.057] : glass ? [.16,.23,.37] : base;
+            if (row>0 && skyStrip) continue;
+            for(let i=0;i<3;i++) pixels[(y*width+x)*4+i]=T.DataUtils.toHalfFloat(rgb[i]);
+          }
+        }
+        left += span;
+      }
+      streets.needsUpdate = true;
+      envRT = pmrem.fromEquirectangular(streets);
+      streets.dispose();
       scene.environment = envRT.texture;
       pmrem.dispose();
       pmrem = null;

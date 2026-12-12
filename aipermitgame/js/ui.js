@@ -455,6 +455,18 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
       }
       g.closePath(); g.fill(); g.stroke();
     }
+    const closure=map.closedSegment;
+    if (closure) {
+      const a=map.nodes[closure.a],b=map.nodes[closure.b];
+      const [x,z]=tx((a.x+b.x)/2,(a.z+b.z)/2);
+      g.save();g.translate(x,z);if (closure.axis==='z') g.rotate(Math.PI/2);
+      const half=big?35:21;
+      g.strokeStyle='#632916';g.lineWidth=big?14:10;g.beginPath();g.moveTo(-half,0);g.lineTo(half,0);g.stroke();
+      g.strokeStyle='#ff871d';g.lineWidth=big?10:6;g.stroke();
+      g.strokeStyle='#fff';g.lineWidth=big?4:2.5;g.beginPath();
+      for(let i=-half+4;i<=half;i+=big?11:7){g.moveTo(i-2,3);g.lineTo(i+2,-3);}
+      g.stroke();g.restore();
+    }
     for (const n of controls) {
       const [x,z] = tx(n.x, n.z);
       if (!big && x*x + z*z > (g.canvas.width / 2 + 16) ** 2) continue;
@@ -544,7 +556,9 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
       if (!streets.has(key)) streets.set(key, []);
       streets.get(key).push(s);
     }
-    const markers = [dest, player].filter(Boolean).map(p => tx(p.x,p.z));
+    const zone=map.closedSegment;
+    const closed=zone && {x:(map.nodes[zone.a].x+map.nodes[zone.b].x)/2,z:(map.nodes[zone.a].z+map.nodes[zone.b].z)/2};
+    const markers = [dest, player, closed].filter(Boolean).map(p => tx(p.x,p.z));
     for (const segments of streets.values()) {
       const {name,axis} = segments[0], horizontal = axis === 'x';
       const w = g.measureText(name).width + 10;

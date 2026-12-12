@@ -1,12 +1,11 @@
-/* Pedestrian placement and playback of the Blender-authored walk cycles. */
+/* Distance-driven Blender walks, sidewalk paths and wardrobe. */
 RT.createPedestrians = function (scene, map, quality) {
   const T = THREE, U = RT.U, B = RT.Build;
   const count = quality.traffic >= 16 ? 56 : quality.traffic >= 12 ? 36 : 16;
   const reach = quality.traffic >= 16 ? 105 : quality.traffic >= 12 ? 86 : 61;
   const rnd = U.seeded(4242);
   const loops = map.blocks.filter(b => b.type !== 'office').map(makeLoop);
-  const upgraded = Boolean(RT.ASSETS?.maple);
-  const maple = loops.find(path => upgraded && path.block.bi === 1 && path.block.bj === 2);
+  const maple = loops.find(path => path.special);
   const looks = new Map();
   for (const root of RT.ASSETS?.people?.children || []) {
     const clip = RT.ASSETS.peopleClips.find(a => a.name === root.userData.walkClip);
@@ -19,46 +18,86 @@ RT.createPedestrians = function (scene, map, quality) {
       if (source.map) source.map.anisotropy = quality.pbr ? 4 : 2;
       materials.set(source, B.M({
         map: source.map, color: source.color, alphaTest: source.alphaTest || 0.42,
-        side: source.side,
+        side: source.side, vertexColors: true,
       }, { roughness: 0.84 }));
     });
     if (materials.size) looks.set(root.name, { root, clip, stride, materials });
   }
   const defaultLook = looks.values().next().value;
-  if (!defaultLook) return { update() {}, active: 0, riggedLooks: 0 };
+  if (!defaultLook) return { update() {}, step() {}, active: 0, riggedLooks: 0 };
 
-  // Keep a few walkers on Maple's south frontage so the opening drive immediately shows them.
-  const styles = ['denim', 'runner', 'bookshop', 'market', 'navy', 'terracotta'];
-  const visibleFromLot = quality.pbr ? [0.24, 0.48, 0.65] : [0.30, 0.58];
-  const people = Array.from({ length: count }, (_, index) => {
-    const foreground = maple && index < visibleFromLot.length;
-    const path = foreground ? maple : loops[Math.floor(rnd() * loops.length)];
-    const d = foreground
-      ? path.south.end - path.south.length * visibleFromLot[index]
-      : rnd() * path.length;
-    const dir = foreground ? (index === 0 ? 1 : -1) : (rnd() < 0.5 ? 1 : -1);
-    const style = foreground ? styles[index * 2] : styles[index % styles.length];
-    const look = looks.get('walker_' + style) || defaultLook;
-    return {
-      path, d, dir, travel: 0, pace: look.stride * (0.94 + rnd() * 0.19),
-      offset: (rnd() - 0.5) * 1.0, phase: rnd(), scale: 0.976 + rnd() * 0.048,
-      look, visual: null,
-    };
-  });
+  // Each row begins with the base dye of the baked shirt, followed by local variants.
+  const wardrobe = {
+    denim:      [0xb5bbac, 0xc2693f, 0x4a7583, 0xb5bbac, 0x4d665a],
+    bookshop:   [0xa98a50, 0xe2ab48, 0x406e78, 0xb54f43, 0xede1bb],
+    navy:       [0x43566d, 0x37536c, 0x5c7374, 0x6c373f, 0x988562],
+    runner:     [0x476a60, 0x397364, 0xa65a60, 0x425682, 0xca8553],
+    market:     [0x984641, 0x984641, 0x464f60, 0x624532, 0x7b5350],
+    terracotta: [0xa56258, 0xa85143, 0x478382, 0xbd8333, 0x6c6081],
+  };
+  const styles = Object.keys(wardrobe);
+  const caps = {navy:[1.773,0.051],runner:[1.578,0.041],market:[1.663,0.044]};
+  const clothes = new Map(), gear = new Map(), people = [];
+  const priority = ['school', 'plaza', 'park', 'downtown', 'shops', 'homes'];
+  const districts = priority.flatMap(type => U.shuffle(loops.filter(l => l !== maple && l.block.type === type), rnd));
+
+  // Spread people across the route instead of randomly clustering them on one block.
+  // Each block has a walking direction and pace. Companions share motion, not a gait phase.
+  if (maple) {
+    maple.dir = -1;
+    place(maple, 0.30, true);
+    place(maple, 0.63, false);
+    if (quality.pbr) place(maple, 0.06, false);
+  }
+  for (let i = 0; people.length < count; i++) {
+    const path = districts[i % districts.length];
+    const friends = (i % 5 === 0 || path.block.type === 'plaza') && people.length + 1 < count;
+    place(path, null, friends);
+  }
+  const events = RT.createCrossings?.(scene, map) || { actors: [], step() {} };
+  for (const actor of events.actors) {
+    actor.look = looks.get('walker_' + actor.style) || defaultLook;
+    actor.glance = rnd() * 8;
+  }
   const shadows = makeContactShadows();
   const matrix = new T.Matrix4(), rotation = new T.Quaternion();
   const up = new T.Vector3(0, 1, 0), position = new T.Vector3(), scale = new T.Vector3();
-  let active = 0;
+  let active = 0, clock = 0;
 
+  function place(path, frontage, friends) {
+    const start = frontage === null ? path.start : path.south.end - path.south.length * frontage;
+    path.start = (path.start + path.length * 0.382) % path.length;
+    for (const side of friends ? [-1, 1] : [0]) {
+      const index = people.length;
+      const style = styles[index % styles.length], variant = Math.floor(index / styles.length) % 4;
+      const look = looks.get('walker_' + style) || defaultLook;
+      people.push({
+        path, d: start + side * 0.43, dir: path.dir, travel: 0,
+        offset: side ? side * 0.38 : (rnd() - 0.5) * 0.42,
+        phase: rnd(), scale: 0.964 + rnd() * 0.072, side, style, variant,
+        glance: rnd() * 8, look, visual: null,
+      });
+    }
+  }
+
+  // The outer edges carry lamps, trees, bins and benches. Round the cutbacks
+  // inside the sidewalk and pass on the shop side of Maple's wider planting strip.
   function makeLoop(block) {
     const { x0, z0, x1, z1 } = block;
-    const edge = 1.65, corner = map.CORNER + 1.15;
-    // Follow the right-angle sidewalk around each square cutback.
-    const points = [
-      [x0+corner,z0+edge], [x1-corner,z0+edge], [x1-corner,z0+corner], [x1-edge,z0+corner],
-      [x1-edge,z1-corner], [x1-corner,z1-corner], [x1-corner,z1-edge], [x0+corner,z1-edge],
-      [x0+corner,z1-corner], [x0+edge,z1-corner], [x0+edge,z0+corner], [x0+corner,z0+corner],
-    ];
+    const special = Boolean(RT.ASSETS?.maple && block.bi === 1 && block.bj === 2);
+    const points = [];
+    const v = (x, z) => new T.Vector2(x, z);
+    const bend = special
+      ? new T.CubicBezierCurve(v(9,4.06), v(6,4.06), v(4.48,3.13), v(3.7,3.7)).getPoints(12)
+          .concat(new T.CubicBezierCurve(v(3.7,3.7), v(3.06,4.17), v(2.7,5), v(2.7,7)).getPoints(10).slice(1))
+      : new T.QuadraticBezierCurve(v(6.75,2.7), v(2.7,2.7), v(2.7,6.75)).getPoints(18);
+    function corner(x, z, sx, sz, reverse) {
+      for (const a of reverse ? bend.slice().reverse() : bend) points.push([x + sx * a.x, z + sz * a.y]);
+    }
+    corner(x0, z0, 1, 1, true);
+    corner(x1, z0, -1, 1, false);
+    corner(x1, z1, -1, -1, true);
+    corner(x0, z1, 1, -1, false);
     let distance = 0;
     const segments = points.map(([x, z], i) => {
       const [nextX, nextZ] = points[(i + 1) % points.length];
@@ -66,21 +105,37 @@ RT.createPedestrians = function (scene, map, quality) {
       distance += length;
       return { x, z, dx: dx / length, dz: dz / length, length, end: distance };
     });
-    return { block, segments, length: distance, south: segments[6] };
+    const south = segments.find(s => s.dx === -1 && s.length > 10);
+    return { block, special, segments, length: distance, south, start: rnd() * distance,
+      dir: rnd() < 0.5 ? 1 : -1, pace: 0.98 + rnd() * 0.24, phase: rnd() * 6.28 };
   }
 
-  function point(path, distance) {
+  function point(path, distance, offset = 0) {
     const d = ((distance % path.length) + path.length) % path.length;
-    const part = path.segments.find(s => d < s.end) || path.segments[0];
-    const step = d - (part.end - part.length);
-    return [part.x + part.dx * step, part.z + part.dz * step];
+    let lo = 0, hi = path.segments.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (path.segments[mid].end <= d) lo = mid + 1; else hi = mid;
+    }
+    const s = path.segments[lo], step = d - (s.end - s.length);
+    // Walk in single file through narrow corners. Separate again on the straight.
+    const spread = U.clamp(Math.min(step, s.length - step) / 3.5, 0, 1);
+    const ease = spread * spread * (3 - 2 * spread);
+    const lane = offset * ease * (path.special ? 0.9 : 1);
+    // Companions fall in beside each other once the full path is clear.
+    const along = Math.abs(offset) > 0.3 ? step - Math.sign(offset) * ease * 0.21 : step;
+    return [s.x + s.dx * along - s.dz * lane, s.z + s.dz * along + s.dx * lane];
   }
 
   function ground(path, x, z) {
-    if (path !== maple) return 0.20;
     const b = path.block;
     const du = Math.min(x - b.x0, b.x1 - x), dv = Math.min(z - b.z0, b.z1 - z);
     const cut = map.CORNER;
+    if (!path.special) {
+      const intoCorner = U.clamp((Math.min(du, dv) - cut) / 0.21, 0, 1);
+      const drop = b.type === 'shops' ? 0.03 : ['homes', 'school', 'park'].includes(b.type) ? 0.04 : 0;
+      return 0.20 - intoCorner * drop;
+    }
     // Sample the curb ramp envelope used by the Maple Street Blender pavement.
     if (du <= cut && dv <= cut) return 0.047;
     const inside = Math.max(0, Math.min(dv <= cut ? du - cut : du, du <= cut ? dv - cut : dv));
@@ -88,10 +143,129 @@ RT.createPedestrians = function (scene, map, quality) {
     return 0.18 - (0.18 - 0.047) * near * Math.max(0, 1 - inside / 1.65);
   }
 
-  function copyActor(look) {
+  // Share the original UV, skinning and mesh buffers. Only the garment tint varies.
+  function outfit(source, person) {
+    const key = source.uuid + ':' + person.variant;
+    if (clothes.has(key)) return clothes.get(key);
+    const geo = new T.BufferGeometry().setIndex(source.index);
+    for (const [name, attr] of Object.entries(source.attributes)) geo.setAttribute(name, attr);
+    const { uv, position } = geo.attributes;
+    const fitCap = person.style === 'navy' && person.variant < 2;
+    // The swept-up fringe on this rig otherwise protrudes through the cap.
+    // Compress just the hair above the band. Keep the base rig untouched.
+    if (fitCap) {
+      const vertices = position.clone(), [band, center] = caps.navy;
+      for (let i = 0; i < vertices.count; i++) {
+        if (uv.getX(i) >= 0.5 || uv.getY(i) <= 0.5 || position.getY(i) < band) continue;
+        const x = position.getX(i), y = position.getY(i)-band, z = position.getZ(i)-center;
+        const f = Math.max(1, Math.hypot(x/0.09,y/0.095,z/0.106));
+        vertices.setXYZ(i, x/f, band+y/f, center+z/f);
+      }
+      geo.setAttribute('position', vertices);
+    }
+    if (person.style === 'runner') {
+      // Tuck the lower edge of the torso just inside the waistband.
+      const vertices = position.clone();
+      for (let i = 0; i < vertices.count; i++) {
+        if (uv.getX(i) < 0.5 || uv.getY(i) > 0.5 || position.getZ(i) < 0.04) continue;
+        const depth = U.clamp((0.94 - position.getY(i)) / 0.06, 0, 1);
+        if (depth && Math.abs(position.getX(i)) < 0.17) vertices.setZ(i, position.getZ(i) - depth * 0.008);
+      }
+      geo.setAttribute('position', vertices);
+    }
+    const colors = new Float32Array(3 * position.count).fill(1);
+    const palette = wardrobe[person.style], base = new T.Color(palette[0]), dye = new T.Color(palette[1 + person.variant]);
+    const pants = [1, 0.54, 0.76, 0.4][person.variant];
+    for (let i = 0; i < position.count; i++) {
+      // Atlas upper-left is clothing only. No skin, hair or eye color changes.
+      if (uv.getX(i) >= 0.5 || uv.getY(i) >= 0.5) continue;
+      const y = position.getY(i);
+      const shirt = y > 1.09 || (person.style === 'market'
+        ? y > 0.91 && uv.getY(i) > 0.21
+        : uv.getY(i) < 0.21);
+      if (shirt) {
+        colors[i*3] = dye.r / base.r;
+        colors[i*3+1] = dye.g / base.g;
+        colors[i*3+2] = dye.b / base.b;
+      } else colors.fill(pants, i*3, i*3+3);
+    }
+    geo.setAttribute('color', new T.BufferAttribute(colors, 3));
+    clothes.set(key, geo);
+    return geo;
+  }
+
+  // Accessories are modeled in the character's rest pose and mounted to a bone.
+  // One batched mesh per item, shared by everyone with the same fit.
+  function accessory(style, variant) {
+    const pack = style === 'denim' || style === 'navy' && variant === 2;
+    const cap = !pack && (style === 'navy' || style === 'runner' || style === 'market' && variant === 1);
+    const shades = style === 'market' && variant === 0;
+    if ((!pack && !cap && !shades) || variant === 3) return null;
+    const key = style + ':' + variant;
+    if (gear.has(key)) return gear.get(key);
+    const batch = new B.Batch(), dark = 0x222d38;
+    const cloth = pack ? [0x253f51,0x8b4e30,0x486759][variant]
+      : [0xb53f2f,0x274356,0x99704a][(variant + (style === 'runner' ? 1 : 0)) % 3];
+    const thread = 0xe4b976;
+    function add(geometry, color) { batch.addGeometry(geometry, new T.Matrix4(), color); geometry.dispose(); }
+    function cord(points, radius, color) {
+      const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)));
+      add(new T.TubeGeometry(curve, points.length * 2, radius, 5), color);
+    }
+    if (pack) {
+      const top = style === 'navy' ? 1.60 : 1.535;
+      const pocket = (y, z, width, height, depth, color) => {
+        // A bevel around the cloth panels softens the silhouette.
+        const shape = new T.Shape();
+        const x = width / 2, h = height / 2, r = 0.044;
+        shape.moveTo(-x+r,-h).lineTo(x-r,-h).quadraticCurveTo(x,-h,x,-h+r).lineTo(x,h-r)
+          .quadraticCurveTo(x,h,x-r,h).lineTo(-x+r,h).quadraticCurveTo(-x,h,-x,h-r).lineTo(-x,-h+r)
+          .quadraticCurveTo(-x,-h,-x+r,-h);
+        const g = new T.ExtrudeGeometry(shape, { depth, curveSegments: 3, bevelThickness: 0.017, bevelSize: 0.016, bevelSegments: 2 });
+        add(g.translate(0,top+y,z), color);
+      };
+      pocket(-0.263,-0.255,0.278,0.40,0.153,cloth);
+      pocket(-0.337,-0.292,0.234,0.144,0.032,cloth);
+      batch.box(0,top-0.303,-0.31,0.228,0.012,0.006,dark);
+      batch.box(-0.074,top-0.329,-0.315,0.013,0.036,0.007,thread);
+      batch.box(0,top-0.17,-0.274,0.069,0.042,0.007,thread);
+      cord([[-0.055,top-0.06,-0.144],[0,top-0.015,-0.158],[0.055,top-0.06,-0.144]],0.011,dark);
+      for (const s of [-1,1]) {
+        const strap = [[0.107,-0.10,-0.14],[0.129,0,0.005],[0.144,-0.059,0.116],
+          [0.144,-0.172,0.154],[0.162,-0.305,0.121],[0.176,-0.391,0.03],[0.139,-0.43,-0.126]];
+        cord(strap.map(([x,y,z]) => [s*x,top+y,z]),0.024,dark);
+        batch.box(s*0.144,top-0.207,0.165,0.053,0.029,0.016,cloth);
+      }
+    } else if (shades) {
+      for (const s of [-1,1]) {
+        const lens = new T.SphereGeometry(1,14,7).scale(0.029,0.021,0.005)
+          .rotateY(s * 0.18).translate(s*0.036,1.628,0.148);
+        add(lens,0x232a30);
+        cord([[s*0.061,1.634,0.144],[s*0.074,1.634,0.116],[s*0.082,1.633,0.05],[s*0.082,1.615,0.022]],0.0035,dark);
+      }
+      batch.box(0,1.634,0.154,0.025,0.006,0.005,dark);
+    } else {
+      const [y, z] = caps[style];
+      add(new T.SphereGeometry(1,16,7,0,Math.PI*2,0,Math.PI*0.52)
+        .scale(0.096,0.102,0.116).translate(0,y,z),cloth);
+      add(new T.SphereGeometry(1,16,5).scale(0.091,0.007,0.064).rotateX(0.105).translate(0,y,z+0.126),cloth);
+      add(new T.SphereGeometry(0.009,7,4).translate(0,y+0.101,z),dark);
+      cord([[-0.014,y+0.046,z+0.105],[0,y+0.023,z+0.114],[0.014,y+0.046,z+0.105]],0.004,thread);
+    }
+    const item = batch.build(B.M({ vertexColors: true, side: T.DoubleSide }, { roughness: 0.91 }));
+    item.name = pack ? 'Canvas daypack' : shades ? 'Sunglasses' : 'Ball cap';
+    item.receiveShadow = item.castShadow = quality.shadows;
+    item.matrixAutoUpdate = false;
+    const fit = { item, joint: pack ? 'spine_03' : 'head' };
+    gear.set(key, fit);
+    return fit;
+  }
+
+  function copyActor(person) {
+    const { look } = person;
     const root = look.root.clone(true);
-    const copies = new Map();
-    const sourceMeshes = [];
+    const copies = new Map(), sourceMeshes = [], feet = [];
+    let head, item;
     function pair(source, clone) {
       copies.set(source, clone);
       if (source.isSkinnedMesh) sourceMeshes.push(source);
@@ -101,27 +275,41 @@ RT.createPedestrians = function (scene, map, quality) {
     for (const src of sourceMeshes) {
       const mesh = copies.get(src);
       const skeleton = new T.Skeleton(src.skeleton.bones.map(b => copies.get(b)), src.skeleton.boneInverses);
+      mesh.geometry = outfit(src.geometry, person);
       mesh.bind(skeleton, src.bindMatrix);
       mesh.material = look.materials.get(src.material);
-      mesh.castShadow = quality.shadows;
-      mesh.frustumCulled = false;
+      mesh.receiveShadow = mesh.castShadow = quality.shadows;
+      // Conservative envelope for all poses, including arm swing and caps.
+      mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 0.95, 0), 1.15);
+      const fit = accessory(person.style, person.variant);
+      skeleton.bones.forEach((bone, i) => {
+        // The loader suffixes duplicate bone names with the rig index.
+        const name = bone.name.replace(/_[1-9]\d*$/, '');
+        if (name === 'head') head = bone;
+        if (name === 'ball_l' || name === 'ball_r') feet.push(bone);
+        if (name === fit?.joint) {
+          item = fit.item.clone();
+          item.matrix.multiplyMatrices(skeleton.boneInverses[i], src.bindMatrix);
+          bone.add(item);
+        }
+      });
     }
     const mixer = new T.AnimationMixer(root);
     const action = mixer.clipAction(look.clip).play();
-    return { root, mixer, action };
+    return { root, mixer, action, head, base: head?.quaternion.clone(), feet, item };
   }
 
   function makeContactShadows() {
     const [canvas, ctx] = B.canvas(48, 48);
     const fade = ctx.createRadialGradient(24, 24, 1, 24, 24, 23);
-    fade.addColorStop(0, 'rgba(26,22,14,0.41)');
-    fade.addColorStop(0.38, 'rgba(26,22,14,0.22)');
+    fade.addColorStop(0, 'rgba(26,22,14,0.48)');
+    fade.addColorStop(0.38, 'rgba(26,22,14,0.23)');
     fade.addColorStop(1, 'rgba(26,22,14,0.0)');
     ctx.fillStyle = fade;
     ctx.fillRect(0, 0, 48, 48);
-    const g = new T.PlaneGeometry(0.69, 0.93).rotateX(-Math.PI / 2);
+    const g = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const m = new T.MeshBasicMaterial({ map: B.toTexture(canvas), transparent: true, depthWrite: false });
-    const batch = new T.InstancedMesh(g, m, count);
+    const batch = new T.InstancedMesh(g, m, (count + events.actors.length) * 3);
     batch.count = 0;
     batch.frustumCulled = false;
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -130,38 +318,76 @@ RT.createPedestrians = function (scene, map, quality) {
   }
 
   function update(dt, camera) {
-    active = 0;
+    active = shadows.count = 0;
+    clock += dt;
     for (const p of people) {
-      p.travel += p.pace * dt;
+      const { path } = p;
+      const step = dt * path.pace * (1 + 0.056 * Math.sin(clock * 0.79 + path.phase));
+      p.travel += step;
       const d = p.d + p.travel * p.dir;
-      const [cx, cz] = point(p.path, d);
-      if ((cx - camera.x)**2 + (cz - camera.z)**2 + camera.y**2 > reach**2) {
+      const [x,z] = point(path, d, p.offset);
+      const distSq = (x - camera.x)**2 + (z - camera.z)**2 + camera.y**2;
+      if (distSq > reach**2) {
         p.visual?.root.removeFromParent();
         continue;
       }
-      const [ax, az] = point(p.path, d - 0.46);
-      const [bx, bz] = point(p.path, d + 0.46);
-      const length = Math.hypot(bx - ax, bz - az) || 1;
-      const dx = (bx - ax) / length, dz = (bz - az) / length;
-      const x = (ax + bx + 4*cx) / 6 - dz * p.offset;
-      const z = (az + bz + 4*cz) / 6 + dx * p.offset;
-      const y = ground(p.path, x, z);
-      rotation.setFromAxisAngle(up, Math.atan2(dx * p.dir, dz * p.dir));
-      p.visual ||= copyActor(p.look);
-      const { root, mixer, action } = p.visual;
-      if (!root.parent) scene.add(root);
-      root.position.set(x, y, z);
-      root.quaternion.copy(rotation);
-      root.scale.setScalar(p.scale);
-      const cycle = p.phase + p.travel / (p.look.stride * p.scale);
-      action.time = (cycle % 1) * p.look.clip.duration;
-      mixer.update(0);
-      matrix.compose(position.set(x, y + 0.004, z), rotation, scale.setScalar(p.scale));
-      shadows.setMatrixAt(active++, matrix);
+      const [ax, az] = point(path, d - 0.24, p.offset);
+      const [bx, bz] = point(path, d + 0.24, p.offset);
+      const y = ground(path, x, z);
+      const facing = Math.atan2((bx-ax)*p.dir, (bz-az)*p.dir);
+      const [tx,tz] = point(path, d + 1.7 * p.dir, p.offset);
+      const turn = U.wrapAngle(Math.atan2(tx-x,tz-z) - facing);
+      drawActor(p,x,y,z,facing,distSq,step,turn);
     }
-    shadows.count = active;
+    for (const p of events.actors) {
+      const distSq = (p.x-camera.x)**2 + (p.z-camera.z)**2 + camera.y**2;
+      if (!p.visible || distSq > reach**2) {
+        p.visual?.root.removeFromParent();
+        continue;
+      }
+      drawActor(p,p.x,p.y,p.z,p.facing,distSq,0,0);
+    }
     shadows.instanceMatrix.needsUpdate = true;
   }
+
+  function drawActor(p,x,y,z,facing,distSq,step,turn) {
+    active++;
+    rotation.setFromAxisAngle(up, facing);
+    p.visual ||= copyActor(p);
+    const { root, mixer, action, head, base, feet, item } = p.visual;
+    const strideStep = root.parent ? Math.hypot(x-root.position.x,z-root.position.z) : step;
+    if (!root.parent) scene.add(root);
+    root.position.set(x, y, z);
+    root.quaternion.copy(rotation);
+    root.scale.setScalar(p.scale);
+    // Advance by distance on the actual lane, including side steps on bends.
+    p.phase = (p.phase + strideStep / (p.look.stride * p.scale)) % 1;
+    action.time = p.phase * p.look.clip.duration;
+    if (head) head.quaternion.copy(base);
+    mixer.update(0);
+    if (item) item.visible = distSq < (item.name === 'Sunglasses' ? 26 : 52)**2;
+    if (head) {
+      base.copy(head.quaternion);
+      // Look into the next bend, toward a walking partner, or into a shop.
+      const attention = U.clamp((Math.sin(clock * 0.98 + p.glance) - 0.20) * 1.25, 0, 1);
+      const gaze = attention * attention * (3 - 2 * attention);
+      head.rotateY(U.clamp(turn * 0.46 + (p.side ? p.side * 0.57 : -0.28) * (p.dir ?? 1) * gaze, -0.66, 0.66));
+      head.rotateX(gaze * (0.031 + 0.035 * Math.sin(clock * 5.1 + p.glance)));
+    }
+    matrix.compose(position.set(x, y + 0.004, z), rotation, scale.set(0.77*p.scale, 1, 0.97*p.scale));
+    shadows.setMatrixAt(shadows.count++, matrix);
+    if (distSq < 25**2) {
+      root.updateMatrixWorld(true);
+      for (const foot of feet) {
+        position.setFromMatrixPosition(foot.matrixWorld);
+        position.x -= Math.sin(facing) * 0.075;
+        position.z -= Math.cos(facing) * 0.075;
+        position.y = (p.path ? ground(p.path, position.x, position.z) : y) + 0.005;
+        matrix.compose(position, rotation, scale.set(0.26*p.scale, 1, 0.44*p.scale));
+        shadows.setMatrixAt(shadows.count++, matrix);
+      }
+    }
+  }
   update(0, {x: 0, y: 0, z: 0});
-  return { update, get active() { return active; }, riggedLooks: looks.size };
+  return { update, step:events.step, get active() { return active; }, riggedLooks: looks.size };
 };

@@ -173,7 +173,7 @@ RT.Vehicles = (function () {
         for (let i=0; i<vertices.count; i++) if (vertices.getY(i) < 0.24) vertices.setY(i, 0.24);
         geometry.computeBoundingSphere();
       }
-      const mesh = new T.Mesh(geometry, m); mesh.castShadow = !m.transparent; body.add(mesh);
+      const mesh = new T.Mesh(geometry, m); mesh.userData.finish = material.name; mesh.castShadow = !m.transparent; body.add(mesh);
     }
     for (const [side, mat] of [['L', blinkL], ['R', blinkR]]) {
       const lamp = (o) => K.isUnder(o, 'blinkF' + side) || K.isUnder(o, 'hero_rear_blink_' + side);
@@ -215,22 +215,41 @@ RT.Vehicles = (function () {
       spec: { roof: 1.5, wheel: 0.33, belt: spec.belt, L: spec.L, W: spec.W } };
   }
 
-  function trafficParts(source) {
+  function trafficParts(source, moving = false) {
     const K = RT.Kit;
-    const parts = K.mergeAtOrigin(source, (o) => !K.isUnder(o, 'hero_'));
+    const parts = K.mergeAtOrigin(source, o => !K.isUnder(o, 'hero_') &&
+      !(moving && K.isUnder(o, 'wheel_') && o.material.name !== 'Rubber'));
+    const paint = new RT.Build.Batch();
     const keep = [];
     const details = new RT.Build.Batch();
     const identity = new T.Matrix4();
     for (const part of parts) {
       const { material, geometry } = part;
-      if (['Paint', 'Glass', 'HeroGlass', 'Rubber'].includes(material.name)) {
+      if (material.name === 'Paint' || material.name === 'Seam') {
+        // Match the broad pillar band to the actual body color on each car.
+        paint.addGeometry(geometry,identity,material.name === 'Paint' ? 0xffffff : 0xe0e1e3);
+        geometry.dispose();
+      } else if (['Glass', 'HeroGlass', 'Rubber'].includes(material.name)) {
         keep.push(part);
       } else {
-        details.addGeometry(geometry, identity, material.color.getHex());
+        if (material.name === 'Trim') {
+          const pos = geometry.attributes.position;
+          for (let i=0;i<pos.count;i++) if (pos.getY(i)<.23) pos.setY(i,.23);
+        }
+        details.addGeometry(geometry, identity, material.name === 'Rim' ? 0x7c8996 : material.color.getHex());
         geometry.dispose();
       }
     }
     const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.51, metalness: 0.13 });
+    const enamel = new T.MeshStandardMaterial({vertexColors:true});
+    enamel.name = 'Paint';
+    const paintGeo = paint.build(enamel).geometry;
+    const { position, color } = paintGeo.attributes;
+    for (let i=0;i<position.count;i++) {
+      const shade = color.getX(i) * RT.U.clamp(.41+position.getY(i)*.67,.5,1.04);
+      color.setXYZ(i,shade,shade,shade);
+    }
+    keep.push({material:enamel,geometry:paintGeo});
     mat.name = 'Body details';
     keep.push({ material: mat, geometry: details.build(mat).geometry });
     return keep;

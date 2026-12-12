@@ -549,26 +549,31 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
   #hud > * { pointer-events: none; }
   #hud #permit, #hud #mapbox, #hud #objective, #hud #instructor, #hud #toasts, #hud #confetti { display: none; }
   #hudButtons, #alert, #dash, #touchGuide { position: static; transform: none; }
-  #hudButtons { grid-area: 1 / 4; }
+  #hudButtons { grid-area: 1 / 4; position: relative; inset: auto; flex-direction: row; gap: 6px; }
   /* Next turn: a small pill beside the pause button. The stop alert keeps the left side. */
   #app #hud #objective {
     display: flex; position: static; transform: none; grid-area: 1 / 1 / 2 / 4; justify-self: end;
-    max-width: min(100%, 64cqw); padding: 5px 10px 5px 6px; border-radius: 12px;
+    max-width: 100%; padding: 5px 10px 5px 6px; border-radius: 12px;
     background: rgba(15,33,52,.88); box-shadow: none; font-size: 15px;
   }
   #app #hud #objective:empty { display: none; }
   #app #hud #objective.gold { background: rgba(138,93,0,.92); }
-  #objective .obj-step { font-size: 15px; gap: 8px; min-width: 0; }
+  #objective .obj-step { font-size: 15px; gap: 8px; min-width: 0; max-width: 100%; }
   #objective .obj-step .turn, #objective .obj-step em { flex: none; }
   #objective .obj-step .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   /* While the stop alert is up it gets the room it needs: the pill shortens its street
      name, and on a narrow screen it shows only the turn arrow and the distance. */
   #app #hud:has(#alert.show) #objective { max-width: calc(100% - 212px); }
   @container game (max-width: 520px) {
+    /* Keep the full width of the directions pill on upright phones. */
+    #cameraBtn { position: absolute; top: calc(100% + 6px); right: 0; }
+    #objective .obj-step .txt { white-space: normal; }
+    #app #hud #toasts { max-width: calc(100% - 106px); }
     #app #hud:has(#alert.show) #objective { max-width: 100%; }
+    #app #hud #alert.show { max-width: calc(100% - 96px); white-space: normal; line-height: 1.15; }
     #app #hud:has(#alert.show) #objective .txt { display: none; }
   }
-  #pauseBtn { width: 46px; height: 46px; font-size: 23px; background: rgba(15,33,52,.88); color: white; pointer-events: auto; touch-action: manipulation; }
+  #pauseBtn, #cameraBtn { width: 46px; height: 46px; font-size: 23px; background: rgba(15,33,52,.88); color: white; pointer-events: auto; touch-action: manipulation; }
   #alert {
     display: none; grid-area: 1 / 1 / 2 / 4; justify-self: start; gap: 8px;
     color: white; background: rgba(15,33,52,.88); border-radius: 12px; padding: 5px 10px 5px 6px;
@@ -820,6 +825,7 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
 #dash .limit { width: 50px; }
 #hudButtons .icon-btn { display: grid; place-items: center; background: var(--dark); color: white; }
 #hudButtons .icon-btn:hover { background: #164573; }
+#app.in-cockpit #cameraBtn { color: #081f38; background: #37deff; }
 #hudButtons .icon { width: 21px; height: 21px; }
 #pauseBtn .icon { fill: currentColor; }
 #instructor .bubble { background: #f9fcfff7; border-radius: 13px; font-size: 15px; color: #102845; }
@@ -829,7 +835,7 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
   #mapbox { width: 190px; padding: 0; }
   #minimap { width: 180px; height: 180px; border: 4px solid #ffffffed; margin: auto; box-shadow: 0 6px 22px #0d192d40; }
   #street { color: #0c2747; font-size: 14px; padding: 6px 2px; }
-  #hudButtons { top: 240px; right: 34px; flex-direction: row; }
+  #hudButtons { top: 240px; right: 14px; flex-direction: row; }
   #toasts { top: auto; bottom: 22px; left: auto; right: 18px; align-items: flex-end; max-width: calc(50% - 155px); transform: none; }
   .toast { font-size: 15px; }
   #alert { top: 95px; bottom: auto; padding: 7px 16px 7px 10px; font-size: 16px; border-radius: 14px; }
@@ -853,8 +859,9 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
   }
   @media (max-width: 740px) {
     #hud #permit, #hud #mapbox, #hud #instructor { display: none; }
-    #hudButtons { bottom: 100px; top: auto; }
-    #objective { max-width: calc(100% - 18px); width: max-content; }
+    #hudButtons { bottom: auto; top: 14px; }
+    #objective { top: 68px; bottom: auto; max-width: calc(100% - 18px); width: max-content; }
+    #alert.show { top: 150px; }
     #toasts { bottom: 160px; max-width: 95vw; }
   }
   @media (max-height: 510px) {
@@ -1012,3 +1019,15 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
   .log-actions { display: none; }
   .log-head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Rear camera and live, in-car instruments. Keep the speed readout accessible. */
+#scene.reverse-view { transform: scaleX(-1); }
+#scene.reverse-view ~ #hud #instructor { visibility: hidden; }
+#app.in-cockpit #hud #dash {
+  position: absolute; clip-path: inset(50%); width: 1px; height: 1px;
+  padding: 0; overflow: hidden; white-space: nowrap; pointer-events: none;
+}
+@media (pointer: fine) and (min-width: 901px) {
+  #app.in-cockpit #instructor { max-width: min(370px, calc(50vw - 25vh - 20px)); }
+}
+.lg.works { border-radius: 3px; background: repeating-linear-gradient(135deg,#ee7317 0 4px,#fff 4px 7px); border: 1px solid #bd5810; }

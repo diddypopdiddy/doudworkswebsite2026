@@ -31,6 +31,7 @@ RT.createProgress = function (categories, goal, questions, notes, reflections) {
     p.finished = raw.finished === true && p.complete && count(raw.hours) >= hours;
     p.hours = p.finished ? hours : count(raw.hours, hours - 1);
     p.extraStops = Math.max(count(raw.extraStops), count(raw.hours) - p.hours);
+    if (RT.roadworkSites?.includes(raw.roadwork)) p.roadwork = raw.roadwork;
     p.score = count(raw.score ?? 100, 100);
     // Counts logged by older versions never issued a warning.
     p.redWarning = raw.redWarning === true && !p.finished;

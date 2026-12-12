@@ -1,8 +1,8 @@
 {
   "product": "The AI Road Test",
   "edition": "Permit Drive",
-  "release": "2026-12-12-permit-drive-43-practice",
-  "previousRuntimeManifestSHA256": "82c4791ec233f2fe5a66b8242128c673900f6a455ed1f8d56eac189eca3cef88",
-  "runtimeManifestSHA256": "394a00a333d75838d061cabe0f2542c640242358d1e46f492dde772568dde38f",
+  "release": "2026-12-12-permit-drive-46-practice",
+  "previousRuntimeManifestSHA256": "394a00a333d75838d061cabe0f2542c640242358d1e46f492dde772568dde38f",
+  "runtimeManifestSHA256": "bf3b04112c85efcf660ced9d427184fc12d748f675808349a19c5676907f82b2",
   "runtimeManifestFormat": "SHA-256 per file, two spaces, sorted relative path, LF; release.json excluded"
 }
