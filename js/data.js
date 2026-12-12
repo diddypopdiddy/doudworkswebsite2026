@@ -240,15 +240,16 @@ export const APPS = [
   },
   {
     id: "dry-eye-clinical-support", name: "Clinical", title: "Dry Eye Clinical Decision Support", icon: "dry-eye-clinical-support.svg",
-    preview: "premier-eye-clinical-platform.png", kind: "Custom build · Staff access required", color: "#6d8588",
-    summary: "A prototype where an eye care team can practice explaining a sample case before talking with a patient.",
+    preview: "premier-eye-clinical-platform.png", kind: "Interactive demo · Fictional cases", color: "#6d8588",
+    summary: "Try seven sample cases, switch between technician and doctor, or rehearse a conversation with a fictional patient.",
     inquiry: true,
     story: {
       problem: "How can staff practice a patient conversation while keeping clinical decisions with the doctor?",
-      built: "I built a prototype that pairs a rules-based review with a voice practice tool for staff.",
-      use: "Staff can rehearse an explanation using a sample case. A doctor reviews the clinical decisions.",
+      built: "I built two workspaces for an eye care team. One guides case review and the other lets staff practice conversations.",
+      use: "Send a sample case for review, switch roles to inspect it, then try a practice scenario. Refresh the demo to clear your work.",
     },
-    staffLink: "https://premier-eye-clinical-platform.diddypopdiddy.chatgpt.site",
+    href: "/dry-eye/", action: "Try the demo",
+    note: "Clinical rules are awaiting physician review. Use fictional details only.",
   },
   {
     id: "jmcd-hair-extension-preview", name: "JMCD Studio", title: "JMCD Hair Extension Preview Studio", icon: "jmcd-hair-extension-preview.svg",
