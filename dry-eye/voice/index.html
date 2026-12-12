@@ -1,7 +1,7 @@
 <!doctype html><html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G9VRidN3GSiyOy+O3xR8XBysrXJ8HG2zx4iGYU0nG4g='; style-src 'unsafe-inline'; connect-src https://dry-eye-public-voice.diddypopdiddy.chatgpt.site; media-src blob:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nS8fRUqmWikluN5FijNn4euvzPkCFvKUZhXAqPygnwQ='; style-src 'unsafe-inline'; connect-src https://dry-eye-public-voice.diddypopdiddy.chatgpt.site; media-src blob:; form-action 'none'; base-uri 'none'">
 <title>Voice practice · Dry eye demo</title>
 <style>
 *{box-sizing:border-box}
@@ -27,6 +27,7 @@ audio{width:100%;display:block;margin-top:.6rem;height:44px}
 small{display:block;color:#405d6a;font-size:.88rem}
 .recording{background:#ae3242}
 #status{margin:.8rem 0;min-height:1.5em;font-size:.95rem}
+#retry{margin-bottom:1rem}
 #answer,#review{margin:.9rem 0;padding:1rem;background:#eff4f8;border-radius:.8rem}
 #answer p{color:#163c48;margin:.3rem 0}
 #status:empty{display:none}
@@ -52,6 +53,7 @@ small{display:block;color:#405d6a;font-size:.88rem}
 <div class="actions"><button type="button" id="send" disabled>Send</button><button type="button" class="alt" id="discard">Discard</button></div>
 </section>
 <p id="status" role="status" aria-live="polite">Checking voice availability…</p>
+<button type="button" class="alt" id="retry" hidden>Check connection again</button>
 <section id="answer" aria-label="Patient reply" hidden><strong>AI patient</strong><p id="transcript"></p><audio id="reply" controls aria-label="Play the AI patient reply"></audio></section>
 <small>Up to 3 turns a day per network, subject to shared limits. This demo doesn’t save audio or transcripts. <a href="/dry-eye/">Try typed practice</a> anytime.</small>
 </section></main><script>(() => {
@@ -70,11 +72,17 @@ const demoReplies={
 };
 const $=id=>document.getElementById(id);
 const btn=$('record'), sample=$('sample'), send=$('send'), drop=$('discard'), scene=$('scenario'), consent=$('confirm');
-const preview=$('preview'),audio=$('reply'),meter=$('meter');
+const preview=$('preview'),audio=$('reply'),meter=$('meter'),retry=$('retry');
 const microphone=Boolean(navigator.mediaDevices?.getUserMedia&&(window.AudioContext||window.webkitAudioContext));
 const limit=8;
 let stream,context,processor,clip,controller,timer,nonce=0,allowed=false,recording=false,requesting=false,pending=false;
 let availability='Checking voice availability…';
+function unavailable(){
+ allowed=false;
+ availability='Couldn’t connect to voice. Check your connection or try typed practice.';
+ retry.hidden=false;
+ tell(availability);
+}
 function tell(t){$('status').textContent=t}
 function state(){
  const locked=!allowed||!consent.checked||pending||requesting;
@@ -253,7 +261,8 @@ send.onclick=async()=>{
    if(id!==nonce)return;
    if(!response.ok){
     if(response.status===429){allowed=false;availability='Voice limit reached. You can still try typed practice.';tell(availability)}
-    else tell(response.status===400?'Please record a new reply.':'Voice couldn’t answer. Try typed practice for now.');
+    else if(response.status===400)tell('Please record a new reply.');
+    else unavailable();
     return;
    }
    const reply=await response.json();
@@ -262,10 +271,13 @@ send.onclick=async()=>{
    const bytes=Uint8Array.from(atob(reply.audio),c=>c.charCodeAt(0));
    audio.src=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));
    $('answer').hidden=false;$('transcript').textContent=String(reply.text||'');
-   tell('Reply ready. Press Play if it doesn’t start automatically.');
+   const line=$('transcript').textContent.trim();
+   tell(line && !/[.!?…]["”’']?$/.test(line)
+    ? 'The reply may have ended early. This demo limits response length.'
+    : 'Reply ready. Press Play if it doesn’t start automatically.');
    void audio.play().catch(()=>{});
   }
- }catch(error){if(id===nonce)tell(error.name==='AbortError'?'Voice took too long. Try typed practice.':'Couldn’t reach voice. Try typed practice.')}
+ }catch{if(id===nonce)unavailable()}
  finally{clearTimeout(deadline);if(id===nonce){controller=null;pending=false;state()}}
 };
 consent.onchange=()=>{if(!consent.checked)clear();ready()};
@@ -275,6 +287,9 @@ $('prompt').textContent=questions[scene.value];
 window.addEventListener('pagehide',()=>{clear();consent.checked=false;ready()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(recording||requesting)){clear();tell('Recording discarded.')}});
 async function check(){
+ retry.hidden=true;
+ availability='Checking voice availability…';
+ ready();
  if(local){
   $('badge').textContent='Offline mock · No live AI';
   $('disclosure').textContent='Use fictional details. Nothing leaves this browser. The reply is scripted.';
@@ -287,10 +302,11 @@ async function check(){
    const s=res.ok?await res.json():null;
    allowed=s?.enabled===true&&s.seconds===8;
   }catch{allowed=false}finally{clearTimeout(timeout)}
-  availability='Live voice is unavailable. Please try typed practice.';
+  if(!allowed)unavailable();
  }
  ready();
 }
+retry.onclick=()=>{if(!allowed&&!retry.hidden)void check()};
 void check();
 })();
 </script></body></html>
