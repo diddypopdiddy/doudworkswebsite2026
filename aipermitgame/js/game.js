@@ -751,7 +751,7 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     steerChoice = choice;
     $('chooseTilt').setAttribute('aria-pressed', String(choice === 'tilt'));
     $('chooseTouch').setAttribute('aria-pressed', String(choice === 'touch'));
-    document.querySelector('.mobile-intro').textContent = choice === 'tilt' ?
+    document.querySelector('.mobile-intro .steering-copy').textContent = choice === 'tilt' ?
       'Turn sideways and tilt to steer. Hold to go, lift to brake.' :
       'Hold the center to go. Slide to steer and lift to brake.';
   }
