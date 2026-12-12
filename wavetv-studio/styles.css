@@ -265,3 +265,6 @@
 .project-card-move .button{min-height:44px;}.board-move-status{margin:0 0 16px;}.board-move-recovery{margin-bottom:12px;}
 .project-stage-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:1px solid var(--line);padding:14px;margin:0 0 24px;background:var(--cream);}
 .project-stage-actions .help{max-width:520px;}.production-board .board:focus-visible{outline:2px solid var(--green);outline-offset:3px;}
+
+.studio-release-notice{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:center;padding:.55rem 1rem;background:#e4f3e9;color:#163a29;border-bottom:1px solid #a8cbb3;font-size:.9375rem}
+.studio-release-notice button{font-size:inherit}

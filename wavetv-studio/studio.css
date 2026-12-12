@@ -289,3 +289,11 @@
 .segment-workspace .segment-plan{min-width:0}.segment-log{min-width:0}.log-mobile-tabs{display:none}.log-entry{padding:.8rem 0;border-block-start:1px solid var(--line);overflow-wrap:anywhere}.log-entry header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem}.log-entry p{white-space:pre-wrap;margin:.3rem 0}.log-entry blockquote{margin:.3rem 0;padding-left:.6rem;border-left:2px solid var(--blue)}.log-reply{padding-left:1rem}.log-entry details{margin:.4rem 0}.unread-mark{display:inline-block;width:.65rem;height:.65rem;margin-left:.45rem;border-radius:50%;background:var(--leaf)}.segment-log .episode-form{margin-bottom:1rem}
 @media(max-width:800px){.segment-workspace{display:block}.log-mobile-tabs{display:flex;gap:.5rem;margin:.6rem 0}.segment-workspace[data-mobile-pane=log]>.segment-plan,.segment-workspace[data-mobile-pane=plan]>.segment-log{display:none}.log-mobile-tabs [aria-pressed=true]{font-weight:bold;text-decoration:underline}}
 .idea-response-card{display:grid;gap:.45rem;align-content:start;min-width:0}.idea-response-card>.idea-note{width:100%}.idea-response-card>button[aria-pressed=true]{background:var(--green);color:white}.idea-response-card>small{font-size:.9rem}.idea-more summary{padding:.5rem;cursor:pointer}.idea-more[open] button{display:block;margin:.25rem}
+
+/* Owner transfer is separate from the segment editor and its autosave. */
+.segment-owner-control{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .85rem;margin:.65rem 0 1rem}
+.segment-owner-current{margin:0;overflow-wrap:anywhere}
+.segment-owner-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;max-width:100%}
+.segment-owner-actions select{max-width:100%;min-height:2.5rem}
+.segment-owner-dialog{width:min(27rem,calc(100% - 2rem))}
+.segment-owner-dialog .actions{justify-content:flex-end;gap:.5rem}

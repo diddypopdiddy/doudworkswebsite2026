@@ -4,3 +4,11 @@
 .demo-controls .demo-reset,.demo-controls .demo-switch{margin:0;background:#fff;color:#123b29;border:1px solid #41745a;padding:5px 9px;min-height:34px;white-space:nowrap}
 .demo-controls .demo-switch{background:#0b4429;color:white}
 .demo-loading{margin:3rem auto;max-width:40rem;padding:0 20px}
+@media screen and (max-width:780px){
+ .episode-home .sheet-row>.type-label,.episode-home .sheet-row>.crew-stack{grid-column:2/-1;min-width:0}
+ .episode-home .sheet-row>.episode-number{align-self:start}
+ .demo-banner{padding:8px 12px;gap:6px;font-size:13px;line-height:1.45}
+ .demo-controls{gap:6px;justify-content:space-between;flex:1 1 316px}
+ .demo-controls .button{padding:6px 9px;font-size:13px;min-height:38px}
+}
+@media print{.demo-banner{display:none}}
