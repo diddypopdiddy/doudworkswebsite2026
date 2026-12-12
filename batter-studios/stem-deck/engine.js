@@ -1,4 +1,4 @@
-import { alignedPosition } from './stretch-worklet.js';
+import { alignedPosition } from './stretch-worklet.js?v=sc1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const valid=(x,lo,hi,fallback=lo)=>Number.isFinite(+x)?clamp(+x,lo,hi):fallback;
 const volume=x=>valid(x,0,1.5);
@@ -7,7 +7,7 @@ const MB=1024*1024, budget=640*MB;
 const memoryMessage='This mix is too large to play safely. Eject another deck or load a shorter section.';
 const cancelled=()=>new DOMException('Track load cancelled','AbortError');
 const stereo={channelCount:2,channelCountMode:'explicit',channelInterpretation:'speakers'};
-const stretchURL=new URL('./stretch-worklet.js',import.meta.url);
+const stretchURL=new URL('./stretch-worklet.js?v=sc1',import.meta.url);
 const zero=()=>new Float32Array(count);
 const monotone=(param,value,ctx)=>param.setTargetAtTime(value,ctx.currentTime,.006);
 const contextError='Audio unavailable. Open in an up-to-date browser on HTTPS.';
@@ -145,6 +145,26 @@ export class Deck {
     m._send({type:'load',i:this.i,frames,stems,levels:this._levels()},transfer);
     return this;
   }
+  checkSplitCapacity() {
+    const next=(Math.round(this.duration*this.mixer.ctx.sampleRate)+3)*4*2*2;
+    const total=this.mixer.decks.reduce((n,d)=>n+(d===this?next:Math.max(d._bytes,this.mixer._loads[d.i]?.bytes||0)),0);
+    if(total>budget)throw Error('Not enough memory. Eject a deck and retry.');
+    return next;
+  }
+  promote(stems) {
+    if(this.stemNames.length!==1||this.stemNames[0]!=='mix')throw Error('The current mix changed.');
+    const samples=Math.round(this.duration*this.mixer.ctx.sampleRate)+3;
+    if(stems.length!==4||stems.map(s=>s.name).join(',')!=='drums,bass,other,vocals'||
+       stems.some(s=>s.left.length!==samples||s.right.length!==samples||!(s.scale>0&&Number.isFinite(s.scale))))
+       throw Error('Incomplete separation. Full mix ready.');
+    const bytes=this.checkSplitCapacity(),names=stems.map(s=>s.name);
+    const mix=this._stems.get('mix');
+    const transfer=stems.flatMap(s=>[s.left.buffer,s.right.buffer]);
+    this.mixer._send({type:'promote',i:this.i,stems},transfer);
+    this.stemNames=names;this._bytes=bytes;
+    this._stems=new Map(names.map(n=>[n,{...mix,solo:false}]));
+    for(const pad of this._pads)if(pad)pad.levels=names.map(()=>pad.levels[0]);
+  }
   _toggle(playing) {
     if(!this.loaded)return false;
     if(playing && this.position>=this.duration-1e-7)this._stamp(this.loop?.start||0);
@@ -249,7 +269,8 @@ export class Mixer {
     if(this._initializing) {this._resume();return this._initializing;}
     const Context=globalThis.AudioContext||globalThis.webkitAudioContext;
     if(!Context)throw new Error(contextError);
-    this.ctx=new Context({latencyHint:'interactive'});
+    try{this.ctx=new Context({latencyHint:'interactive',sampleRate:44100});}
+    catch{this.ctx=new Context({latencyHint:'interactive'});}
     this._resume();
     this._initializing=this._configure().catch(e=>{
       this.ctx?.close().catch(()=>{});this.ctx=null;this.node=this.bus=null;this._initializing=null;throw e;

@@ -54,7 +54,7 @@ function slider(input,v=result(input)) {
 function result(el){return el.valueAsNumber}
 async function init(){
  if(!mixer){
-   boot??=import('./engine.js').then(({Mixer})=>{mixer=new Mixer();mixer.onError=err=>notify(err.message,true); return mixer;}).catch(()=>{boot=null;throw Error('Audio engine unavailable. Reload Stem Deck.');});
+   boot??=import('./engine.js?v=sc1').then(({Mixer})=>{mixer=new Mixer();mixer.onError=err=>notify(err.message,true); return mixer;}).catch(()=>{boot=null;throw Error('Audio engine unavailable. Reload Stem Deck.');});
    await boot;
  }
  await mixer.init();
@@ -76,7 +76,7 @@ function assign(s){
  </div>
  <div class="scope">
    <canvas class="wave" role="slider" aria-label="Seek in deck ${s.label}" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" tabindex="0"></canvas>
-   <button data-act="open" class="drophere"><b>${ico('sound')}Drop a track</b><span>or select an audio file</span></button>
+   <button data-act="open" class="drophere"><b>${ico('sound')}Drop a track</b><span>Auto-split into four stems</span></button>
    <div class="zoom">${button('zoomout',ico('minus'),'Zoom out')}${button('zoomin',ico('plus'),'Zoom in')}</div>
    <div class="job" hidden><div><b></b><span></span></div><progress max="1"></progress></div>
  </div>
@@ -115,7 +115,7 @@ function assign(s){
  <div class="stem-bank">
    <div class="section-line">
      <h3>Stems</h3><span class="stem-mode"></span><span class="spacer"></span>
-     ${button('files','Import','Import aligned stem files','import',false)}
+     ${button('files','Import…','Optional: load your own stems','import',false)}
      ${button('reset',ico('reset'),'Reset stem mutes, solos and levels','reset')}
    </div>
    <div class="stem-list"></div>
@@ -145,6 +145,8 @@ function assign(s){
     const k=t.dataset.act;
     if(k==='open'){ q('.upload').click();return;}
     if(k==='swap'){switchDeck((s.i+2)%4);return;}
+    if(k==='split'){enqueue(s);return;}
+    if(k==='cancelSplit'){stopSplit(s);return;}
     if(k==='files'){await importStems(s);return;}
     if(k==='eject'){if(await replaceable([s],true))unload(s);return;}
     if(!live(s))return;
@@ -178,7 +180,7 @@ function assign(s){
     e.preventDefault(); el.classList.remove('drag');
     const fs=[...e.dataTransfer.files]; if(fs.length===1){await onLoadFile(fs[0]);return;}
     if(fs.length===2){await loadFiles([[s,fs[0]],[opposite(s),fs[1]]]);return;}
-    notify('Drop one song here or two for the pair. For individual stems, choose Import.',true);
+    notify('Drop one song here or two for the pair.',true);
  }));
  el.addEventListener('input',safe(e=>{
    const t=e.target;if(t.type!=='range'||!live(s))return;
@@ -304,7 +306,7 @@ function paintStems(s){
 }
 function buildStems(s){
  const el=$('.stem-list',s.root),loaded=live(s);
- const list=loaded?Object.keys(s.stems).sort((l,r)=>stemOrder.indexOf(l)-stemOrder.indexOf(r)):stemOrder.slice(0,6);
+ const list=loaded?Object.keys(s.stems).sort((l,r)=>stemOrder.indexOf(l)-stemOrder.indexOf(r)):['drums','bass','vocals','other'];
  el.innerHTML=list.map((k,i)=>{
    const n=esc(stemText(s,k)), tag=esc(k), a=`${n} on ${s.label}`;
    return `<div class="strip" data-name="${tag}" ${k==='piano'&&!s.manifest?.synthetic?'title="Some keyboards may be in Other. Listen to both."':''}>
@@ -315,8 +317,9 @@ function buildStems(s){
    </div>`;
  }).join('');
  if(loaded&&list.length===1&&list[0]==='mix'){
-   const t=document.createElement('p');t.className='mix-help';
-   t.textContent='Import aligned stems for individual faders.';el.appendChild(t);
+   const t=document.createElement('div');t.className='split-status';
+   t.innerHTML='<span role="status" class="split-state"></span><button data-act="split">Split stems</button><progress aria-label="Split progress"></progress>';
+   el.appendChild(t);paintSplit(s);
  }
  paintStems(s);
 }
@@ -361,7 +364,8 @@ function refresh(s){
  s.refs.wave.tabIndex=loaded?0:-1;s.refs.wave.setAttribute('aria-valuemax',loaded?String(d.duration.toFixed(3)):'0');
  $('.drophere',el).hidden=loaded||busy;$('.zoom',el).hidden=!loaded;
  $('.eject',el).hidden=!loaded||busy;$('.load',el).disabled=busy;$('.import',el).disabled=busy;
- $('.stem-mode',el).textContent=loaded?(s.stems.mix?'Full mix':s.manifest.synthetic?'Demo':'Imported'):'';
+ $('.stem-mode',el).textContent=loaded?(s.stems.mix?'Full mix':s.manifest.synthetic?'Demo':s.manifest.automatic?'Auto · 4':'Imported'):'';
+ paintSplit(s);
  const job=$('.job',el);job.hidden=!busy;$('.scope',el).classList.toggle('splitting',!!(busy&&loaded));$('.job b',el).textContent=s.message||'Preparing track…';
  $('.job span',el).textContent=s.progress>0?`${Math.round(100*s.progress)}%`:'';
  if(s.progress>0)s.refs.progress.value=s.progress;else s.refs.progress.removeAttribute('value');
@@ -410,6 +414,7 @@ async function pad(s,i){
 }
 function editPad(s,n){
  const c=s.slots[n];if(!c)return;
+ sheet.dataset.padOwner=s.label+':'+n;
  sheet.innerHTML=`<h2 id="dialog-title">Layer ${s.label}${n+1}</h2><p>${formatTime(c.start)} · ${c.beats} beat${c.beats===1?'':'s'}. These levels change the saved layer, not the main track.</p>
  ${Object.keys(c.gains).map(k=>`<label class="layer-edit"><span>${esc(stemText(s,k))}</span><input type="range" class="slide" min="0" max="1.5" step=".01" value="${c.gains[k]}" data-clip="${esc(k)}"><output>${db(c.gains[k])}</output></label>`).join('')}
  <div class="buttons"><button class="accept" data-close>Done</button></div>`;
@@ -476,6 +481,11 @@ async function recipe(){
 
 function unload(s){
  if(s.busy)return;
+ stopSplit(s);s.generation++;s.splitNote='';s.noSplit=false;
+ s.lastSource=null;s.lastDraw=null;
+ const wave=s.refs.wave;
+ wave.getContext('2d').clearRect(0,0,wave.width,wave.height);
+ wave.setAttribute('aria-valuenow','0');wave.removeAttribute('aria-valuetext');
  mixer?.unload(s.i);
  Object.assign(s,{source:null,manifest:null,error:'',message:'',stems:{},region:null,slots:[null,null,null],cue:0,edited:false});
  buildStems(s);for(let j=0;j<3;j++)paintPad(s,j);refresh(s);
@@ -509,9 +519,115 @@ function fail(s,g,e){
  refresh(s);notify(`${s.label}: ${s.error}`,true);
 }
 function start(s,text,source){
+ stopSplit(s);s.splitNote='';s.noSplit=false;
  const g=++s.generation;
  Object.assign(s,{source,busy:true,decoding:false,message:text,progress:0,error:''});refresh(s);return g;
 }
+// One on-device model at a time, even when a pair is dropped together.
+// Jobs retain their source generation and manifest: no late event can install
+// stale stems on an ejected deck or a replacement mix with the same filename.
+const pending=[];
+let running=null;
+function paintSplit(s){
+ const holder=$('.split-status',s.root); if(!holder)return;
+ const job=s.auto;
+ const label=job?.message||s.splitNote||'Full mix ready';
+ const progress=$('progress',holder),button=$('button',holder);
+ $('.split-state',holder).textContent=label;
+ progress.hidden=!job;
+ if(job?.completed>0){progress.max=job.total;progress.value=job.completed;}
+ else progress.removeAttribute('value');
+ button.textContent=job?'Cancel':'Split stems';
+ button.dataset.act=job?'cancelSplit':'split';
+ button.setAttribute('aria-label',button.textContent+' on '+s.label);
+ button.hidden=!!s.noSplit;
+ button.disabled=s.busy;
+}
+function current(j){return j.s.auto===j&&j.s.generation===j.g&&j.s.manifest===j.m}
+function finish(j,reason='',permanent=false){
+ if(!current(j))return;
+ const s=j.s;
+ j.worker?.terminate();clearTimeout(j.timer);
+ const index=pending.indexOf(j);if(index>=0)pending.splice(index,1);
+ if(running===j)running=null;
+ s.auto=null;s.splitNote=reason;s.noSplit=permanent;paintSplit(s);
+ queueMicrotask(runNext);
+}
+function stopSplit(s){
+ if(s.auto)finish(s.auto,'Split stopped. Full mix ready.');
+}
+function enqueue(s) {
+ if(!live(s)||!s.stems.mix||s.auto||s.busy||!s.manifest?.mix)return;
+ const j={s,g:s.generation,m:s.manifest,message:running?'Queued · full mix ready':'Preparing separator…'};
+ s.auto=j;s.noSplit=false;pending.push(j);paintSplit(s);runNext();
+}
+function rejectSize(s) {
+ const small=/Android|iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||navigator.deviceMemory<=4;
+ const limit=small?5:10;
+ if(deck(s).duration>limit*60)return 'Full mix only. Split up to '+limit+' min on this device.';
+ if(mixer.ctx.sampleRate!==44100)return 'Full mix only. This browser needs 44.1 kHz playback for splitting.';
+ return '';
+}
+async function runNext(){
+ if(running||!pending.length)return;
+ const j=running=pending.shift(),s=j.s,d=deck(s);
+ const limit=rejectSize(s);
+ if(limit)return finish(j,limit,true);
+ const budget=()=>d.checkSplitCapacity();
+ const arm=()=>{clearTimeout(j.timer);j.timer=setTimeout(()=>finish(j,'Split timed out. Full mix ready.'),5*60*1000);};
+ try{
+  budget();arm();
+  j.message='Reading song…';paintSplit(s);
+  // Decode the original at the mixer's rate only for the active job. Queued
+  // decks retain a file handle and their playable packed mix, not float copies.
+  const input=await j.m.mix.arrayBuffer();if(!current(j))return;
+  let source=await mixer.ctx.decodeAudioData(input);if(!current(j))return;
+  if(source.length!==Math.round(d.duration*44100))throw Error('Track length changed.');
+  const l=source.getChannelData(0).slice(),r=source.numberOfChannels>1?source.getChannelData(1).slice():l;
+  source=null;
+  const w=j.worker=new Worker(new URL('./separator.js?v=sc1',import.meta.url),{type:'module'});
+  w.onerror=()=>finish(j,'Couldn’t start the separator. Try a current desktop browser.');
+  w.onmessageerror=()=>finish(j,'Split interrupted. Full mix ready.');
+  w.onmessage=({data:m})=>{
+   if(!current(j))return;
+   if(m.type==='progress'){
+    arm();
+    let message=m.message;
+    if(m.total){
+     j.began??=performance.now();
+     message='Splitting 4 stems…';
+     if(m.completed>0){
+      const seconds=Math.ceil((performance.now()-j.began)/1000/m.completed*(m.total-m.completed));
+      message+=' '+Math.floor(100*m.completed/m.total)+'% · ~'+(seconds<60?seconds+'s':Math.ceil(seconds/60)+'m')+' left';
+     }
+    }
+    Object.assign(j,{message,completed:m.completed,total:m.total});paintSplit(s);return;
+   }
+   if(m.type==='fail'){finish(j,m.message);return;}
+   if(m.type!=='done')return;
+   try{
+    budget();
+    const previous=s.stems.mix;
+    d.promote(m.stems);
+    s.stems=Object.fromEntries(d.stemNames.map(k=>[k,{...previous,solo:false}]));
+    s.manifest.automatic=true;s.manifest.split=true;
+    for(let i=0;i<s.slots.length;i++){
+     const pad=s.slots[i];if(!pad)continue;
+     pad.gains=Object.fromEntries(d.stemNames.map(k=>[k,pad.gains.mix??1]));
+     if(popup.open&&sheet.dataset.padOwner===s.label+':'+i)editPad(s,i);
+     paintPad(s,i);
+    }
+    finish(j);buildStems(s);refresh(s);
+    notify(s.label+' · Four stems ready.');
+   }catch(e){finish(j,e.message||'Couldn’t apply stems. Full mix ready.');}
+  };
+  w.postMessage({song:[l,r]},l===r?[l.buffer]:[l.buffer,r.buffer]);
+ }catch(e){
+  finish(j,e.name==='NotSupportedError'?'Full mix only. Use a current desktop browser.':e.message||'Split unavailable. Full mix ready.');
+ }
+}
+
+
 async function loadFiles(pairs){
  if(pairs.some(([,file])=>file.size>180*1024*1024))throw Error('Each song must be under 180 MB.');
  if(!await replaceable(pairs.map(([s])=>s)))return;
@@ -520,7 +636,7 @@ async function loadFiles(pairs){
   const g=start(s,'Decoding…',file.name);
   try{
    await install(s,{title:nameOfFile(file),mix:file,key:'',bpm:120,offset:0},g);
-   notify('Use Edit grid to set the original BPM and key.');
+   if(g===s.generation)enqueue(s);
   }catch(e){fail(s,g,e);}
  }));
 }
@@ -572,7 +688,7 @@ async function importStems(s){
  const choices=stemOrder.slice(0,-1);
  sheet.innerHTML=`<form id="import-form">
    <h2 id="dialog-title">Import stems · ${s.label}</h2>
-   <p>Choose two to six files exported from the same starting point. Use the same tempo and duration. No automatic separation or analysis.</p>
+   <p>Optional: use two to six files of the same duration and start time. For a single song, choose Load instead.</p>
    <div class="fields"><label>Original BPM<input type="number" required step="any" min="20" max="400" name="bpm" placeholder="e.g. 102"></label><label>Key<select name="key"><option value="">Not sure</option>${keys.map(k=>`<option>${k}</option>`).join('')}</select></label></div>
    <label class="choose">Choose stem files<input type="file" required multiple accept="audio/*,.flac,.wav,.mp3,.aiff,.ogg,.m4a" name="files"></label>
    <div class="assignments"></div><p class="problem" role="alert"></p>
@@ -724,8 +840,8 @@ function guide(){
  sheet.innerHTML=`<h2 id="dialog-title">Play Stem Deck</h2>
    <ol>
     <li><b>Start with the demo.</b> Load demo pair, use Rhythm + keys, then Play both. Ride the crossfader between the rhythm section on A and the keyboards and percussion on B.</li>
-    <li><b>Load.</b> Drop a full mix onto either deck, then set BPM and key in Edit grid. Audio stays in this browser.</li>
-    <li><b>Import.</b> Choose two to six aligned stems for individual control. Automatic separation requires the Mac app.</li>
+    <li><b>Drop a song.</b> Play immediately. Drums, bass, vocals and other instruments separate automatically, one song at a time. Audio stays on your device. The first split downloads a 27 MB separator; full songs can take several minutes.</li>
+    <li><b>Stems.</b> Cancel keeps the full mix. Split stems retries. Guitar and keys share Other, and some sound may bleed across faders. Import… optionally loads your own files. <a href="./ml/NOTICE.txt" target="_blank" rel="noopener">Model &amp; licenses</a>.</li>
     <li><b>Shape a mix.</b> M mutes; S solos one or more stems. Drag the knobs up or sideways. Double-click a knob or slider to reset it. Left and Right follow the crossfader; Thru bypasses it.</li>
     <li><b>Line up the beat.</b> Click a waveform or scrub the bottom strip to seek. Edit grid corrects BPM, first beat, key and cue. Sync sets tempo and beat phase once against the opposite deck and starts if it’s playing. A live drummer can drift. Match changes pitch by semitones to the other root note, not the chords or major/minor mode.</li>
     <li><b>Loop and layer.</b> Pick a beat count. Tap a blank circle to save the audible stems, or save four beats without an active loop. Change the main mix, then tap the circle again to launch or stop that layer. Tap its beat label to mix the saved parts. Layers keep playing when a deck pauses.</li>
@@ -736,6 +852,7 @@ function guide(){
  $('[data-close]',sheet).onclick=()=>popup.close();popup.showModal();
 }
 function go(){
+ popup.addEventListener('close',()=>{delete sheet.dataset.padOwner});
  for(const s of state){assign(s);assignChannel(s);buildStems(s);}
  for(const s of state){for(let n=0;n<3;n++)paintPad(s,n);refresh(s);}
  switchDeck(0);switchDeck(1);

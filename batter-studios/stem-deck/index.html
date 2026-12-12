@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; media-src blob:; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src blob:; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="canonical" href="https://www.vincedoud.com/batter-studios/stem-deck/">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#16191c">
   <title>Stem Deck</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=sc1">
+  <script type="module" src="./app.js?v=sc1"></script>
 <link rel="stylesheet" href="../rack-theme.css">
 <link rel="icon" type="image/svg+xml" href="../mark.svg">
 </head>
@@ -48,7 +48,7 @@
      </section>
      <div id="right" class="side"></div>
    </main>
-   <footer><span id="service">Browser · Manual stems</span><span class="spacer"></span><span id="shortcut">Space · Play / pause &nbsp; &nbsp; Esc · Stop all &nbsp; &nbsp; ? · Guide</span></footer>
+   <footer><span id="service" class="online">Auto split · On device</span><span class="spacer"></span><span id="shortcut">Space · Play / pause &nbsp; &nbsp; Esc · Stop all &nbsp; &nbsp; ? · Guide</span></footer>
    <div id="toast" role="status" aria-live="polite" hidden></div>
    <dialog id="popup" aria-labelledby="dialog-title"><div id="sheet"></div></dialog>
    <noscript>Enable JavaScript to use this instrument.</noscript>

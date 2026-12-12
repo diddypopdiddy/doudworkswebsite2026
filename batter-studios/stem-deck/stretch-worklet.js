@@ -177,6 +177,17 @@ export class StemTransport {
     if(!t)return;
     const v=t.v;
     switch(msg.type) {
+      case 'promote': {
+        // Replace samples in place, not the voices. This retains every playhead,
+        // loop seam, stretch phase, mute ramp, and quantized layer start.
+        for(const voice of [v,...t.clips]){
+          if(!voice)continue;
+          voice.stems=msg.stems;
+          voice.current=new Float64Array(msg.stems.length).fill(voice.current[0]);
+          voice.levels=new Float64Array(msg.stems.length).fill(voice.levels[0]);
+        }
+        break;
+      }
       case 'play': v.play();break;
       case 'pause': v.stop();break;
       case 'seek': v.reset(msg.at*sr);break;

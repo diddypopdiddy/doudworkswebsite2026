@@ -1,0 +1,26 @@
+Stem Deck: on-device music source separation
+This free browser demo analyzes a local stereo mix to estimate drums, bass,
+vocals and other instruments. Processing is local. The app fetches only its
+own program, runtime and model assets. No example or training songs shipped.
+
+SCNet by Weinan Tong, Jiaxu Zhu, Jun Chen, Shiyin Kang, Tao Jiang, Yang Li,
+Zhiyong Wu and Helen Meng. SCNet: Sparse Compression Network for Music Source
+Separation (ICASSP 2024), https://arxiv.org/abs/2401.13276 .
+MIT model and weights, copyright (c) 2024 starrytong, see SCNet-LICENSE.txt.
+Author's confirmation: https://github.com/starrytong/SCNet/issues/35
+Original release as distributed by Roman Solovyev, ZFTurbo/Music-Source-Separation-Training v.1.0.6:
+scnet_checkpoint_musdb18.ckpt SHA-256 1bc0d1abb20bfdf966dcd07637bafd03e4bc13653d09ef18bc9b3e342eafe2aa
+Converted and compacted by audiojs. Source model card, training-data caveat
+and attribution: https://huggingface.co/audiojs/scnet/tree/e71bcdb42bce1d62b7fae25ba90fcbcf90f73f46
+scnet.int8.onnx SHA-256 98228931494151762a1c4ab1ec7899a894b1f81fd4a509921a9d2f9bacc50845
+The model author trained on MUSDB18-HQ (Rafii et al., 2019); that training
+dataset has its own educational-use terms. It is not included. No rights
+over songs processed by the user are implied.
+
+ONNX Runtime Web 1.30.0 by Microsoft, MIT. See ORT-LICENSE.txt and ORT-NOTICES.txt.
+https://www.npmjs.com/package/onnxruntime-web/v/1.30.0
+npm tarball sha512-q0y+JrrtukXSzsBWEMccVfqX25LRmosXHF+CaRJmg8pZClzcV7svNc4rKY3jL02Vb7QmRMDs1SigqR4CXAfKYQ==
+SHA-256 of unmodified runtime files:
+219e6a1fc8a9938268d18efca3c91d310bd2f4a59bbd13744df5b2b7fc6cee3b  ort.wasm.min.mjs
+e13f7f94fc51b4ca72b12faeb1ee95f4ace6dfbc8939bc718aabdc0a27c4299b  ort-wasm-simd-threaded.mjs
+3398c10d07d229bd91b364548e130e0e51a8e5704b88c7c083ebbeb78842dee2  ort-wasm-simd-threaded.wasm
