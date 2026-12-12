@@ -260,7 +260,7 @@ export const APPS = [
       built: "I made a studio for trying different lengths, colors and levels of fullness on one photo.",
       use: "A stylist and client can compare options together before choosing a look.",
     },
-    href: "https://jmcd-extension-preview.diddypopdiddy.chatgpt.site", action: "Open the studio",
+    href: "/jmcd/", action: "Open the studio",
   },
   {
     id: "bigcut-studio", name: "BigCut Studio", title: "BigCut Studio", icon: "bigcut-studio.svg",
