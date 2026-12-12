@@ -10,6 +10,8 @@ const extra = [
   ["ai-educator-playbook", "Teaching resources", "/resources/", "Slide decks and sample activities for your classroom."],
 ];
 const blurbs = {
+  "band-practice": "Turn a recording into a chord, bass and drum play-along.",
+  "chop-deck": "Chop samples and sequence beats on 16 pads.",
   "steady-spell": "Match sounds to letters and spell words from memory.",
   "moving-image": "Camera work, sound and editing in 12 parts.",
   "ai-road-test": "Drive through town and practice using AI responsibly.",
@@ -26,6 +28,8 @@ const blurbs = {
   "bigcut-studio": "Trim and arrange video clips with large buttons.",
 };
 const aliases = {
+  "band-practice": "music transposer transpose transcriber transcription chord guitar bass drums piano loop stem tempo",
+  "chop-deck": "mpc mcp beat maker drum machine drum pad sampler music production step sequencer",
   "steady-spell": "phonics spelling literacy reading sounds letters words vocabulary early learning",
   "moving-image": "film filmmaking framing audio lighting editing composition close up",
   "ai-road-test": "driving permit game verification",

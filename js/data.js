@@ -292,6 +292,31 @@ export const APPS = [
     },
     href: "https://bigcut-studio.diddypopdiddy.chatgpt.site", action: "Open editor",
   },
+  {
+    id: "chop-deck", name: "Chop Deck", title: "Chop Deck", icon: "chop-deck.svg",
+    kind: "Music project · Browser sampler", color: "#744b35",
+    summary: "An MPC-inspired sampler for chopping sounds across 16 pads and building beats on a step grid.",
+    inquiry: true,
+    story: {
+      problem: "I wanted to cut a track into playable pieces without setting up hardware or a full recording session.",
+      built: "I made a browser sampler with a waveform, 16 playable pads, a swingable sequencer and WAV export.",
+      use: "Start with the generated kit or load your own audio. Map it to the pads, then play or sequence a beat.",
+    },
+    note: "The starter kit is synthesized. Audio you load stays in your browser.",
+    href: "/chop-deck/", action: "Play Chop Deck",
+  },
+  {
+    id: "band-practice", name: "Band Practice", title: "Band Practice", icon: "band-practice.svg",
+    kind: "Music project · Local prototype", color: "#51465f",
+    summary: "Turn a recording into a play-along with estimated chords, bass notes and drum hits lined up under one playhead.",
+    inquiry: true,
+    story: {
+      problem: "Replaying the whole song makes it hard to isolate the part you’re trying to learn.",
+      built: "I built a Mac prototype that analyzes a recording and shows synchronized guitar, bass, drum and piano practice views.",
+      use: "Slow down a tough bar or loop it. Switch between the recording, a synthesized guide and an isolated part.",
+    },
+    note: "A look at the project for now. The working app and its audio library stay local.",
+  },
 ];
 
 export const ABOUT = {
