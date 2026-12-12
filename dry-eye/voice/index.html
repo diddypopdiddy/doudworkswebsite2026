@@ -1,0 +1,296 @@
+<!doctype html><html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G9VRidN3GSiyOy+O3xR8XBysrXJ8HG2zx4iGYU0nG4g='; style-src 'unsafe-inline'; connect-src https://dry-eye-public-voice.diddypopdiddy.chatgpt.site; media-src blob:; form-action 'none'; base-uri 'none'">
+<title>Voice practice · Dry eye demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top left,#dfefec,transparent 60%),#f1f6f8;color:#143749;font:1rem/1.5 system-ui,sans-serif;min-height:100svh}
+main{width:min(100% - 2rem,42rem);margin:auto;padding:clamp(1rem,4vw,3rem) 0}
+a{color:#09685d;font-weight:650;text-underline-offset:.18em}
+.card{margin-top:1rem;background:white;border:1px solid #c8dbe1;border-radius:1.15rem;padding:clamp(1rem,4vw,2rem);box-shadow:0 .75rem 2rem #1b496013}
+h1{font-size:clamp(1.9rem,6vw,2.5rem);letter-spacing:-.04em;margin:.3rem 0;line-height:1.15}
+p{margin:.45rem 0 1rem;color:#405d6a}
+.badge{font-size:.77rem;letter-spacing:.1em;color:#09685d;font-weight:750;text-transform:uppercase}
+label{display:block;font-weight:650;font-size:.95rem}
+select{font:inherit;padding:.65rem;width:100%;margin:.4rem 0 .6rem;color:inherit;background:white;border:1px solid #8ba6b0;border-radius:.5rem}
+.prompt{padding:1rem 1.1rem;margin:.3rem 0 .75rem;background:#e5f3f1;border-radius:.8rem}
+.prompt p{margin:.3rem 0 0;font-size:1.09rem;font-weight:550;color:#163c48}
+.consent{display:flex;gap:.65rem;align-items:flex-start;padding:.5rem 0;font-weight:500}
+.consent input{width:1.17rem;height:1.17rem;flex:none;accent-color:#09685d;margin:.17rem 0 0}
+.actions{display:flex;gap:.6rem;margin-top:.75rem;align-items:center;flex-wrap:wrap}
+button{font:inherit;font-weight:650;background:#09685d;color:white;padding:.68rem 1rem;border:0;border-radius:.55rem;min-height:46px;cursor:pointer}
+button.alt{background:#eaf1f5;color:#214759}
+button:disabled{opacity:.57;cursor:default}button:hover:enabled{filter:brightness(.95)}
+:focus-visible{outline:3px solid #cf6413;outline-offset:3px}
+audio{width:100%;display:block;margin-top:.6rem;height:44px}
+small{display:block;color:#405d6a;font-size:.88rem}
+.recording{background:#ae3242}
+#status{margin:.8rem 0;min-height:1.5em;font-size:.95rem}
+#answer,#review{margin:.9rem 0;padding:1rem;background:#eff4f8;border-radius:.8rem}
+#answer p{color:#163c48;margin:.3rem 0}
+#status:empty{display:none}
+#meter{height:.45rem;width:100%;accent-color:#09685d}
+[hidden]{display:none!important}
+@media(max-width:440px){.actions button{flex:1 1 100%}}
+</style></head>
+<body><main>
+<a href="/dry-eye/">← Dry eye demo</a>
+<section class="card" aria-labelledby="title">
+<div class="badge" id="badge">Staff practice · Public demo</div>
+<h1 id="title">Talk to an AI patient</h1>
+<p>Try one short exchange. Use a sample or record up to eight seconds, then listen to the patient’s response.</p>
+<label for="scenario">Situation</label><select id="scenario">
+<option value="frontDesk">Front desk · Appointment timing</option><option value="optician">Optical · Scheduling a fitting</option><option value="technician">Technician · Checking in</option>
+</select>
+<div class="prompt"><div class="badge">Fictional patient</div><p id="prompt"></p></div>
+<label class="consent"><input type="checkbox" id="confirm"><span id="disclosure">I’ll use fictional details only, with no names or patient information. When I select Send, OpenAI will process the audio.</span></label>
+<progress value="0" max="1" id="meter" aria-label="Microphone level" hidden></progress>
+<div class="actions"><button type="button" id="record" disabled>Start recording</button><button type="button" class="alt" id="sample" disabled>Use a sample reply</button></div>
+<section id="review" aria-label="Review your reply" hidden>
+<strong id="review-label">Your recording</strong><audio id="preview" controls aria-label="Play your reply before sending"></audio>
+<div class="actions"><button type="button" id="send" disabled>Send</button><button type="button" class="alt" id="discard">Discard</button></div>
+</section>
+<p id="status" role="status" aria-live="polite">Checking voice availability…</p>
+<section id="answer" aria-label="Patient reply" hidden><strong>AI patient</strong><p id="transcript"></p><audio id="reply" controls aria-label="Play the AI patient reply"></audio></section>
+<small>Up to 3 turns a day per network, subject to shared limits. This demo doesn’t save audio or transcripts. <a href="/dry-eye/">Try typed practice</a> anytime.</small>
+</section></main><script>(() => {
+'use strict';
+const base="https://dry-eye-public-voice.diddypopdiddy.chatgpt.site";
+const local=base==='local-preview';
+const questions={
+ frontDesk:'“I only have a little time before work. How long should I plan to be there?”',
+ optician:'“Can I get this today, or do I need to come in for a fitting?”',
+ technician:'“I’ve never been here before. What happens after I check in?”'
+};
+const demoReplies={
+ frontDesk:'Thanks for explaining. Is there a time that usually works better?',
+ optician:'That helps. Can you tell me what happens at the fitting?',
+ technician:'Okay, thanks. Is there anything I should bring with me?'
+};
+const $=id=>document.getElementById(id);
+const btn=$('record'), sample=$('sample'), send=$('send'), drop=$('discard'), scene=$('scenario'), consent=$('confirm');
+const preview=$('preview'),audio=$('reply'),meter=$('meter');
+const microphone=Boolean(navigator.mediaDevices?.getUserMedia&&(window.AudioContext||window.webkitAudioContext));
+const limit=8;
+let stream,context,processor,clip,controller,timer,nonce=0,allowed=false,recording=false,requesting=false,pending=false;
+let availability='Checking voice availability…';
+function tell(t){$('status').textContent=t}
+function state(){
+ const locked=!allowed||!consent.checked||pending||requesting;
+ btn.disabled=locked||!microphone;
+ btn.textContent=recording?'Stop recording':'Start recording';
+ btn.classList.toggle('recording',recording);
+ btn.hidden=!!clip||pending;
+ sample.disabled=locked;
+ sample.hidden=!!clip||recording||pending||requesting;
+ $('review').hidden=!clip;
+ send.disabled=locked||!clip;
+ drop.disabled=pending;
+ scene.disabled=recording||pending||requesting;
+ meter.hidden=!recording;
+}
+function ready(){
+ tell(!allowed?availability:!consent.checked?'Confirm above to try voice.':microphone?'Ready when you are.':'No microphone detected. You can use the sample reply.');
+ state();
+}
+function release(){
+ clearTimeout(timer);recording=false;
+ if(processor){processor.onaudioprocess=null;processor.disconnect();processor=null}
+ stream?.getTracks().forEach(track=>track.stop());stream=null;
+ if(context){void context.close().catch(()=>{});context=null}
+ meter.value=0;
+}
+function reset(player){
+ player.pause();
+ const previous=player.src;
+ player.removeAttribute('src');player.load();
+ if(previous?.startsWith('blob:'))URL.revokeObjectURL(previous);
+}
+function clear(){
+ nonce++;clip=null;controller?.abort();controller=null;pending=false;requesting=false;release();
+ reset(preview);reset(audio);
+ $('answer').hidden=true;$('transcript').textContent='';
+ state();
+}
+// A short synthesized “Let me check” for trying the exchange without a microphone.
+// Generate it locally, with no recording, uploaded fixture or remote speech service.
+function sampleSpeech(){
+ const rate=16000;
+ // Time in ms, pitch, amplitude, three vowel formants, aspiration, frication.
+ const frames=[
+ [0,130,0,340,1100,2650,0,0],[45,134,.28,340,1050,2730,0,0],
+ [92,142,.45,390,1380,2700,0,0],[128,152,.83,590,1890,2550,.018,0],
+ [178,155,.76,610,1870,2550,.018,0],[203,148,.40,430,1770,2710,0,0],
+ [214,144,0,370,1790,2750,0,0],[246,142,0,380,1790,2730,0,0],
+ [259,141,.05,350,1500,2510,0,.04],[279,137,.35,250,910,2150,0,0],
+ [327,136,.39,255,980,2210,0,0],[344,136,.53,270,1740,2550,0,0],
+ [375,134,.65,295,2290,2950,.018,0],[443,128,.54,275,2350,2930,.018,0],
+ [469,126,0,260,2080,2820,0,0],[532,130,0,320,1900,2600,0,0],
+ [537,144,0,340,1920,2580,.05,.50],[557,149,0,360,1930,2580,.025,.32],
+ [622,158,0,370,1860,2580,.025,.29],[650,159,.09,430,1850,2570,.10,.15],
+ [681,156,.75,565,1820,2530,.045,.03],[715,145,.95,625,1810,2530,.018,0],
+ [781,122,.88,610,1850,2500,.018,0],[829,108,.48,486,1980,2440,.03,0],
+ [850,100,.05,350,2100,2350,.01,0],[862,100,0,350,2100,2350,0,0],
+ [922,100,0,380,2050,2350,0,0],[925,100,0,410,2050,2350,.17,.23],
+ [939,100,0,440,1980,2450,.07,.08],[1010,100,0,440,1980,2450,0,0]];
+ let seed=548, phase=0, i=0, peak=.001;
+ const pcm=new Float32Array(rate*1.12);
+ function filter(bandwidth){
+  const r=Math.exp(-Math.PI*bandwidth/rate);
+  let last=0,older=0;
+  return (x,hz)=>{
+    const a=2*Math.PI*hz/rate;
+    const y=(1-r)*Math.sin(a)*2*x+2*r*Math.cos(a)*last-r*r*older;
+    older=last;last=y;return y;
+  }
+ }
+ const f1=filter(75),f2=filter(105),f3=filter(150),f4=filter(220),sh=filter(1200),sh2=filter(1550);
+ for(let k=0;k<frames.at(-1)[0]*16;k++){
+  const t=k/16;
+  while(t>frames[i+1][0])i++;
+  const a=frames[i],b=frames[i+1],p=(t-a[0])/(b[0]-a[0]);
+  const v=j=>a[j]+p*(b[j]-a[j]);
+  const noise=(seed=seed*16807%2147483647)/1073741824-1;
+  phase=(phase+v(1)/rate)%1;
+  const buzz=(Math.exp(-phase*28)-.0357)*10*v(2)+noise*v(6)*6;
+  const voiced=f1(buzz,v(3))+.49*f2(buzz,v(4))+.22*f3(buzz,v(5))+.08*f4(buzz,3570);
+  const hiss=(sh(noise,2650)+.52*sh2(noise,4180))*v(7);
+  pcm[k]=voiced+hiss;
+  peak=Math.max(peak,Math.abs(pcm[k]));
+ }
+ return pcm.map(v=>v*.82/peak);
+}
+
+function wave(pcm,len,sourceRate){
+ const n=Math.min(16000*limit,Math.floor(len*16000/sourceRate));
+ if(n<1600)throw Error('Speak for a moment before stopping.');
+ const b=new ArrayBuffer(44+n*2),v=new DataView(b);
+ const tag=(i,s)=>{for(let j=0;j<s.length;j++)v.setUint8(i+j,s.charCodeAt(j))};
+ tag(0,'RIFF');v.setUint32(4,36+n*2,true);tag(8,'WAVEfmt ');
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);
+ v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,n*2,true);
+ let peak=0;
+ for(let i=0;i<n;i++){
+  const x=Math.max(-1,Math.min(1,pcm[Math.floor(i*sourceRate/16000)]));
+  peak=Math.max(peak,Math.abs(x));v.setInt16(44+i*2,Math.round(x*32767),true);
+ }
+ if(peak<.003)throw Error('No sound detected. Check your microphone or use a sample reply.');
+ return b;
+}
+function review(buffer,label){
+ clip=buffer;
+ preview.src=URL.createObjectURL(new Blob([clip],{type:'audio/wav'}));
+ $('review-label').textContent=label;
+ tell('Play it back or send it to the AI patient.');state();
+}
+sample.onclick=()=>{
+ if(sample.disabled||pending||recording||requesting)return;
+ clear();
+ const pcm=sampleSpeech();
+ review(wave(pcm,pcm.length,16000),'Sample reply · “Let me check.”');
+};
+let stop=()=>{};
+btn.onclick=async()=>{
+ if(recording){stop();return}
+ if(btn.disabled||clip)return;
+ clear();
+ const id=nonce,Audio=window.AudioContext||window.webkitAudioContext;
+ requesting=true;tell('Allow microphone access to begin.');state();
+ try{
+  context=new Audio();
+  await context.resume();
+  if(id!==nonce)return;
+  const input=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1},video:false});
+  if(id!==nonce){input.getTracks().forEach(t=>t.stop());return}
+  stream=input;
+  const sourceRate=context.sampleRate,pcm=new Float32Array(Math.ceil(sourceRate*limit));
+  let len=0;
+  const inputNode=context.createMediaStreamSource(stream);
+  processor=context.createScriptProcessor(1024,1,1);
+  inputNode.connect(processor);processor.connect(context.destination);
+  requesting=false;recording=true;
+  stop=()=>{
+   if(id!==nonce||!recording)return;
+   release();
+   try{review(wave(pcm,len,sourceRate),'Your recording')}
+   catch(error){tell(error.message);state()}
+  };
+  processor.onaudioprocess=event=>{
+   if(!recording||id!==nonce)return;
+   const input=event.inputBuffer.getChannelData(0);
+   const count=Math.min(pcm.length-len,input.length);
+   let peak=0;
+   for(let i=0;i<count;i++)peak=Math.max(peak,Math.abs(input[i]));
+   meter.value=Math.min(1,peak*4);
+   pcm.set(input.subarray(0,count),len);len+=count;
+   if(len>=pcm.length)stop();
+  };
+  timer=setTimeout(stop,limit*1000);
+  tell('Recording… Stop when you finish, or wait for the eight-second limit.');state();
+ }catch{
+  if(id!==nonce)return;
+  requesting=false;release();state();tell('Couldn’t open the microphone. Check permission or use a sample reply.');
+ }
+};
+send.onclick=async()=>{
+ if(!clip||!consent.checked||pending||!allowed)return;
+ preview.pause();
+ const recording=clip;clip=null;reset(preview);pending=true;state();tell('Waiting for the patient…');
+ const id=++nonce;
+ controller=new AbortController();
+ const deadline=setTimeout(()=>controller?.abort(),25000);
+ try{
+  if(local){
+   await new Promise(resolve=>setTimeout(resolve,220));
+   if(id!==nonce)return;
+   $('answer').hidden=false;$('transcript').textContent=demoReplies[scene.value];audio.hidden=true;
+   tell('Preview reply. No audio was uploaded.');
+  }else{
+   const response=await fetch(base+'/api/voice/turn',{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+      signal:controller.signal,headers:{'Content-Type':'audio/wav','X-Voice-Scenario':scene.value,'X-Fictional-Only':'confirmed'},
+      body:recording});
+   if(id!==nonce)return;
+   if(!response.ok){
+    if(response.status===429){allowed=false;availability='Voice limit reached. You can still try typed practice.';tell(availability)}
+    else tell(response.status===400?'Please record a new reply.':'Voice couldn’t answer. Try typed practice for now.');
+    return;
+   }
+   const reply=await response.json();
+   if(id!==nonce)return;
+   if(reply.format!=='mp3'||!reply.audio)throw Error('Missing audio');
+   const bytes=Uint8Array.from(atob(reply.audio),c=>c.charCodeAt(0));
+   audio.src=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));
+   $('answer').hidden=false;$('transcript').textContent=String(reply.text||'');
+   tell('Reply ready. Press Play if it doesn’t start automatically.');
+   void audio.play().catch(()=>{});
+  }
+ }catch(error){if(id===nonce)tell(error.name==='AbortError'?'Voice took too long. Try typed practice.':'Couldn’t reach voice. Try typed practice.')}
+ finally{clearTimeout(deadline);if(id===nonce){controller=null;pending=false;state()}}
+};
+consent.onchange=()=>{if(!consent.checked)clear();ready()};
+drop.onclick=()=>{clear();tell('Recording discarded.')};
+scene.onchange=()=>{clear();$('prompt').textContent=questions[scene.value];ready()};
+$('prompt').textContent=questions[scene.value];
+window.addEventListener('pagehide',()=>{clear();consent.checked=false;ready()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(recording||requesting)){clear();tell('Recording discarded.')}});
+async function check(){
+ if(local){
+  $('badge').textContent='Offline mock · No live AI';
+  $('disclosure').textContent='Use fictional details. Nothing leaves this browser. The reply is scripted.';
+  allowed=true;
+ }else{
+  const checkController=new AbortController();
+  const timeout=setTimeout(()=>checkController.abort(),9000);
+  try{
+   const res=await fetch(base+'/api/voice/status',{credentials:'omit',cache:'no-store',redirect:'error',signal:checkController.signal});
+   const s=res.ok?await res.json():null;
+   allowed=s?.enabled===true&&s.seconds===8;
+  }catch{allowed=false}finally{clearTimeout(timeout)}
+  availability='Live voice is unavailable. Please try typed practice.';
+ }
+ ready();
+}
+void check();
+})();
+</script></body></html>
