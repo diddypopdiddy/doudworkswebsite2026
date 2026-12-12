@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; media-src blob:; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://www.vincedoud.com/batter-studios/stem-deck/">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#16191c">
+  <title>Stem Deck</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+<link rel="stylesheet" href="../rack-theme.css">
+<link rel="icon" type="image/svg+xml" href="../mark.svg">
+</head>
+<body>
+<nav data-batter-shell><a data-batter-home href="/batter-studios/">Batter Studios</a></nav>
+ <div class="chassis" id="app">
+   <header class="top">
+     <h1><svg width="35" height="30" viewBox="0 0 35 30" aria-hidden="true"><path d="M6 2h29l-5 7H1z" fill="#70ecdc"/><path d="M6 11.5h24l-5 7H1z" fill="#f1efdd"/><path d="M6 21h19l-5 7H1z" fill="#ffb65b"/></svg>STEM<span>DECK</span></h1>
+     <div class="header-choices segmented" aria-label="Choose mixer layout" role="group">
+       <button id="two" aria-pressed="true">2 decks</button><button id="four" aria-pressed="false">4 decks</button>
+     </div>
+     <div class="spacer"></div>
+     <button id="demo">Load demo pair</button>
+     <button id="record" aria-pressed="false" title="Record master output and save a WAV"><i></i><span>Record mix</span></button>
+     <a id="last-take" hidden>Last take</a>
+     <button id="guide" aria-label="Guide and keyboard shortcuts" title="Guide and keyboard shortcuts">?</button>
+   </header>
+   <main class="rack" aria-label="Mixing console">
+     <div id="left" class="side"></div>
+     <section class="mixer" aria-label="Mixer">
+       <div class="master">
+         <div class="row"><label for="master">Master</label><output id="master-db" for="master"></output></div>
+         <div class="peak" role="meter" id="output" aria-label="Master peak" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><i></i></div>
+         <input type="range" class="slide" min="0" max="1.5" value="0.8" step="0.01" aria-label="Master volume" id="master">
+       </div>
+       <div id="channels"></div>
+       <div class="cross">
+         <div class="row"><button id="to-a" aria-label="Fade left">A</button><button id="center" aria-label="Center the crossfader">Crossfader</button><button id="to-b" aria-label="Fade right">B</button></div>
+         <div class="recess"><input type="range" aria-label="Crossfader" id="crossfade" min="0" max="1" value="0.5" step="0.005"></div>
+       </div>
+       <div class="all">
+         <button id="all">Play both</button><button id="stop" title="Stop all decks and loop pads" aria-label="Stop all decks and loop pads"><span></span></button>
+       </div>
+       <button id="recipe" hidden>Rhythm + keys</button>
+     </section>
+     <div id="right" class="side"></div>
+   </main>
+   <footer><span id="service">Browser · Manual stems</span><span class="spacer"></span><span id="shortcut">Space · Play / pause &nbsp; &nbsp; Esc · Stop all &nbsp; &nbsp; ? · Guide</span></footer>
+   <div id="toast" role="status" aria-live="polite" hidden></div>
+   <dialog id="popup" aria-labelledby="dialog-title"><div id="sheet"></div></dialog>
+   <noscript>Enable JavaScript to use this instrument.</noscript>
+ </div>
+</body>
+</html>

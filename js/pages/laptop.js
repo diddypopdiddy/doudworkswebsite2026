@@ -1,6 +1,8 @@
 import { esc, scope, reducedMotion, easternNow, audioCtx, navigate, replaceDetailAddress } from "../util.js";
 import { openFinder } from "../finder.js";
-import { APPS, BOOKS, SITE } from "../data.js";
+import { APPS as APP_ROUTES, BOOKS, SITE } from "../data.js";
+// Older music detail URLs remain available without duplicating the folder.
+const APPS = APP_ROUTES.filter(app => !app.detailOnly);
 
 /* The laptop, opened: a Mac desktop. Each project is a folder on the desktop; open one and a Finder
    window shows its preview, what it is and the link. The dock has Finder, Music, Codex, Brave and the Trash.
@@ -156,7 +158,8 @@ export default {
 
     /* A project folder opens in a Finder window. */
     function openApp(id) {
-      const a = APPS.find((x) => x.id === id); if (!a) return;
+      const a = APP_ROUTES.find((x) => x.id === id); if (!a) return;
+      if (a.direct) { location.assign(a.href); return; }
       openId = id;
       appName.textContent = "Finder";
       markOpen("finder");
@@ -239,7 +242,7 @@ export default {
 
     function closeApp() {
       if (!openId) return false;
-      const id = openId; openId = null;
+      const id = APP_ROUTES.some(x => x.id === openId && x.detailOnly) ? "batter-studios" : openId; openId = null;
       setExpanded(false);
       folders.inert = false;
       win.hidden = true; win.innerHTML = "";

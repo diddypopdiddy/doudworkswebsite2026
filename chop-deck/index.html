@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#dcdcd4">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23212627'/%3E%3Cpath fill='%23ff6339' d='M5 27L11 9h5l-6 18zm8 0 6-18h5l-6 18zm8 0 6-18h5l-6 18z'/%3E%3C/svg%3E">
 <link rel="canonical" href="https://www.vincedoud.com/chop-deck/">
 <title>Chop Deck · Sampler &amp; sequencer</title>
@@ -195,12 +195,14 @@ dialog hr{width:100%;margin:2px 0;border:0;border-top:1px solid var(--hair)}
 @media(max-width:380px){body{padding-inline:2px}#case{padding-inline:9px}.pad strong{font-size:10.5px}#controls{gap:4px}.actions button{padding-inline:5px}#mast{justify-content:center}.mark{width:20px}h1{font-size:18px}.actions .icon{width:23px}#transport{padding:7px}#sourceLabel{max-width:34vw}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.pad.played{transform:none}}
 </style>
+<link rel="stylesheet" href="/batter-studios/rack-theme.css">
 </head>
 
 <body>
+<nav data-batter-shell><a data-batter-home href="/batter-studios/">Batter Studios</a></nav>
 <main id="case" data-app="chop-deck">
   <header class="bar" id="mast">
-    <div class="brand"><i class="mark"></i><h1>CHOP DECK</h1><small>STEREO<br>SAMPLER</small></div>
+    <div class="brand"><i class="mark"></i><h1>CHOP DECK</h1></div>
     <div class="session"><input id="title" aria-label="Project title" maxlength="52"><small id="status">ON DEVICE · DEMO KIT</small></div>
     <div class="cluster actions">
       <button class="icon" id="undo" aria-label="Undo" title="Undo (⌘ Z)" data-i="undo"></button>

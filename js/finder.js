@@ -10,8 +10,7 @@ const extra = [
   ["ai-educator-playbook", "Teaching resources", "/resources/", "Slide decks and sample activities for your classroom."],
 ];
 const blurbs = {
-  "band-practice": "Turn a recording into a chord, bass and drum play-along.",
-  "chop-deck": "Chop samples and sequence beats on 16 pads.",
+  "batter-studios": "Chop Deck · Stem Deck · Band Practice · Voice Takes",
   "steady-spell": "Match sounds to letters and spell words from memory.",
   "moving-image": "Camera work, sound and editing in 12 parts.",
   "ai-road-test": "Drive through town and practice using AI responsibly.",
@@ -28,8 +27,7 @@ const blurbs = {
   "bigcut-studio": "Trim and arrange video clips with large buttons.",
 };
 const aliases = {
-  "band-practice": "music transposer transpose transcriber transcription chord guitar bass drums piano loop stem tempo",
-  "chop-deck": "mpc mcp beat maker drum machine drum pad sampler music production step sequencer",
+  "batter-studios": "rack audio music transposer transpose transcriber transcription chords guitar bass drums piano loop looper stems tempo mpc mcp beats beat maker drum machine pads sampler music production step sequencer dj mixer mixing controller pitch shift bpm hum humming beatbox voice to midi",
   "steady-spell": "phonics spelling literacy reading sounds letters words vocabulary early learning",
   "moving-image": "film filmmaking framing audio lighting editing composition close up",
   "ai-road-test": "driving permit game verification",
@@ -48,8 +46,8 @@ const topics = {
   "Teaching resources": "teacher slides samples printables",
 };
 const normalize = s => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const custom = APPS.filter(a => a.story).map(a => ({
-  ...a, href: "/ai/" + a.id, image: "assets/media/" + a.icon, group: "builds",
+const custom = APPS.filter(a => !a.detailOnly && (a.story || a.direct)).map(a => ({
+  ...a, href: a.direct ? a.href : "/ai/" + a.id, image: "assets/media/" + a.icon, group: "builds",
 }));
 const book = b => ({ ...b, image: "assets/covers/" + b.id + "-shelf.webp", group: "teaching" });
 const catalog = [

@@ -1,0 +1,24 @@
+/* Opt-in only; tools retain their own dimensions, keyboard behavior and audio state. */
+[data-batter-shell], [data-batter-home], .bs-rack {
+  --bs-ink:#202323; --bs-ivory:#eeeade; --bs-orange:#ff774c; --bs-mint:#72e3c6;
+  --bs-gold:#ffd16b; --bs-rose:#ff9eae;
+  --bs-font:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --bs-mono:"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+}
+[data-batter-shell] {
+  box-sizing:border-box; display:flex; align-items:center; gap:12px; padding:4px 10px;
+  color:var(--bs-ivory); background:var(--bs-ink); border-bottom:1px solid #ffffff20;
+}
+a[data-batter-home] {
+  box-sizing:border-box; display:inline-flex; gap:9px; align-items:center; justify-content:center;
+  min-height:38px; padding:6px 12px; color:var(--bs-ivory); background:var(--bs-ink);
+  border-radius:5px; text-decoration:none; white-space:nowrap; font:700 15px/1.2 var(--bs-font);
+  letter-spacing:-.035em; touch-action:manipulation;
+}
+a[data-batter-home]::before {
+  content:""; background:var(--bs-orange); width:16px; height:14px;
+  clip-path:polygon(0 50%,43% 0,53% 12%,29% 42%,100% 42%,100% 58%,29% 58%,53% 88%,43% 100%);
+}
+a[data-batter-home]:hover {background:#343837;}
+a[data-batter-home]:focus-visible {outline:3px solid var(--bs-mint); outline-offset:-3px;}
+@media(forced-colors:active){a[data-batter-home]::before{content:"←";clip-path:none;background:none;}}
