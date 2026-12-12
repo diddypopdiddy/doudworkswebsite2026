@@ -1,0 +1,48 @@
+.pe-picker {width:min(640px,94vw);color:#f2f2f5; font-size:14px}
+.pe-picker section {padding:20px 22px 22px}
+.pe-picker h2 {margin:0; color:#fafafd; letter-spacing:-.02em; font-size:21px;font-weight:610}
+.pe-picker p {margin:6px 0 16px;color:#c5c5ce;font-size:14px;line-height:1.5}
+.pe-picker button.pe-close, .pe-picker header button {padding:5px}
+.pe-picker .pe-options {display:grid}
+.pe-picker .pe-options button {position:relative;min-height:55px;justify-content:flex-start; gap:13px; text-align:left; padding:10px 6px; white-space:normal;border-radius:0;border-top:1px solid #3d3d44}
+.pe-picker .pe-options button:hover {background:#343439}
+.pe-topic-icon {width:35px;height:35px;display:grid;place-items:center;flex:none;background:#313137;color:#f8b396;border-radius:6px}
+.pe-topic-icon .pe-icon {width:20px;height:20px}
+.pe-options button strong {font-size:14.5px; font-weight:580;display:block}
+.pe-options button small {display:block;color:#b9bbc6; font-size:12.5px;margin-top:2px;white-space:normal}
+.pe-picker .pe-action {margin-left:auto;display:inline-flex;font-size:12px;color:#ccd0dd;gap:7px;align-items:center;white-space:nowrap}
+.pe-picker .pe-action svg {width:14px}
+.pe-coach {--cue:#ffd274;display:flex;gap:10px;align-items:center;min-height:60px;padding:7px 14px;position:relative; border-bottom:1px solid #141416;background:#2c2b28;color:#f5f5fa}
+.pe-coach.pe-tutorial::after {content:'';position:absolute;left:0;bottom:0;height:2px;background:var(--cue);width:var(--progress);transition:width .18s}
+.pe-coach button {font-size:13px;color:#e3e3e8;border:1px solid #ffffff26;min-height:31px;padding:4px 10px}
+.pe-coach button:disabled {opacity:.52;cursor:default}
+.pe-coach button.pe-solid {background:var(--cue);color:#16201d;font-weight:600}
+.pe-coach button.pe-solid:hover:not(:disabled) {background:#cef9e9;color:#13201c}
+.pe-coach .pe-progress {white-space:nowrap;font-weight:600;color:var(--cue);font-variant-numeric:tabular-nums; font-size:14px;padding-inline:5px 13px;border-right:1px solid #ffffff29}
+.pe-coach .pe-instruction,.pe-coach .pe-message {flex:1; font-size:14px;line-height:1.4;min-width:0}
+.pe-coach strong {display:block;font-size:13px;color:var(--cue);font-weight:650}
+.pe-coach.pe-problem {background:#202c37;--cue:#94d6ff}
+.pe-coach.complete {background:#1e332d;--cue:#93ecc8}
+.pe-coach.complete>.pe-icon {width:26px;height:26px;color:var(--cue);margin:0 5px 0 8px}
+.pe-ring {position:fixed;pointer-events:none;z-index:225;border-radius:4px;outline:2px solid #ffda71;box-shadow:0 0 0 4px #0e0e10b3,0 0 18px #ffd16f57;background:#ffdb710d}
+.pe-ring span {position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);font:650 12px/1.2 Inter,system-ui,sans-serif;color:#221e12; background:#ffda71;padding:5px 9px;border-radius:4px;box-shadow:0 2px 6px #0008;white-space:nowrap}
+.pe-ring span::before {content:'';position:absolute;left:50%;bottom:100%;transform:translateX(-50%);border:6px solid transparent;border-bottom-color:#ffda71}
+.pe-ring.pe-above span {top:auto;bottom:calc(100% + 9px)}
+.pe-ring.pe-above span::before {top:100%;bottom:auto;border-bottom-color:transparent;border-top-color:#ffda71}
+.pe-ring.pe-drop {background:#ffdb7144}
+.pe-ring.miss {outline-width:4px;background:#fae39c35}
+@media(max-width:980px) {
+  .pe-coach {padding-inline:8px;gap:7px}
+  .pe-coach .pe-instruction,.pe-coach .pe-message {font-size:13px}
+  .pe-coach button {padding-inline:6px}
+  .pe-coach button svg {display:none}
+}
+@media(max-width:720px) {
+  .pe-top{position:sticky;top:0}
+  .pe-coach {flex-wrap:wrap}
+  .pe-coach .pe-instruction,.pe-coach .pe-message {order:3;flex-basis:100%}
+  .pe-picker section {padding:13px}
+  .pe-picker .pe-options button {gap:7px}
+  .pe-picker .pe-action {font-size:11px;gap:0}
+}
+@media(prefers-reduced-motion:reduce){.pe-coach.pe-tutorial::after{transition:none}}

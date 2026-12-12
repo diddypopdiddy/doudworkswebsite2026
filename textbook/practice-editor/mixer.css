@@ -1,0 +1,162 @@
+/* The master strip stays visible while additional audio tracks scroll. */
+.nle .nle-tlp.rv-mixer-open {
+  --rv-panel-width: min(var(--rv-mixer-width,166px), max(166px,27vw), 330px);
+  position: relative;
+  padding-right: var(--rv-panel-width);
+}
+.nle .rv-mixer {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--rv-panel-width);
+  display: flex;
+  flex-direction: column;
+  border-left: 2px solid #0c0d0e;
+  background: #202124;
+  color: #d7d9da;
+  font-size: 12px;
+}
+.nle .rv-mixer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 30px;
+  padding-left: 11px;
+  border-bottom: 1px solid #111;
+  background: #28292b;
+}
+.nle .rv-mixer-head strong { font-weight: 550; }
+.nle .rv-mixer-close { width: 30px; height: 28px; font-size: 18px; color: #acb0b4; }
+.nle .rv-mixer-close:hover { color: white; }
+.nle .rv-channels {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #626467 #191a1c;
+  overscroll-behavior: contain;
+}
+.nle .rv-channel {
+  flex: 0 0 82px;
+  width: 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border-right: 1px solid #101113;
+  background: #242629;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nle .rv-channel[data-id="master"] {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: #2b2d30;
+  box-shadow: -1px 0 #101113;
+}
+.nle .rv-channel-name {
+  flex: 0 0 24px;
+  padding: 3px 5px;
+  font-weight: 550;
+  border-bottom: 2px solid #499364;
+  background: #202123;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nle .rv-channel[data-id="master"] .rv-channel-name { border-color: #7291af; }
+.nle .rv-mix-switches {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  align-items: center;
+  flex: 0 0 33px;
+}
+.nle .rv-mix-switches button {
+  background: #35383c;
+  box-shadow: 0 1px 1px #111;
+  color: #d4d7da;
+  border-radius: 3px;
+  width: 25px;
+  height: 21px;
+  font-size: 11px;
+  font-weight: 650;
+}
+.nle .rv-mix-switches button:hover { background: #4e5258; }
+.nle .rv-solo[aria-pressed="true"] { background: #ecc350; color: #20190a; }
+.nle .rv-mute[aria-pressed="true"] { background: #cb433f; color: white; }
+.nle .rv-solo-excluded .rv-fader-body { opacity: .56; }
+.nle .rv-fader-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin: 4px 0 8px;
+  position: relative;
+}
+.nle .rv-fader {
+  appearance: none;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  align-self: stretch;
+  height: auto;
+  width: 27px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  cursor: ns-resize;
+  background: linear-gradient(90deg, #111 0 55%, #434448 55%) center / 4px 100% no-repeat;
+  border: none;
+  touch-action: none;
+}
+.nle .rv-fader:focus-visible { outline: 2px solid #9dbeef; }
+.nle .rv-fader::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 17px;
+  border: 1px solid #0d0e10;
+  border-radius: 3px;
+  background: linear-gradient(#d2d6db, #81848a 41%, #252628 42% 56%, #969a9e 57%, #666b73);
+  box-shadow: 0 1px 3px #080808;
+}
+.nle .rv-fader::-moz-range-thumb {
+  width: 24px;
+  height: 17px;
+  border: 1px solid #0d0e10;
+  border-radius: 3px;
+  background: linear-gradient(#d2d6db, #81848a 41%, #252628 42% 56%, #969a9e 57%, #666b73);
+}
+.nle .rv-db-scale { position: relative; width: 19px; color: #b1b5b9; font-size: 9px; line-height: 1; }
+.nle .rv-db-scale span { position: absolute; right: 0; transform: translateY(-50%); }
+.nle .rv-mix-meter {
+  position: relative;
+  width: 11px;
+  background: #101113;
+  outline: 1px solid #36383b;
+}
+.nle .rv-mix-meter::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #489966, #6bcc81 73%, #d9c455 77% 92%, #eb5f4b 95%);
+  clip-path: inset(calc(100% - var(--rv-level,0%)) 0 0);
+}
+.nle .rv-mix-meter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to top, transparent 0 3px, #15161966 3px 4px);
+}
+.nle .rv-gain {
+  flex: 0 0 23px;
+  margin: 3px 7px 7px;
+  background: #17181a;
+  border: 1px solid #34373a;
+  border-radius: 3px;
+  color: #d4d9dd;
+  font-size: 11px;
+}
+.nle .rv-gain:hover { background: #404348; color: white; }
+.nle .rv-silent .rv-gain { color: #ffb07e; }

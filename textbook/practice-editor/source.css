@@ -1,0 +1,174 @@
+/* Keep both viewers on the same baseline as the Media Pool or Inspector changes width. */
+.nle .rv-monitors {
+  flex: 1 1 0%;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  gap: 2px;
+  background: var(--n-line);
+}
+.nle .rv-monitors > .nle-panel {
+  display: flex;
+  flex: 1 1 0% !important;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  container: rv-viewer / inline-size;
+  background: var(--n-bg1);
+}
+.nle .rv-monitors .nle-ptb {
+  flex: none;
+  height: 31px;
+  padding: 0 5px;
+  flex-wrap: nowrap;
+  gap: 4px;
+  font-size: 12px;
+  background: var(--n-bg2);
+}
+.rv-monitors .nle-ptb .nle-vsep { display: none; }
+.rv-monitors .nle-ptb .nle-tc {
+  padding: 0 3px;
+  font: 500 12px/1.25 ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  letter-spacing: 0;
+  color: #e3e3e7;
+}
+.rv-monitors .nle-ptb :is(.rv-duration, .nle-duration) { color: var(--n-tx2); }
+.rv-monitors .nle-ptb .rv-duration.marked { color: #a3d3ff; }
+.rv-monitors .nle-tlname, .rv-monitors .rv-clip { font-size: 12px; color: #ebebef; }
+.nle .rv-monitors .nle-ptb .nle-dd { font-size: 11.5px; min-height: 26px; padding-inline: 4px; gap: 1px; }
+.nle .rv-monitors .nle-ptb .nle-ib { min-width: 26px; height: 26px; }
+.rv-monitors .rv-label { color: #c1c2c7; font-size: 12px; padding-inline: 3px; }
+.nle .rv-monitors .rv-clip-menu {
+  display: flex;
+  gap: 2px;
+  flex: 1 1 0%;
+  align-items: center;
+  justify-content: center;
+  height: 25px;
+  border-radius: 3px;
+  color: #acacb2;
+}
+.nle .rv-monitors .rv-clip-menu .nle-ico { width: 13px; }
+.nle .rv-monitors .rv-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 26px;
+  padding: 0 5px;
+  gap: 4px;
+  font-size: 12px;
+  color: #f0f0f3;
+  border-radius: 3px;
+  background: var(--n-bg4);
+}
+.nle .rv-monitors :is(.rv-clip-menu, .rv-switch):hover { color: white; background: #ffffff18; }
+.nle .rv-monitors .rv-switch .nle-ico { order: -1; width: 12px; }
+.nle .rv-monitors .rv-active .nle-ptb { box-shadow: inset 0 -2px var(--n-sel); }
+.nle .rv-monitors.rv-single .rv-active .nle-ptb { box-shadow: none; }
+.nle .rv-monitors .nle-canvas, .nle .rv-stage {
+  background: #151518;
+  min-height: 0;
+  flex: 1 1 auto;
+  position: relative;
+  overflow: hidden;
+}
+.nle .rv-monitors .nle-frame { background: #000; }
+.nle .rv-stage { cursor: grab; touch-action: none; }
+.nle .rv-stage:active { cursor: grabbing; }
+.nle .rv-stage :is(video, img, .rv-status) {
+  position: absolute;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  display: block;
+  border: 0;
+  border-radius: 0;
+  pointer-events: none;
+}
+.nle .rv-stage .rv-status {
+  display: grid;
+  text-align: center;
+  place-items: center;
+  color: #dadadd;
+  overflow-wrap: anywhere;
+}
+.nle .rv-stage audio, .nle .rv-stage .rv-status:empty { display: none; }
+.nle .rv-stage .rv-wave-display {
+  position: absolute;
+  inset: auto 8px 0;
+  height: min(44px, 22%);
+  background: #142922ed;
+  cursor: pointer;
+}
+.nle .rv-stage .rv-wave-display.rv-audio { inset-block: 8px; height: auto; pointer-events: none; }
+.nle .rv-stage .rv-wave { width: 100%; height: 100%; display: block; }
+.nle .rv-wave-head { position: absolute; inset-block: 0; width: 1px; background: var(--n-red); }
+.nle .rv-monitors .rv-wave-toggle.on { color: #ade1bd; }
+.rv-monitors .nle-scrub { flex: 0 0 23px; }
+.rv-rail { position: absolute; inset: 0 8px; }
+.rv-monitors .nle-scrub-line { background: #6b6b72; }
+.rv-rail .nle-scrub-line { left: 0; right: 0; }
+.rv-monitors .nle-scrub-range { background: #82afe5aa; min-width: 1px; }
+.rv-rail .nle-scrub-range::before, .rv-rail .nle-scrub-range::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: -3px;
+  width: 5px;
+  border: solid #cee5ff;
+  border-width: 1.5px 0 1.5px 2px;
+}
+.rv-rail .nle-scrub-range::after { border-width: 1.5px 2px 1.5px 0; right: 0; }
+.rv-rail .nle-scrub-range::before { left: 0; }
+.rv-scrub:focus-visible { outline: 2px solid #ffd21f; outline-offset: -2px; }
+.nle .rv-monitors .nle-transport {
+  height: 36px;
+  padding: 2px 7px 5px;
+  gap: 2px;
+  flex-wrap: nowrap;
+  border: none;
+}
+.nle .rv-monitors .nle-transport .nle-ib {
+  width: clamp(25px, 7cqw, 31px);
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border-radius: 3px;
+}
+.nle .rv-monitors .nle-transport .nle-jogdot { width: 5px; height: 5px; }
+.nle .rv-monitors .nle-transport .nle-tp-jog { gap: 0; }
+.nle .rv-monitors .nle-transport .nle-tp-c { gap: 2px; }
+.nle .rv-monitors .nle-transport .nle-tp-r { gap: 1px; }
+.nle .rv-monitors .nle-transport .nle-tp-r .nle-ico { stroke-width: 1.7; }
+.nle .rv-monitors .nle-transport .on { color: #ff8466; background: #ffffff0e; }
+.nle .rv-monitors .nle-transport .nle-tp-r .on { color: #acd9ff; background: #5d92d630; }
+.nle .rv-monitors .nle-transport button:disabled { opacity: .45; cursor: default; }
+.nle .rv-monitors .rv-paused-icon svg { display: none; }
+.nle .rv-monitors .rv-paused-icon::before { content: ''; width: 9px; height: 11px; border-inline: 3px solid; }
+@container rv-viewer (max-width: 450px) {
+  .nle .rv-monitors .nle-ptb { gap: 2px; }
+  .nle .rv-monitors .nle-ptb .nle-tc { font-size: 11px; }
+  .nle .rv-monitors .nle-ptb .rv-label { font-size: 11.5px; padding-inline: 1px; }
+  .nle .rv-monitors .nle-transport { padding-inline: 4px; }
+  .nle .rv-monitors :is(.nle-tp-jog, .nle-tp-c, .nle-tp-r) { gap: 0; }
+  .nle .rv-monitors .nle-transport .nle-jogdot { display: none; }
+}
+@container rv-viewer (max-width: 390px) {
+  .nle .rv-monitors .nle-ptb :is(.rv-duration, .nle-duration) { display: none; }
+  .nle .rv-monitors .nle-ptb .rv-duration.marked { display: inline; }
+  .nle .rv-monitors .nle-ptb:has(.rv-duration.marked) .nle-dd { display: none; }
+}
+@container rv-viewer (max-width: 330px) {
+  .nle .rv-monitors .nle-ptb .nle-dd, .nle .rv-monitors .nle-ptb .rv-label { display: none; }
+  .nle .rv-monitors .nle-transport { height: auto; flex-wrap: wrap; justify-content: space-evenly; }
+  .nle .rv-monitors .nle-transport .nle-tp-c { order: -1; flex-basis: 100%; justify-content: center; }
+}
+@container rv-viewer (max-width: 265px) {
+  .nle .rv-monitors .nle-ptb .rv-duration.marked { display: none; }
+}
+@container practice-editor (max-width: 600px) {
+  .nle .rv-monitors { min-height: 270px; }
+}

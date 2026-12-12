@@ -189,6 +189,302 @@
   T.monitor = label => el('div', { className: 'monitor' }, label ? el('span', { className: 'pill', text: label }) : null);
 
   /* ------------------------------------------------------------------ Page shell (B4) */
+  const repairs = [
+    ['8.06', 'I have no footage to practice with', 'Open the sample timeline in the Practice Editor. Match the sit across the wide shot and the medium shot. Replay the cut and check that the action happens only once.', 'no footage practice files zip sample footage download no clips need pack','files'],
+    ['8.17', 'My clips say “Media Offline”', 'Open the folder that holds your original clips. If it moved, reconnect the missing clips to that folder using Relink. Check one frame near the start and one near the end before you keep cutting.', 'offline red disconnected missing files relink cant find video red screen resolve'],
+    ['8.11', 'There’s a flash of black between clips', 'Zoom in at the flash. Check the lowest visible video track for a gap. Close it, then play across the join and check that the sound still lines up.', 'black screen gap space empty blank middle deleted'],
+    ['9.02', 'I can’t hear the voice over the music', 'Play the sentence with music muted. If the words are clear, bring the music back lower under the voice. Have someone repeat the last few words without reading captions.', 'voice quiet music loud too low buried narration ducking background song volume cant hear talking'],
+    ['6.07', 'The person does the same move twice', 'Stop on the last frame before the cut. In the next shot, find the same hand or body position. Start just after it. Play both shots. The move should happen once.', 'jumps sits twice choppy repeats double action match moving jerk weird cut'],
+    ['3.09', 'My subject looks blurry', 'Hold the camera still and choose the part that must be sharp, usually the near eye. Set focus there. Play a short test back and check the eye against the background.', 'out of focus soft fuzzy blurry blur auto focus not sharp'],
+    ['9.06', 'The sound is out of sync', 'Match a visible clap to the peak in the audio. Play a word near the end too. If it drifts again, check which take and recording you paired before making more cuts.', 'mouth lips voice delay late early lag off sync drift music video'],
+    ['1.03', 'I can’t find my footage', 'Start in the shared class folder. Find your shoot and take number. Open the clip there, then copy it to your project’s Source folder. Keep the original where it is.', 'lost footage shared drive file explorer class folder find files windows where'],
+    ['1.05', 'I need a copy without losing the original', 'Choose Copy on the source file, open your destination folder and choose Paste. Open the new file, then return to the first folder to check that both copies exist.', 'copy move drag drop paste duplicate'],
+    ['1.07', 'Which file do I turn in?', 'For a finished video, open the exported movie away from the editor and watch it. If your teacher asks for the editable project, include the project and its source material too.', 'submit turn in project versus video upload classroom deliver export file'],
+    ['2.01', 'I don’t know what my video should say', 'Finish the sentence “After seeing this, I want ___ to ___.” Choose one viewer and one thing they should know or do. Name one shot that will make that clear.', 'ideas brainstorm message purpose audience start idea'],
+    ['7.01', 'I don’t know what to film next', 'Sketch what happens just before and just after the important moment. Number the frames. For each one, label the shot size and the one change we need to see.', 'storyboard shot list shotlist plan what shots next script draw preproduction'],
+    ['7.03', 'Who needs to do what on set?', 'Name the person checking the frame, the person listening and the person directing the action. Before recording, each person names one thing that could spoil this take.', 'crew roles jobs team camera operator director group'],
+    ['3.01', 'The camera won’t record', 'Read the screen. Check the battery and remaining card space. Keep recorded clips intact. If the card is full, missing or locked, take the camera to your teacher for a checked card.', 'memory full battery sd card storage error cannot record wont turn on'],
+    ['3.02', 'Did we get the take?', 'Stop recording. Play the last clip on the camera. Check the first frame, the end of the action and a spoken line on headphones. Get another take if anything is missing.', 'playback record check camera red light recorded'],
+    ['3.03', 'Which shot size should I use?', 'Need the place? Go wide. Need the action? Try a medium. Need a small clue? Move closer. Ask a viewer to name what the shot showed them.', 'shot type close up wide medium ws ms cu ecu framing size'],
+    ['3.06', 'There’s too much space above the head', 'Tilt down slightly or move closer while keeping the eyes in view. Recheck the top edge when your subject sits up.', 'space above head cut off headroom'],
+    ['3.07', 'The person looks crowded', 'Leave more space in the direction they face or move. Play a few seconds to see whether they have room to keep going.', 'looking lead room nose space walks edge frame cramped'],
+    ['3.15', 'My shot is shaky', 'Set the camera on steady support. Record a locked version first, with a pause before and after the action. Compare a fixed background edge during playback.', 'wobbly jitter shake pan tilt tripod unstable shaky camera'],
+    ['4.01', 'The face is too dark or too bright', 'If a bright window is behind the person, turn them toward the light or change the angle. Check for detail in the face before you adjust exposure. Record a short test.', 'dark backlit silhouette exposure washed out overexposed underexposed bright window'],
+    ['4.04', 'The shadows look harsh', 'Try a larger or bounced light source. Keep the face in place and compare the shadow edge under the nose before and after.', 'hard shadows soft light soften face harsh'],
+    ['4.07', 'Everything looks orange or blue', 'Check a white object under the same light as your subject. Match white balance to that light. Keep the setting consistent for both angles and compare the shots.', 'colour color temperature tint blue yellow white balance warm orange'],
+    ['4.10', 'The background is distracting', 'Look at the edges and directly behind the head. Shift the camera or move one object. Have someone point to the first thing they see.', 'background messy distraction distracting composition pole head'],
+    ['5.03', 'The voice sounds far away or echoey', 'Move the microphone closer and keep it clear of clothing. Record the same line at both distances. Compare the words and room sound on headphones.', 'echo hollow distant far away muffled voice mic placement quiet room'],
+    ['5.04', 'The voice sounds crunchy', 'Have the speaker say the loudest line. If the meter hits the top, lower recording gain and record again. Play the new take on headphones. Lower playback volume alone cannot restore clipped words.', 'distortion distorted clipping crackle red loud gain fuzzy audio peak'],
+    ['5.05', 'There is a fan, hum or hiss in the recording', 'Listen in silence before rolling. Move away from the noise, move the mic closer and record a test sentence. Capture a stretch of the quieter room, too.', 'background noise noisy buzz hiss hum wind ac air conditioner fan'],
+    ['6.02', 'It looks like they turned around', 'Watch which edge the person exits. If they walk off screen right, show them entering from the left and continuing right unless the story shows a turn.', 'direction wrong way walks backwards left right screen flip reverse'],
+    ['6.08', 'I don’t have enough shots to edit', 'Film the whole action once in a wide shot. Repeat it closer, then get the detail that matters. Leave extra time either side so you can choose where to cut.', 'coverage what to shoot cutaway extra angles master takes'],
+    ['6.09', 'My stop motion is too fast or too slow', 'Keep the playback rate fixed. For slower movement, take more pictures with smaller moves over the same distance. For faster movement, space the positions farther apart. Play both.', 'stopmotion stop motion pictures photos animation frames speed slow fast fps'],
+    ['6.10', 'Something changes between takes', 'Freeze the two frames around the cut. Check hands, props and body position. Find a matching take or film a close-up that covers the mismatch.', 'continuity mistake bottle cup bag prop clothing changes'],
+    ['7.08', 'Where should the interview subject look?', 'Place the interviewer just beside the lens for an off-camera answer. Leave room on the side the speaker faces. Check their eyes, the background and the mic with one test line.', 'interview setup look at camera eyeline sit question profile'],
+    ['8.03', 'How do I get class footage into my project?', 'Copy the assigned takes from the class share to your Source folder. Compare the number of files and play a copy before you import. Leave the camera card with your teacher.', 'ingest import media usb sd shared folder footage download transfer'],
+    ['8.04', 'I’m lost in the editor', 'Find your source clips, the viewer and the timeline. Click a clip, then play the timeline. Check which picture changes so you know what you are watching.', 'davinci resolve layout editing timeline media pool viewer start panel disappeared'],
+    ['8.06', 'My clips are in the bin but won’t play in order', 'Put the clips on the timeline from left to right in story order. Move the playhead to the beginning of the first clip and play through the next cut.', 'place append drag import clips in order bin media pool timeline'],
+    ['8.08', 'I can’t see the whole timeline', 'Use the timeline zoom control to fit the sequence. Select the cut you need and zoom back in. Check that your running time stays the same.', 'zoom timeline too small tiny track fit view lost'],
+    ['8.10', 'I need to cut off the beginning or end', 'Drag the edge of the clip toward the part you want to keep. Play from just before the action. Leave enough time to see the move start and finish.', 'trim crop shorten beginning head tail ends cut length clip too long'],
+    ['8.11', 'I need to remove the middle of a clip', 'Split just before and just after the unwanted moment. Select only the middle piece. Remove it, close the gap and replay both the picture and sound.', 'cut out middle razor blade split delete remove mistake'],
+    ['8.14', 'Moving the video also moves the audio', 'Check whether the picture and sound are linked. If you only need a different picture, leave the voice linked and cover it on V2. Recheck sync after any separate move.', 'unlink linked sound detached audio video together separate'],
+    ['8.15', 'How do I put B-roll over someone talking?', 'Keep the speaking clip on V1 with its voice on A1. Place the detail on V2 over the words it explains. Play across both ends and listen for an uninterrupted sentence.', 'b roll broll overlay insert cutaway narration voice over voiceover talking cover'],
+    ['8.16', 'I need the picture to fade to black', 'Fade the end of the shot over black. Check the track underneath. If another picture shows through, move the end to a place with no image below.', 'fade out fade in black opacity dissolve transition'],
+    ['9.01', 'I can’t hear any sound', 'Play a clip you know has sound. Check headphones, output, track mute and solo. Watch the meters. If only one clip is silent, check that the source actually contains audio.', 'no audio sound silent muted cant hear headphones volume nothing missing audio'],
+    ['9.03', 'One clip is much louder than the next', 'Play the end of one line and the beginning of the next. Adjust the louder clip first. Replay without looking at the meters and listen for a jump.', 'uneven volumes levels normalize balance loudness'],
+    ['9.04', 'The sound clicks at the cut', 'Find the click with headphones. Try a short audio fade or crossfade. Play the join again and check that you kept both words intact.', 'pop click crossfade fade music audio'],
+    ['9.07', 'I hear two copies of the song', 'Listen to each sound track alone. Keep the clean master and mute the camera copy. Check the performer still lines up with the beat.', 'echo double music duplicated tracks mute performance song'],
+    ['10.04', 'I want to hear the next scene early', 'Start the incoming sound under the outgoing picture. Replay it and notice whether you can predict the next setting before you see it.', 'j cut jcut sound before video split edit'],
+    ['10.05', 'I want the voice to continue over a reaction', 'Let the speaker’s last words carry over the listener’s face. Watch the cut and check that you hear the whole thought.', 'l cut lcut audio after video split edit reaction'],
+    ['10.07', 'The scene feels too slow', 'Watch for the moment each shot finishes giving new information. Shorten one pause and replay. Keep the time a viewer needs to read the clue.', 'boring pacing pace drags slow too long rhythm'],
+    ['10.09', 'How do I cut to the beat?', 'Tap along to the track, mark two clear accents and switch to a different picture on each mark. Play without looking at the timeline and check the accents.', 'song edit beat music rhythm markers'],
+    ['10.11', 'What B-roll should I get?', 'Listen for a specific claim in the interview. Film the action or detail that shows it. Say the line while watching the shot and check they belong together.', 'relevant broll b roll interview detail ideas cover'],
+    ['11.01', 'How do I add text?', 'Put a title on a video track above your picture. Edit the words, then play the shot to check spelling, size and timing.', 'add title text letters words typography'],
+    ['11.02', 'My logo or title is cut off', 'Select the graphic above the shot. Reduce the size and move every edge inside the safe area. Play the full shot and check that the logo stays clear of the action.', 'add logo png corner resize move graphic crop off screen safe area'],
+    ['11.04', 'What goes in my intro and credits?', 'For the class opening, show the production name, then “presents,” then the film title. Identify speakers when they first appear. Finish with one credit sequence.', 'opening intro titles end credits lower third name speaker presents'],
+    ['11.05', 'The title moves too fast to read', 'Give the title more time or shorten the wording. Have someone read it once at normal speed without pausing. Check the last credit, too.', 'scroll scrolling speed titles credits timing slow'],
+    ['11.10', 'My captions don’t match', 'Play one sentence. Match the text to the actual words, align the cue to the voice and replay muted. Check that the last word stays long enough to read.', 'subtitles captions timing closed cc words transcript'],
+    ['12.05', 'How do I export and check my video?', 'Choose the finished timeline and confirm the start and end. Export to your Exports folder with a clear version name. Open the saved movie outside the editor. Check the start, a middle cut, sound and the last frame.', 'davinci resolve render deliver mp4 export watch upload save video file'],
+    ['7.02', 'How do I record a voiceover?', 'Write one line per action. Find a quiet space and position the mic close to the speaker. Record a test sentence, listen on headphones, then record the full line with a pause at both ends. Import that file and line it up with the action.', 'record voiceover voice over narration microphone talking instructions'],
+    ['8.04', 'I need to save or open my Part 8 timeline', 'In The Note project, choose Download timeline. Keep the JSON file in your school folder. Next time, open that same project and choose Open timeline. Replay your edit and download a new copy after each change. Individual practice exercises reset.', 'save my timeline open timeline file json project the note download reopen day two', 'project'],
+    ['12.07', 'Will this project open on another computer?', 'Keep the editable project and its source media together. Check a backup on a second computer. A rendered movie alone will not restore your timeline.', 'save project backup handoff restore transfer computer file reopen']
+  ];
+
+  const routes = [
+    ['Silent film', 'Make the story clear with the sound off.', [
+      ['7.01','Draw the action','Number each change the viewer needs to see.'],
+      ['6.02','Keep direction','Mark the exits and entrances on your boards.'],
+      ['6.07','Match the move','Cut between two angles so the action happens once.'],
+      ['8.10','Trim the waits','Show a partner the scene without explaining it.']]],
+    ['Stop motion', 'Make one object move on purpose.', [
+      ['3.12','Test a short loop','Keep the camera fixed and play a few frames.'],
+      ['6.09','Change the spacing','Try the same distance with bigger and smaller steps.'],
+      ['10.07','Time the reveal','Hold the important pose long enough to see it.'],
+      ['9.04','Add a sound','Line up a sound with contact and smooth its edges.']]],
+    ['Video profile', 'Let one answer lead the pictures.', [
+      ['7.08','Set up the interview','Check the eyes, light and listening position.'],
+      ['5.03','Test the voice','Listen to a sentence before recording the answer.'],
+      ['8.15','Cover the words','Keep the voice and show a detail that proves the point.'],
+      ['9.02','Mix under the voice','Ask someone to repeat the last sentence.'],
+      ['11.10','Caption the answer','Watch once on mute and check the meaning.']]],
+    ['Music video', 'Switch pictures while one performance stays in sync.', [
+      ['7.07','Get two takes','Repeat the same section with a common cue.'],
+      ['9.06','Line up the cue','Check the first beat and a beat near the end.'],
+      ['9.07','Keep one song','Mute the camera copies.'],
+      ['10.10','Switch angles','Check the gesture across the cut.'],
+      ['10.13','Add a story shot','Choose the moment when the lyric needs a new picture.']]],
+    ['How-to video', 'Show the steps a beginner needs to follow.', [
+      ['2.03','Plan the steps','Write one action per row and say the instruction aloud.'],
+      ['3.03','Choose the size','Show the setup first, then hands and small details.'],
+      ['6.08','Cover each action','Film a whole pass before you move closer.'],
+      ['11.09','Label the steps','Ask someone to follow along without your help.']]],
+    ['News segment', 'Give viewers the fact and the evidence.', [
+      ['2.01','Name the audience','Decide what viewers need to learn.'],
+      ['7.09','Check the source','Verify the recording and its context.'],
+      ['10.11','Show the evidence','Match a visual to the speaker’s exact claim.'],
+      ['11.04','Identify the speaker','Confirm the name and role before adding a lower third.'],
+      ['12.06','Check approval','Confirm the audience before anything goes out.']]],
+    ['PSA', 'Give the audience one action they can take.', [
+      ['2.02','Compare the examples','Find the moment you understand the message.'],
+      ['7.01','Plan the shots','Fit the action into the assigned running time.'],
+      ['7.10','Log each take','Make it easy for a different editor to find the shot.'],
+      ['10.12','End on the ask','Check what a new viewer remembers.']]],
+    ['Final delivery', 'Check the actual file before handing it in.', [
+      ['11.04','Check names and credits','Confirm spelling and every contribution.'],
+      ['12.03','Confirm permission','Check people and music for this audience.'],
+      ['12.04','Check access','Run a silent pass, then listen without looking.'],
+      ['12.05','Watch the export','Open it outside your editor and watch to the end.'],
+      ['12.07','Keep a working copy','Reopen the project from its backup.']]]
+  ];
+
+  const plain = value => String(value || '').toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f'’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const bookTopics = TOC.parts.flatMap(p => p.topics.filter(t => t.built));
+  const topicsById = new Map(bookTopics.map(t => [t.id, t]));
+  const stopWords = new Set('i me my we our the this an a how can do is it on to too in that with and are does for at you why there its when wont will of want need make looks like fix problem help bad so im have get video what should where put working go'.split(' '));
+  const queryWords = input => plain(input).split(' ').filter(w => w && !stopWords.has(w));
+  const vocabByLesson = {};
+  for (const g of GLOSSARY) (vocabByLesson[g.introducedIn] ||= []).push(g.term);
+  const entries = bookTopics.map(t => {
+    const words = (vocabByLesson[t.slug] || []).join(' ');
+    return { t, title: plain(t.title), words: plain(words), tags: plain(t.bigIdea) };
+  });
+  const symptoms = repairs.map(([id, title, action, tags, special]) => ({
+    t: topicsById.get(id), title: plain(title), words: plain(tags), tags: plain(action), problem: title, action, special
+  })).filter(e => e.t);
+  const practiceTools = [
+    ['Windows desktop', 'desktop/index.html', '1.03', /^(?:windows(?: desktop)?|desktop|files?|file explorer)(?: sim(?:ulator)?| practice)?$/, 'Explore File Explorer, folders and drives. All files are practice copies.'],
+    ['Practice Editor', 'practice-editor/index.html', '8.06', /^(?:nle(?: editor)?|practice editor|editor|(?:davinci )?resolve(?: edit(?: page|or)?)?|editing timeline|timeline simulator|edit(?:ing|or)? sim(?:ulator)?|video editor)(?: practice)?$/, 'Explore the Edit page, follow a tutorial or troubleshoot a broken edit.'],
+    ['Camera simulators', 'cameras/index.html', '3.02', /^cameras? (?:controls|practice|sim(?:ulator)?s?|lab)$/, 'Choose a camera, frame a subject, record a short take and check playback.'],
+    ['Production Studio', 'production-studio/index.html', '5.03', /^(?:production room|production studio|studio|studio practice|sound simulator|microphone simulator|mixer|mixing board|(?:3d|live|live 3d|lighting)(?: room| studio| simulator| sim| lab)?)$/, 'Frame a shot, aim a light or turn on Sound to mix microphones. Compare the monitor before and after a change.']
+  ];
+  function findHelp(raw) {
+    const q = plain(raw);
+    const number = String(raw).trim().match(/^(?:topic\s*)?(\d{1,2})[. -](\d{1,2})$/i);
+    if (number) {
+      const id = Number(number[1]) + '.' + number[2].padStart(2, '0');
+      return entries.filter(e => e.t.id === id);
+    }
+    if (!q) return [];
+    const tool = practiceTools.find(([, , , match])=>match.test(q.replace(/^(?:open |try |practice )(?!(editor)$)/,'')));
+    if (tool) return [{t:topicsById.get(tool[2]),problem:tool[0],action:tool[4],toolPath:tool[1]}];
+    const tokens = [...new Set(queryWords(q))];
+    if (!tokens.length) tokens.push(q);
+    const matches = [];
+    for (const e of [...symptoms, ...entries]) {
+      const words = (e.title + ' ' + e.words).split(' ');
+      const match = (text, term) => term.length<3 ? text.split(' ').includes(term) : (' ' + text).includes(' ' + term);
+      let score = 0, hits = 0;
+      for (const term of tokens) {
+        let points = match(e.title,term) ? 9 : match(e.words,term) ? 7 : match(e.tags,term) ? 2 : 0;
+        // Allow a single mistyped character in a longer word.
+        if (!points && term.length >= 5 && words.some(w => {
+          if (Math.abs(w.length-term.length)>1) return false;
+          let i=0; while (i<w.length && w[i]===term[i]) i++;
+          return w.slice(i+1)===term.slice(i+1) || w.slice(i)===term.slice(i+1) ||
+            w.slice(i+1)===term.slice(i) || (w[i]===term[i+1] && w[i+1]===term[i] && w.slice(i+2)===term.slice(i+2));
+        })) points=4;
+        if (points) hits++;
+        score += points;
+      }
+      if (!hits || hits < Math.ceil(tokens.length*0.48)) continue;
+      if (e.title === q) score += 45;
+      else if (e.title.includes(q)) score += 13;
+      if (e.words.includes(q)) score += 6;
+      if (e.action) score += 3;
+      if(e.special==='files' && !tokens.some(x=>['zip','sample','practice','pack','download','no'].includes(x))) continue;
+      if(e.special==='files' && /\b(shot|file|clip|footage|files|clips|zip|pack)\b/.test(q) && (tokens.includes('no')||tokens.includes('practice')||tokens.includes('sample')))score+=14;
+      if(e.special==='project' && !tokens.some(x=>['json','timeline','save','saving','reopen','download','open','project'].includes(x))) continue;
+      if (hits === tokens.length) score += 12;
+      matches.push({ e, score });
+    }
+    const shown = new Set();
+    return matches.sort((a,b) => b.score-a.score).map(m=>m.e)
+      .filter(e => !shown.has(e.t.id) && shown.add(e.t.id))
+      .map(e=>e.action?e:(symptoms.find(a=>a.t===e.t&&!a.special)||e));
+  }
+  T.findHelp = findHelp;
+  T.productionGuides = routes;
+
+  const iconSearch = () => el('span', { className: 'find-icon', 'aria-hidden':'true', html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></svg>' });
+  function finder(inDialog) {
+    const input=el('input',{type:'search', placeholder:'Try “media offline”, “blurry” or “6.07”', 'aria-label':'Search by problem, word or topic number', autocomplete:'off', maxlength:'120'});
+    const status=el('span',{className:'sr-only',role:'status'});
+    const hits=el('div',{className:'find-results'});
+    const reset=el('button',{className:'find-reset',type:'button',hidden:true,text:'Clear',onclick:()=>{input.value=''; draw();input.focus();}});
+    const prompts=el('div',{className:'find-samples'}, ['Media offline','Voice too quiet','Choppy cut','B-roll'].map(word=>
+      el('button',{type:'button',text:word,onclick:()=>{input.value=word; draw(); input.focus();}})));
+    const wrap=el('div',{className:'finder'},el('div',{className:'find-box'},iconSearch(),input,reset),status,prompts,hits);
+    function draw(showAll=false) {
+      const q=input.value.trim();
+      reset.hidden = !q;
+      hits.replaceChildren();
+      prompts.hidden = !!q;
+      if (!q && !inDialog) { status.textContent='';return; }
+      const results=q ? findHelp(q) : symptoms.slice(0,6);
+      status.textContent=q ? results.length+' results' : 'Common questions';
+      if (!results.length) {
+        hits.append(el('p',{className:'find-empty',text:'Try a shorter phrase like “sound” or a topic number like 3.03.'}),
+          el('a',{href:T.url('glossary/index.html'),text:'Browse the glossary',target:inDialog?'_blank':null,rel:'noopener'}));
+        return;
+      }
+      const lessonLink=(t,text,hash='')=>el('a',{href:T.topicURL(t)+hash,text,
+        target:inDialog?'_blank':null,rel:'noopener'});
+      const rows=el('ul',{className:'find-list'});
+      results.slice(0,showAll?results.length:6).forEach(({t,action,problem,special,toolPath},i)=>{
+        const title=t.id+'  '+t.title;
+        const row=el('li');
+        if(action) {
+          const details=el('details',{open:!!q&&i===0},el('summary',{},el('span',{text:problem})),
+            el('p',{text:action}),toolPath ? el('a',{href:T.url(toolPath),text:'Open '+problem+' →',target:inDialog?'_blank':null,rel:'noopener'}) :
+            special==='files' ? practiceLink(inDialog) : special==='project' ?
+              el('a',{href:T.partURL(T.findTopic(t.slug).part).replace('index.html','project.html#project-editor'),text:'Open The Note project →',target:inDialog?'_blank':null,rel:'noopener'}) :
+              lessonLink(t,'See '+title+' →'));
+          row.append(details);
+        } else {
+          row.append(lessonLink(t,title+' →'),el('p',{text:String(t.bigIdea||'').replace(/\[\[([^|\]]+)(?:\|[^\]]+)?\]\]/g,'$1')}));
+        }
+        rows.append(row);
+      });
+      hits.append(rows);
+      if(!showAll && results.length>6) hits.append(T.button('Show all '+results.length+' matches',()=>{
+        draw(true);hits.querySelectorAll('li')[6]?.querySelector('summary, a')?.focus();
+      },'small more-matches'));
+    }
+    input.addEventListener('input',()=>draw());
+    input.addEventListener('keydown',e=>{
+      if(e.key==='Escape' && input.value) {e.stopPropagation();e.preventDefault();reset.click();}
+      if(e.key==='Enter'||e.key==='ArrowDown'){
+        e.preventDefault();
+        const first=hits.querySelector('li details');
+        if(first) first.open=true;
+        (hits.querySelector('li a')||hits.querySelector('a'))?.focus();
+      }
+    });
+    if(inDialog) draw();
+    return {wrap,input};
+  }
+
+  function helpButton() {
+    const btn=el('button',{className:'find-launch',type:'button','aria-haspopup':'dialog'},iconSearch(),'Quick help');
+    btn.addEventListener('click',()=>{
+      const search=finder(true);
+      const dlg=el('dialog',{className:'help-dialog','aria-label':'Quick help'},
+        el('div',{className:'find-title'},el('h2',{text:'What’s going wrong?'}),T.button('Close',()=>dlg.close(),'small')),
+        el('p',{className:'find-info',text:'Open a lesson in a new tab to keep your place here.'}),search.wrap);
+      document.body.append(dlg);
+      dlg.addEventListener('close',()=>{dlg.remove();btn.focus({preventScroll:true});},{once:true});
+      dlg.addEventListener('click',e=>{if(e.target===dlg){const b=dlg.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dlg.close();}});
+      T.stopPlayers();
+      dlg.showModal();search.input.focus();
+    });
+    return btn;
+  }
+  T.helpButton = helpButton;
+
+  function practiceLink(inDialog=false) {
+    return el('a',{className:'practice-files', href:T.url('practice-editor/index.html#sample'),
+      text:'Open sample timeline →',target:inDialog?'_blank':null,rel:'noopener'});
+  }
+  function projectGuide() {
+    const select=el('select',{id:'route-choice','aria-label':'Choose a project'},routes.map(([name],i)=>el('option',{value:String(i),text:name})));
+    const intro=el('p',{className:'guide-aim'});
+    const list=el('ol',{className:'route-steps'});
+    const slug=name=>plain(name).replace(/ /g,'-');
+    const initial=routes.findIndex(([name])=>slug(name)===new URLSearchParams(location.search).get('project'));
+    if(initial>=0) select.value=String(initial);
+    function draw(){
+      const [name,aim,steps]=routes[Number(select.value)||0];intro.textContent=aim;
+      list.replaceChildren(...steps.map(([id,label,hint])=>{
+        const t=topicsById.get(id);
+        if(!t)return null;
+        const dest=new URL(T.topicURL(t));dest.searchParams.set('project',slug(name));
+        return el('li',{},el('a',{href:dest.href},el('span',{className:'route-item'},el('strong',{text:label}),el('span',{className:'route-num',text:id+' →'})),el('span',{className:'route-hint',text:hint})));
+      }).filter(Boolean));
+    }
+    select.addEventListener('change',()=>{
+      const url=new URL(location.href);url.searchParams.set('project',slug(routes[Number(select.value)][0]));
+      try { history.replaceState(null,'',url); } catch {} draw();
+    });
+    draw();
+    return el('section',{className:'route-panel',id:'projects'},
+      el('label',{for:'route-choice',text:'What are you making?'}),select,intro,list);
+  }
+  function routeStep(topic) {
+    const key=new URLSearchParams(location.search).get('project');
+    const route=routes.find(([name])=>plain(name).replace(/ /g,'-')===key);
+    if(!route)return null;
+    const [name,,steps]=route, i=steps.findIndex(([id])=>id===topic.id);
+    if(i<0)return null;
+    const next=steps[i+1], target=next&&topicsById.get(next[0]);
+    const home=T.url('index.html?project='+key+'#projects');
+    const nextURL=target ? T.topicURL(target)+'?project='+key : home;
+    return {
+      crumb:el('a',{className:'guide-back',href:home,text:name+' · Step '+(i+1)+' of '+steps.length}),
+      next:el('a',{className:'button primary',href:nextURL,text:target?name+' · '+next[1]+' →':'Back to '+name})
+    };
+  }
+
   function topbar(part) {
     const toggle = el('button', { type: 'button', className: 'button small sidebar-toggle', 'aria-expanded': 'false' }, 'Topics');
     const bar = el('header', { className: 'topbar' },
@@ -197,6 +493,7 @@
       part ? el('span', { className: 'sep', text: '/' }) : null,
       part ? el('a', { className: 'crumb', href: T.partURL(part), text: 'Part ' + part.number + ' · ' + part.title }) : null,
       el('span', { className: 'spacer' }),
+      part || /glossary/.test(location.pathname) ? helpButton() : null,
       el('a', { className: 'crumb', href: T.url('glossary/index.html'), text: 'Glossary' }));
     return { bar, toggle };
   }
@@ -216,12 +513,26 @@
   T.shell = (part, currentSlug) => {
     const root = document.getElementById('app') || document.body;
     const { bar, toggle } = topbar(part);
+    root.append(el('a',{className:'skip-main',href:'#main',text:'Skip to content'}));
     const page = el('main', { className: 'page', id: 'main' });
     if (part) {
       const side = sidebar(part, currentSlug);
+      side.id='part-nav'; toggle.setAttribute('aria-controls',side.id);
+      side.addEventListener('focusout',e=>{
+        if(side.classList.contains('open') && e.relatedTarget && !side.contains(e.relatedTarget) && e.relatedTarget!==toggle){
+          side.classList.remove('open');toggle.setAttribute('aria-expanded','false');
+        }
+      });
+      root.addEventListener('click',e=>{
+        if(side.classList.contains('open')&&!side.contains(e.target)&&!toggle.contains(e.target)){
+          side.classList.remove('open');toggle.setAttribute('aria-expanded','false');
+        }
+      });
       toggle.addEventListener('click', () => { const open = side.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(open)); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open')) { side.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.focus(); } });
       root.append(bar, el('div', { className: 'layout' }, side, page));
+      const current=side.querySelector('a[aria-current="page"]');
+      if(current) side.scrollTop=Math.max(0,current.offsetTop-side.clientHeight/2);
     } else {
       toggle.remove();
       root.append(bar, page);
@@ -409,7 +720,22 @@
     const objectives = el('section', { className: 'objectives' }, el('h2', { text: 'By the end, you can' }), el('ul', {}, (data.objectives || []).map(o => el('li', { html: T.rich(o) }))));
     page.append(el('div', { className: 'lesson-start' }, vocab, objectives));
     page.classList.add('sections-' + (data.sectionStyle || 'card'));
-    (data.sections || []).forEach((s, i) => page.append(renderSection(s, i)));
+    const sections=(data.sections || []).map(renderSection);
+    page.append(...sections);
+    const linkTo=(id,text)=>el('a',{href:'#'+id,text});
+    const example=sections[0];
+    const practice=sections.find(s=>s.classList.contains('practice')) ||
+      Array.from(sections).reverse().find(s=>s.querySelector('.quick-check, .answers, input, .controls, .editor-exercise'));
+    // Keep any authored anchors intact, including external links into a topic.
+    if(example) example.id=example.id||'example';
+    if(practice && practice!==example) practice.id=practice.id||'practice';
+    const step=routeStep(topic);
+    const jumps=el('nav',{className:'lesson-jumps no-print','aria-label':'Jump within this lesson'},
+      step?.crumb, example ? linkTo(example.id,'Example') : null,
+      practice && practice!==example ? linkTo(practice.id,'Practice') : null,
+      linkTo('check-yourself','Check yourself'), part.number===8 ? el('a',{href:T.url('practice-editor/index.html'),target:'_blank',rel:'noopener',text:'Practice Editor ↗'}) : part.number===1 ? el('a',{href:T.url('desktop/index.html'),target:'_blank',rel:'noopener',text:'Windows desktop ↗'}) : null);
+    page.querySelector('.topic-header').append(jumps);
+
 
     const check = el('section', { className: 'check', 'aria-labelledby': 'check-yourself' }, el('h2', { id: 'check-yourself', text: 'Check yourself' }), el('p', { className: 'intro', text: 'Answer each question. Nothing is saved or graded.' }));
     const quizHost = el('div');
@@ -425,6 +751,7 @@
       prev ? el('a', { className: 'button', href: T.topicURL(prev.topic), text: '← ' + prev.topic.id + ' ' + prev.topic.title }) : el('a', { className: 'button', href: T.partURL(part), text: '← Part ' + part.number }),
       next ? el('a', { className: 'button primary', href: T.topicURL(next.topic), text: 'Next: ' + next.topic.id + ' ' + next.topic.title + ' →' }) : el('a', { className: 'button primary', href: T.testURL(part), text: 'Part ' + part.number + ' test →' })));
 
+    if (step) page.querySelector('.next-nav').append(step.next);
     // Stand-in / placeholder notice, after all media has been rendered.
     const statuses = Array.from(T.mediaUsed).map(id => MEDIA[id] && MEDIA[id].status);
     const nStand = statuses.filter(s => s === 'standin').length, nHold = statuses.filter(s => s === 'placeholder').length;
@@ -435,6 +762,7 @@
     if (DEBUG) page.append(debugPanel());
     try { localStorage.setItem('textbook:last', topic.slug); } catch (e) { /* storage unavailable: fine */ }
     T.page = { part, topic, data };
+    if (location.hash && location.hash.length > 1) requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
   };
 
   /* ------------------------------------------------------------------ Think first (hook, T1 item 2) */
@@ -506,33 +834,41 @@
 
   /* ------------------------------------------------------------------ Course home, part home, glossary (B4, V4) */
   T.home = () => {
-    document.title = (CFG.title || TOC.title) + ' · Textbook';
+    document.title = (CFG.title || TOC.title) + ' · Student textbook';
     const page = T.shell(null);
-    page.append(el('div', { className: 'home-hero' },
-      el('span', { className: 'eyebrow', text: 'Textbook' }),
-      el('h1', { text: CFG.title || TOC.title }),
-      el('p', { text: 'Twelve parts, from your first file to your finished film. Every topic starts with the words you need, shows you how it works, and lets you try it.' })));
-    page.append(el('div', { className: 'how' },
-      ['read', 'explore', 'watch', 'practice'].map(m => el('div', { className: 'card' }, T.modes([m]), el('p', { style: 'margin-top:8px', text: { read: 'Explanations with picture examples.', explore: 'Hands-on tools. Nothing can go wrong.', watch: 'Video examples in short pieces.', practice: 'You make it. The page checks it.' }[m] })))));
-    page.append(el('div', { className: 'part-tools home-tools' },
-      el('a', { className: 'card tool-card', href: T.url('cameras/index.html') },
-        el('strong', { text: 'Camera simulators' }),
-        el('span', { text: 'Choose a class camera, record a take and play it back.' })),
-      el('a', { className: 'card tool-card', href: T.url('production-studio/index.html') },
-        el('strong', { text: 'Production Studio' }),
-        el('span', { text: 'The open studio. Switch lighting, camera and sound on or off, place the equipment around one subject, then check the monitor and the mixing board.' }))));
-    const list = el('div', { className: 'parts' });
-    TOC.parts.forEach(p => {
-      const built = p.topics.filter(t => t.built).length;
-      const d = el('details', { className: 'part-card' + (built ? ' ready' : ''), open: built ? true : null },
-        el('summary', {}, el('span', { className: 'pnum', text: p.number }),
-          el('span', {}, el('span', { className: 'ptitle', text: p.title }), el('br'), el('span', { className: 'pmeta', text: p.topics.length + ' topics' })),
-          el('span', { className: 'status', text: built ? (built === p.topics.length ? 'Ready' : built + ' of ' + p.topics.length + ' ready') : 'Coming later' })),
-        built ? el('a', { className: 'button small', href: T.partURL(p), text: 'Part ' + p.number + ' overview and materials' }) : null,
+    page.classList.add('handbook');
+    let recent;
+    try { recent=T.findTopic(localStorage.getItem('textbook:last'))?.topic; } catch {}
+    const search=finder(false);
+    const start=el('section',{className:'help-home','aria-labelledby':'home-heading'},
+      el('h1',{id:'home-heading',text:'What are you stuck on?'}),search.wrap);
+    const links=el('div',{className:'find-shortcuts'},
+      el('a',{href:'#contents',text:'Browse all topics'}),
+      ...practiceTools.map(([text,path])=>el('a',{href:T.url(path),text})));
+    if(recent?.built) start.append(el('a',{className:'resume',href:T.topicURL(recent)},el('span',{text:'Last opened'}),recent.id+'  '+recent.title+' →'));
+    start.append(links);
+    const kit=el('section',{className:'practice-kit'},
+      el('div',{className:'kit-frames','aria-hidden':'true'}, ['still-room-sit','still-medium-sit','still-book-close'].map(id=>
+        el('img',{src:T.mediaURL(MEDIA[id]),alt:'',width:160,height:90}))),
+      el('div',{},el('h2',{text:'Try a six-shot edit'}),el('p',{text:'Watch the cut from the wide shot to the medium shot. Trim one clip to make the action flow.'}),practiceLink()));
+    start.append(kit);
+    const contents=el('section',{className:'catalog',id:'contents','aria-label':'Textbook contents'});
+    contents.append(el('h2',{text:'All topics'}));
+    const list=el('div',{className:'parts'});
+    for (const p of TOC.parts) {
+      const d=el('details',{className:'part-card'},
+        el('summary',{},el('span',{className:'pnum',text:String(p.number).padStart(2,'0')}),
+          el('span',{className:'ptitle',text:p.title}),el('span',{className:'pmeta',text:p.topics.length+' topics'})),
+        el('div',{className:'part-menu'},
+          el('a',{href:T.partURL(p),text:'Overview'}),
+          el('a',{href:T.partURL(p).replace('index.html','project.html'),text:'Project'}),
+          el('a',{href:T.partURL(p).replace('index.html','review.html'),text:'Review'}),
+          el('a',{href:T.url('notes/index.html?part='+p.slug),text:'Guided notes'})),
         topicList(p));
       list.append(d);
-    });
-    page.append(list);
+    }
+    contents.append(list);
+    page.append(start,projectGuide(),contents);
   };
   function topicList(p) {
     return el('ol', { className: 'topic-list' }, p.topics.map(t => el('li', { className: t.built ? '' : 'soon' },

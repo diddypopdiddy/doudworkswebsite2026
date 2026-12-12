@@ -1,0 +1,56 @@
+/* Standalone workspaces. Assignment pages do not load these styles. */
+.practice-page { margin: 0; padding: 0 clamp(8px, 1.2vw, 20px) 10px; }
+.practice-page #app { margin: auto; }
+.practice-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; min-height: 54px; padding: 7px 0; }
+.practice-bar h1 { font: 680 16px/1.3 Inter, system-ui, sans-serif; letter-spacing: -.015em; }
+.practice-bar a { font-size: 14px; font-weight: 550; text-decoration: none; }
+.practice-bar a:hover { text-decoration: underline; }
+.practice-note { color: var(--muted); font-size: 13px; }
+.practice-cut { background: #16171b; color: #edf0f5; padding-inline: 8px; }
+.practice-cut .practice-bar { padding-inline: 6px; }
+.practice-cut .practice-bar a, .practice-cut .editor-small a { color: #b1cdff; }
+.practice-cut .practice-note { margin-left: auto; color: #bdc2cd; }
+.practice-cut .practice-bar .button { background: #30323a; border-color: #525560; color: inherit; font-size: 13px; min-height: 34px; }
+.practice-cut .practice-bar .button:hover { background: #414550; }
+.practice-cut .practice-bar .primary { background: #b6d1ff; color: #10213f; border-color: transparent; }
+.practice-cut .practice-bar .primary:hover { background: #d9e7ff; }
+.practice-cut .practice-bar .hint-line { flex-basis: 100%; color: #d5e6ff; font-size: 13px; margin: 0; }
+.practice-cut .practice-bar .hint-line:empty { display: none; }
+.practice-cut .editor-keyboard { border-color: #494c54; font-size: 14px; }
+.practice-cut .editor-keyboard :is(button, input, select) { color: #171b1f; }
+.practice-cut :focus-visible { outline-color: #ffd21f; }
+.practice-cut .editor-small { background: #202126; color: #fff; margin: 10px; }
+@container editor-work (min-width: 843px) {
+  .practice-cut .nle:not(:fullscreen) .nle-body { flex-basis: max(632px, calc(100dvh - 62px)); }
+  .practice-cut .nle:fullscreen .nle-body { flex-basis: max(632px, 100dvh); }
+}
+
+.practice-windows .w11-head { margin-bottom: 0; gap: 0 12px; padding-bottom: 2px; }
+.practice-windows .w11-headbtns { padding-block: 4px; }
+.practice-windows .w11-headbtns .w11-headbtns { padding-block: 0; }
+.practice-windows .w11-wrap:not(.is-full) .w11 { aspect-ratio: auto; height: calc(100dvh - 68px); max-height: none; }
+.practice-windows .w11-wrap.is-full .practice-bar { min-height: 42px; }
+
+.practice-camera #app { max-width: 1260px; }
+.practice-camera .practice-note { margin-left: auto; }
+.practice-camera .cam-sim { margin: 0; }
+.practice-camera .cam-picker { padding: 8px 12px; }
+.practice-camera .cam-footer { padding: 8px 12px; border-top: 0; border-bottom: 1px solid var(--cam-line); align-items: center; }
+.practice-camera .cam-keys { margin-left: auto; }
+.practice-camera .cam-aside { display: block; }
+.practice-camera .cam-kit-list { margin-top: 10px; }
+@media (min-width: 930px) {
+  .practice-camera .cam-pick { flex-direction: row; justify-content: center; min-height: 56px; gap: 9px; }
+  .practice-camera .cam-pick img { width: 60px; height: 44px; object-fit: contain; }
+  .practice-camera .cam-phone-icon { height: 40px; width: 22px; }
+}
+@media (max-width: 859px) {
+  .practice-camera .cam-sim .cam-kit-list { grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr)); }
+  .practice-windows .w11-head { margin-bottom: 6px; }
+}
+@media (max-width: 660px) {
+  .practice-cut .practice-bar { gap: 6px; }
+  .practice-cut .practice-bar .button { padding-inline: 8px; }
+  .practice-note { flex-basis: 100%; }
+  .practice-camera .practice-note { display: none; }
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice Editor · Video Production</title>
+<link rel="stylesheet" href="../shared/textbook.css">
+<link rel="stylesheet" href="nle.css">
+<link rel="stylesheet" href="editor-exercise.css">
+<link rel="stylesheet" href="../shared/free-practice.css">
+<link rel="stylesheet" href="source.css">
+<link rel="stylesheet" href="media.css">
+<link rel="stylesheet" href="mixer.css">
+<link rel="stylesheet" href="workspace.css">
+<link rel="stylesheet" href="tutorials.css">
+<link rel="stylesheet" href="replay.css">
+</head>
+<body class="practice-page practice-cut">
+<main id="app"></main>
+<script defer src="../hosted-bootstrap.js"></script>
+<script type="text/textbook-script" src="../config.js"></script>
+<script type="text/textbook-script" src="../shared/media.js"></script>
+<script type="text/textbook-script" src="../shared/textbook.js"></script>
+<script type="text/textbook-script" src="nle.js"></script>
+<script type="text/textbook-script" src="editor-exercise.js"></script>
+<script type="text/textbook-script" src="waves.js"></script>
+<script type="text/textbook-script" src="media.js"></script>
+<script type="text/textbook-script" src="mixer.js"></script>
+<script type="text/textbook-script" src="source.js"></script>
+<script type="text/textbook-script" src="filmstrips.js"></script>
+<script type="text/textbook-script" src="tutorials.js"></script>
+<script type="text/textbook-script" src="replay.js"></script>
+<script type="text/textbook-script" src="troubleshoot.js"></script>
+<script type="text/textbook-script" src="workspace.js"></script>
+<script type="text/textbook-script">
+  // Empty timeline. The same source IDs let a student reopen an existing Part 8 download.
+  const practice = Textbook.blocks['editor-exercise']({
+    freePractice: true, level: 3,
+    media: ['p8-note-exterior', 'p8-note-hall', 'hall-medium', 'p8-note-wide', 'p8-note-medium',
+      'p8-note-detail', 'p8-note-reaction', 'p8-pickup', 'coverage-cutaway', 'backpack-pickup'],
+    timeline: { video: 1, audio: 1 },
+    project: 'editing-tools/the-note', download: 'Practice timeline.json',
+    options: { timelineName: 'Timeline 1', layout: { left: 0.265, viewer: 0.545 },
+      allow: { import: true }, resolveMode: true, poolView: 'grid' },
+    onReady: (editor, work) => requestAnimationFrame(() => PracticeLab.start(editor, work))
+  });
+  document.getElementById('app').append(practice.el);
+</script>
+</body>
+</html>
