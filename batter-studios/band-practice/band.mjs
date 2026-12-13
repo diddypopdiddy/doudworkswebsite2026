@@ -219,3 +219,4 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('pagehide',()=>{if(ac)void ac.suspend()});
 new ResizeObserver(()=>paint()).observe($('rollBox'));example();
+for(const id of ['demo','song','vocal','chordsTab','notesTab'])$(id).disabled=false;
