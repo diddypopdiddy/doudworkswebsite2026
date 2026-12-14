@@ -10,6 +10,7 @@ RT.createRules = function (map, signals, car, settings, hooks) {
   let sinceQuestion = 0;      // seconds driven since the last red-light question
   let speedT = 0, underT = 0, speedWarned = false, speedCounted = false;
   let wrongT = 0, wrongSeg = null, wrongCounted = false;
+  let cleanNow=true;
   let bumpCool = 0, crashCool = 0;
   let overlookT = 0, overlookUsed = false;
   let finishT = 0;
@@ -76,6 +77,7 @@ RT.createRules = function (map, signals, car, settings, hooks) {
     const f = car.forward();
     const front = car.frontPoint();
     const speed = Math.abs(s.v);
+    cleanNow=true;
     sinceQuestion += dt;
     bumpCool -= dt; crashCool -= dt;
 
@@ -128,6 +130,7 @@ RT.createRules = function (map, signals, car, settings, hooks) {
         const lat = seg.axis === 'x' ? (s.z - a.z) * r.z : (s.x - a.x) * r.x;
         if (wrongSeg !== seg) { wrongSeg = seg; wrongCounted = false; wrongT = 0; }
         if (lat < -0.4) {
+          cleanNow=false;
           wrongT += dt;
           if (wrongT > 1.6 && !wrongCounted) { wrongCounted = true; hooks.violation('wrong-side'); }
         } else wrongT = Math.max(0, wrongT - dt);
@@ -206,6 +209,7 @@ RT.createRules = function (map, signals, car, settings, hooks) {
     const mphNow = U.mph(speed);
     const limit = segLimit;
     if (mphNow > limit + settings.speedingTolerance) {
+      cleanNow=false;
       speedT += dt; underT = 0;
       if (speedT > 1.2 && !speedWarned) { speedWarned = true; hooks.say('Watch your speed. This is a ' + limit + ' mph zone.', 'warn', 4); }
       if (speedT > 4.5 && !speedCounted) { speedCounted = true; hooks.violation('speeding', limit); }
@@ -234,7 +238,7 @@ RT.createRules = function (map, signals, car, settings, hooks) {
   }
 
   function crash(impact) {
-    if (impact > 2.5 && crashCool <= 0) { crashCool = 3; hooks.violation('crash'); }
+    if (impact > 2.5 && crashCool <= 0) { crashCool = 3; hooks.violation('crash',impact); }
   }
 
   function reset(cp) {
@@ -250,5 +254,5 @@ RT.createRules = function (map, signals, car, settings, hooks) {
     resumePending = cp?.pending || null;
   }
 
-  return { update, crash, reset, get resumePending() { return resumePending; }, get resumeStop() { return resumeStop; }, get reflected() { return overlookUsed; }, get limit() { return segLimit; }, get street() { return segName; }, get approach() { return ap; } };
+  return { update, crash, reset, get cleanNow() { return cleanNow; }, get resumePending() { return resumePending; }, get resumeStop() { return resumeStop; }, get reflected() { return overlookUsed; }, get limit() { return segLimit; }, get street() { return segName; }, get approach() { return ap; } };
 };

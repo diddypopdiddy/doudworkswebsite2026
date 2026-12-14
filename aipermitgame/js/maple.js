@@ -142,13 +142,14 @@ RT.Maple = (function () {
     });
     oak?.removeFromParent();
     if (pools) pools.visible = false;
+    const glazing=[...converted.values()].find(m=>m.name==='Maple Glass');
     pack.model.position.set((block.x1 + block.x0) / 2, 0, (block.z1 + block.z0) / 2);
     // The original circular ridge intersected the far shore of Lakeview.
     const ridge = pack.model.getObjectByName('maple_ridges');
     if (ridge) ridge.scale.x *= 1.88;
     scene.add(pack.model);
     return {
-      block,
+      block,glazing,
       ridge: !!pack.model.getObjectByName('maple_ridges'),
       setDusk(f) {
         for (const [mat, [day, increase]] of dusk) mat.emissiveIntensity = day + f * increase;

@@ -273,9 +273,21 @@ RT.createTraffic = function (scene, map, signals, count) {
     const oppositeLane = pz * direction.x - px * direction.z < -1.15;
     if (Math.abs(px) < n.halfX + 2 && Math.abs(pz) < n.halfZ + 2 &&
         !(heading < -.92 && oppositeLane && !left)) return true;
-    if ((left && heading < -.82 || sideRoad && Math.abs(heading) < .45) && player.v > .65) {
-      const approach = -px * fx - pz * fz;
-      if (approach > 0 && approach < player.v * horizon + 6 && Math.abs(px * fz - pz * fx) < 5) return true;
+    const approach = -px * fx - pz * fz;
+    if (approach>0 && Math.abs(px*fz-pz*fx)<5 && player.v>=0) {
+      // At a four-way stop, leave the crossing to a driver already pulling
+      // away from the line. A stationary driver doesn't reserve the junction.
+      if(n.allWay && player.v>.2 && approach<map.halfSide(n,key)+map.CROSSWALK+5 &&
+          (Math.abs(heading)<.45 || (left || player.blinker>0) && heading<-.82))return true;
+      // A newly green light can put the player at rest just before they
+      // accelerate into our left turn. Include that acceleration in the gap.
+      const nearLine=approach<map.halfAlong(n,key)+map.CROSSWALK+5;
+      const incomingLeft=left && heading<-.82 && (player.v>.65 || n.kind==='signal' && nearLine);
+      if (incomingLeft || sideRoad && Math.abs(heading)<.45 && player.v>.65) {
+        const gap=incomingLeft?Math.max(horizon,3.9):horizon;
+        const avgSpeed=Math.min(player.v+1.8*gap,Math.max(player.v,U.fromMph(c.seg.limit)));
+        if (approach < avgSpeed*gap+6) return true;
+      }
     }
     let oppositeCar;
     for (const o of cars) {

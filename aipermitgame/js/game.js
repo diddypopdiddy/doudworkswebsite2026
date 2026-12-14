@@ -4,7 +4,8 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
   const settings = window.ROAD_TEST_SETTINGS;
   const cats = window.ROAD_TEST_CATEGORIES;
   const kinds = window.ROAD_TEST_NOTE_KINDS;
-  const QUESTIONS = settings.includeKnowItCards ? window.ROAD_TEST_QUESTIONS.concat(window.ROAD_TEST_KNOW_IT) : window.ROAD_TEST_QUESTIONS;
+  const STANDARD = settings.includeKnowItCards ? window.ROAD_TEST_QUESTIONS.concat(window.ROAD_TEST_KNOW_IT) : window.ROAD_TEST_QUESTIONS;
+  const QUESTIONS = STANDARD.concat(window.ROAD_TEST_DISPATCH);
   const NOTES = window.ROAD_TEST_NOTES;
   const REFLECTIONS = window.ROAD_TEST_REFLECTIONS;
   const GOAL = settings.creditsPerCategory;
@@ -12,7 +13,8 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
 
   // ---------- preferences ----------
   const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  const prefs = { quality: isTouch ? 'normal' : 'high', camera: 'chase', sound: true, engine: true, signals: settings.turnSignalReminders, ...savedPrefs };
+  document.getElementById('app').classList.toggle('touch-layout', !!isTouch);
+  const prefs = { quality: isTouch ? 'normal' : 'high', camera: 'chase', sound: true, engine: true, music:false, signals: settings.turnSignalReminders, ...savedPrefs };
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (typeof prefs.motion !== 'boolean') prefs.motion = motionQuery.matches;
   if (!['chase','far','hood'].includes(prefs.camera)) prefs.camera = 'chase';
@@ -75,16 +77,20 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
   let skyT = 0.57;
   const camera = new T.PerspectiveCamera(60, 1, 0.5, 2200);
   const car = RT.createPlayerCar(scene, map);
+  const updateCoachwork=RT.createCoachwork(car,world,sky,quality,renderer);
   const cockpit = RT.createCockpit(scene, camera, quality);
   const parkingCamera = RT.createParkingCamera(scene, camera, canvas);
   const roadwork = RT.createRoadwork(scene, map);
   const signals = RT.createSignals(map);
-  const traffic = RT.createTraffic(scene, map, signals, quality.traffic);
-  const ui = RT.createUI(map, cats, kinds, isTouch);
+  const trafficLayer = new T.Group();
+  scene.add(trafficLayer);
+  const traffic = RT.createTraffic(trafficLayer, map, signals, quality.traffic);
   const audio = RT.createAudio();
+  const ui = RT.createUI(map, cats, kinds, isTouch, audio.setSpeaking);
   audio.setEnabled(prefs.sound);
   audio.setEngineOn(prefs.engine);
   traffic.reset(car.state);
+  const roadside = RT.createPatrolScene(scene,map,camera,car,props,trafficLayer,app);
 
   function resize() {
     const w = app.clientWidth, h = app.clientHeight;
@@ -100,6 +106,8 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
 
   // ---------- progress ----------
   const progress = RT.createProgress(cats, GOAL, QUESTIONS, NOTES, REFLECTIONS);
+  const patrol = RT.createPatrol({scene:roadside,ui,audio,progress,prefs,mobile:isTouch,save,onLeave:leavePatrol,
+    invalidate:()=>{dirty=true;}});
   const HOURS = progress.hours;
   let P = progress.fresh(), signedLog = null, storageOK = !!store, unreadableSave = false;
   const totalCredits = () => progress.total(P);
@@ -186,7 +194,7 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
   }
 
   // ---------- rewards ----------
-  let cleanT = 0, streak = 0;
+  let streak = 0;
   function praiseStop(ap) {
     if (ap && !ap.badTurn && ap.dlPrev <= 2.5 && ap.dlPrev >= -0.8) {
       P.stats.perfectStops++;
@@ -199,17 +207,16 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     audio.sfx.smooth();
   }
   function cleanDriving(dt) {
-    if (Math.abs(car.state.v) < 1 || P.freeDrive) return;
-    cleanT += dt;
-    if (cleanT > 45) {
-      cleanT = 0;
+    if (Math.abs(car.state.v) < 1 || P.patrol.pending || !rules.cleanNow) return;
+    if (progress.driveClean(P,dt)) {
+      if (P.freeDrive) return;
       if (P.score < 100) { const bonus = Math.min(2, 100 - P.score); P.score += bonus; P.stats.cleanBonus += bonus; ui.setScore(P.score); ui.toast('Clean driving  +' + bonus, '#1fae64'); }
       else ui.toast('45 seconds of clean driving', '#1fae64');
     }
   }
 
   // ---------- game mode ----------
-  let mode = 'title'; // title | drive | card | pause | map | notes | log | finish
+  let mode = 'title'; // title | drive | card | patrol | pause | map | notes | log | finish
   let route = null, questionOpen = null;
   let pendingGreen = null;
   let saveT = 0;
@@ -247,7 +254,15 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
       const q = QUESTIONS.find((x) => x.id === retry.id);
       if (q) return { q, secondLook: true };
     }
-    let deck = QUESTIONS.filter((q) => q.category === catId);
+    // One local radio job for the final credit in each topic. A second
+    // look still takes precedence, and a miss never locks the topic.
+    if (!P.complete && P.credits[catId] === GOAL-1) {
+      const calls = window.ROAD_TEST_DISPATCH.filter(q=>q.category===catId);
+      if (calls.length && !calls.some(q=>P.usedQ.includes(q.id))) {
+        return { q:calls[Math.floor(Math.random()*calls.length)], secondLook:false };
+      }
+    }
+    const deck = STANDARD.filter((q) => q.category === catId);
     let fresh = deck.filter((q) => !P.usedQ.includes(q.id));
     if (!fresh.length) {
       // Keep the first-try history even after exhausting a category.
@@ -266,16 +281,16 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     const previous = ap.retryId && QUESTIONS.find(q => q.id === ap.retryId);
     if (!previous) { P.stats.redStops++; praiseStop(ap); }
     openCardMode();
-    audio.sfx.card();
     const { cat, practice } = previous ? {cat: cats.find(c => c.id === previous.category), practice: P.complete} : nextCategory();
     const { q, secondLook } = previous ? {q: previous, secondLook: P.missed.some(m => m.id === previous.id)} : pickQuestion(cat.id);
+    if (q.dispatch) audio.sfx.radio(); else audio.sfx.card();
     questionOpen = q.id;
     save();
     const order = U.shuffle([0, 1, 2, 3].slice(0, q.options.length));
     const credited = practice ? false : P.credits[cat.id] < GOAL;
     let justCompleted = false;
     ui.showQuestion({
-      q, order, secondLook, credited,
+      q, order, secondLook, credited, goal:GOAL, earned:P.credits[cat.id],
       onAnswer(correct) {
         questionOpen = null;
         progress.recordAnswer(P, q, correct, secondLook);
@@ -289,17 +304,22 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
             justCompleted = !P.complete && progress.complete(P);
             P.complete = progress.complete(P);
             ui.setPermit(P.credits, GOAL, cat.id);
+            car.setStickers(P.credits,GOAL);
             save();
-            return { title: '+1 ' + cat.label + ' credit (' + P.credits[cat.id] + ' of ' + GOAL + ')' };
+            const sticker=P.credits[cat.id]===GOAL;
+            return {sticker, title: sticker ? cat.label+' sticker earned!' :
+              '+1 ' + cat.label + ' credit (' + P.credits[cat.id] + ' of ' + GOAL + ')' };
           }
           save();
           return { title: practice ? 'Correct! Nice practice.' : 'Correct!' };
         }
         audio.sfx.wrong();
         save();
-        return { title: 'Take another look', review: true };
+        return { title: 'Take another look', review: true, patrol:P.patrol.pending?.kind==='answers',
+          closeCall:P.patrol.misses.length===2 };
       },
       onClose() {
+        if (P.patrol.pending) { release(); beginPatrol(); return; }
         if (!justCompleted) showStopPraise(ap);
         if (streak >= 3 && !justCompleted) ui.toast(streak + ' right in a row!', '#e3a514');
         release();
@@ -330,7 +350,12 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
       const lastKind = P.seenNotes.length ? (NOTES.find((n) => n.id === P.seenNotes[P.seenNotes.length - 1]) || {}).kind : null;
       const diff = unseen.filter((n) => n.kind !== lastKind);
       const pool = diff.length ? diff : unseen;
-      note = pool[Math.floor(Math.random() * pool.length)];
+      // Give beginners a concrete model of how a chatbot can be wrong.
+      // Use later stops to connect a missed decision to a useful concept.
+      const related = { prompting:'w-purpose', verification:'w-hallucination', privacy:'m-private', ethics:'m-neutral' };
+      const followup = related[P.missed.at(-1)?.cat];
+      const intro = P.seenNotes.length===0 && unseen.find(n=>n.id==='w-predict');
+      note = intro || pool.find(n=>n.id===followup) || pool[Math.floor(Math.random()*pool.length)];
       P.seenNotes.push(note.id);
     } else {
       note = NOTES[P.noteCursor % NOTES.length]; P.noteCursor++; review = true;
@@ -371,44 +396,70 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     crash: { pts: 8, stat: 'crashes', toast: 'Collision', say: 'Whoa! Leave more space between you and other cars.' },
     curb: { pts: 2, stat: 'curbs', toast: 'Bumped the curb', say: 'Easy. You bumped the curb. Slow down before you turn.' }
   };
+  function beginPatrol(resume=false) {
+    mode='patrol';
+    clearDriveInput();
+    car.state.v=0;
+    pendingGreen=null;
+    audio.start();
+    audio.setEngine(0,0,false);
+    ui.resetMessages();
+    lessons.hide();
+    world.finishBeacon.visible=false;
+    patrol.begin(P,rules.approach,resume);
+    save();
+  }
+  function leavePatrol(site,kind) {
+    const backToOffice=kind==='red';
+    // Keep a completed light cleared while the traffic signal changes.
+    // The red-light pair is the only stop that returns to the office.
+    const cp=checkpoint();
+    const cleared=cp.cleared===site.key ? cp.cleared : null;
+    const combo=streak;
+    placeAtStart(backToOffice ? null : {...site.spot,cleared});
+    streak=combo;
+    mode='drive';
+    ui.show('hud',true);
+    applyProgressToHud();
+    startLesson(backToOffice);
+    syncSteering();
+    if (!backToOffice) ui.toast(cleared?'Wait for green':'Follow the blue arrows','#34e2ff');
+    save();
+  }
   function onRedRun() {
     const { pulledOver, cost } = progress.runRed(P);
-    openCardMode();
-    cleanT = 0;
     car.state.v = 0;
     ui.setScore(P.score);
-    if (pulledOver) {
-      // Reset the car, traffic and navigation, keeping the student's work.
-      // Save the new position immediately, even if the card is still open.
-      placeAtStart();
-      startLesson(false);
-      audio.sfx.pullOver();
-    } else {
-      const ap = rules.approach;
-      pendingGreen = { node: ap.node.id, axis: ap.axis, since: 0 };
-      audio.sfx.warn();
-    }
+    if (pulledOver) { beginPatrol(); return; }
+    openCardMode();
+    const ap = rules.approach;
+    pendingGreen = { node: ap.node.id, axis: ap.axis, since: 0 };
+    audio.sfx.warn();
     save();
     ui.showTrafficStop({ pulledOver, cost, onClose() {
       mode = 'drive';
       syncSteering();
-      if (pulledOver) startLesson(true);
     } });
   }
   function onViolation(type, extra) {
     if (rules.approach) rules.approach.badTurn = true;
     if (type === 'red-light') return onRedRun();
     const v = VIOLATIONS[type];
-    if (!v || P.freeDrive) { if (v) ui.say(typeof v.say === 'function' ? v.say(extra) : v.say, 'warn', 4); return; }
+    if (!v) return;
+    progress.fault(P,type);
+    if (P.freeDrive) { ui.say(typeof v.say === 'function' ? v.say(extra) : v.say, 'warn', 4); return; }
     P.stats[v.stat]++;
-    cleanT = 0;
     if (!prefs.motion && (type === 'crash' || type === 'curb')) shake = 0.35;
     const cost = Math.min(P.score, v.pts);
     P.score -= cost;
     ui.setScore(P.score);
-    ui.toast(v.toast + (cost ? '  −' + cost : ''), null, true);
-    ui.say(typeof v.say === 'function' ? v.say(extra) : v.say, 'warn', 5);
-    if (type === 'crash' || type === 'curb') audio.sfx.bump(); else audio.sfx.warn();
+    const warning=P.patrol.faults.length===2;
+    ui.toast(v.toast + (cost ? '  −' + cost : '') + (warning ? ' · Patrol warning' : ''), null, true);
+    ui.say(warning ? 'One more driving mistake brings patrol. Drive clean for 45 seconds to clear the warning.' :
+      typeof v.say === 'function' ? v.say(extra) : v.say, 'warn', 5);
+    if (type === 'crash' || type === 'curb') audio.sfx.bump(type, extra || car.state.bump);
+    else audio.sfx.warn();
+    save();
   }
 
   let lastSignalTip = -99;
@@ -460,6 +511,7 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
         audio.start();
         P.freeDrive = true;
         P.redWarning = false;
+        P.patrol=progress.patrolState();
         mode = 'drive';
         ui.show('hud', true);
         applyProgressToHud();
@@ -491,16 +543,33 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
   let brakingWithS = false;
   const KEYMAP = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'reverse', ArrowDown: 'reverse', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake' };
   const $ = ui.$;
+  if (car.setPaint) {
+    const choices=$('paintChips');
+    choices.hidden=false;
+    function paintCar(id) {
+      prefs.paint=car.setPaint(id);
+      for(const b of choices.children)b.setAttribute('aria-pressed',String(b.dataset.paint===prefs.paint));
+    }
+    paintCar(prefs.paint);
+    choices.addEventListener('click',e=>{
+      const id=e.target.closest('button')?.dataset.paint;
+      if(!id || mode!=='title')return;
+      paintCar(id);savePrefs();dirty=true;
+      audio.sfx.press?.();
+    });
+  }
   let sideways = false, steeringBlocked = false;
   const landscape = window.matchMedia('(orientation: landscape)');
   const screenAngle = () => (Number(screen.orientation?.angle ?? window.orientation ?? (landscape.matches ? 90 : 0)) + (sideways ? 90 : 0) + 360) % 360;
   const tilt = RT.createTiltSteering(screenAngle, syncSteering);
   let lessonCue = false; // phones: name the lesson on the first press of the road, once steering is set up
-  const touchDrive = RT.createTouchDrive(canvas, car, tilt, () => mode === 'drive' && !steeringBlocked && !document.hidden, () => {
+  const handling=RT.createMobileHandling({car,map,rules,signals,traffic,lessons});
+  handling.enable(prefs.assist!==false);
+  const touchDrive = RT.createTouchDrive(canvas, car, tilt, handling, () => mode === 'drive' && !steeringBlocked && !document.hidden, () => {
     keys.clear();
     audio.start();
     if (lessonCue) { lessonCue = false; startLesson(true); }
-  });
+  }, audio);
   const usesTouch = () => isTouch || touchDrive.active;
   function clearDriveInput() {
     keys.clear();
@@ -526,11 +595,11 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     const opening = gate && $('mobileSetup').hidden;
     $('mobileSetup').hidden = !gate;
     $('hud').inert = gate || mode !== 'drive';
-    $('steerHint').textContent = touch ? 'Touch' : 'Tilt';
+    app.classList.toggle('tilting',ready);
     $('tiltSteerBtn').setAttribute('aria-pressed', String(ready));
     $('touchSteerBtn').setAttribute('aria-pressed', String(touch));
     $('centerTiltBtn').hidden = !ready;
-    $('steeringStatus').textContent = tilt.message;
+    $('steeringStatus').textContent = touch ? 'Hold GO and slide the wheel. Or hold the road and slide one finger.' : tilt.message;
     if (!gate) return;
     const checking = tilt.state === 'checking';
     $('setupTitle').textContent = rotate ? 'Turn your phone sideways' : checking ? 'Connecting tilt' : 'Tilt needs motion access';
@@ -556,6 +625,11 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     try { screen.orientation?.unlock?.(); } catch { /* No native lock. */ }
   }
   $('fallbackTouchBtn').onclick = $('touchSteerBtn').onclick = useTouchSteering;
+  $('optAssist').checked=handling.assist;
+  $('optAssist').onchange=e=>{
+    prefs.assist=e.target.checked;
+    handling.enable(prefs.assist); savePrefs();
+  };
   $('retryTiltBtn').onclick = beginTilt;
   $('tiltSteerBtn').onclick = () => { if (tilt.state !== 'ready') { closePause(); beginTilt(); } };
   $('sidewaysBtn').onclick = () => { sideways = true; syncSteering(); };
@@ -585,6 +659,7 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     if (e.target?.matches('select, input') && e.code !== 'Escape') return;
     if (steeringBlocked && mode === 'drive') return;
     audio.start();
+    if (mode === 'patrol') { patrol.key(e); return; }
     if (mode === 'card') { ui.handleCardKey(e); return; }
     if (mode === 'drive') {
       if (e.code === 'Space' && e.target?.matches('button:focus-visible')) return;
@@ -615,7 +690,7 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
       clearDriveInput();
       audio.suspend();
       if (mode === 'drive' && !steeringBlocked && !window.__rtTest) openPause();
-      else if (mode === 'card') { ui.stopSpeaking(); save(); }
+      else if (mode === 'card' || mode === 'patrol') { ui.stopSpeaking(); save(); }
     } else audio.resume();
   });
 
@@ -637,10 +712,12 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     const chips = [totalCredits() + '/' + GOAL * cats.length + ' credits', P.hours + '/' + HOURS + ' hrs',
       P.seenNotes.length + (P.seenNotes.length === 1 ? ' note' : ' notes'), 'Driving ' + Math.round(P.score) + '/100'];
     if (P.redWarning) chips.push('Red light warning active');
+    if (P.patrol.faults.length) chips.push('Driving mistakes '+P.patrol.faults.length+'/3 · '+Math.ceil(45-P.patrol.clean)+'s clean to clear');
+    if (P.patrol.misses.length===2) chips.push('Patrol · 2 recent misses');
     $('pauseProgress').replaceChildren(...chips.map(text => Object.assign(document.createElement('span'), { textContent: text })));
     $('reviewBtn').hidden = P.missed.length === 0;
     $('reviewBtn').textContent = 'Second look (' + P.missed.length + ')';
-    $('logBtn').textContent = signedLog ? 'View game log' : 'Driving log so far';
+    $('logBtn').textContent = signedLog ? 'View game log' : isTouch ? 'Driving log' : 'Driving log so far';
   }
   function openPause() {
     if (mode !== 'drive' || steeringBlocked) return;
@@ -664,6 +741,10 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
   }
   function closeMap() { ui.show('mapScreen', false); mode = mapFromPause ? 'pause' : 'drive'; ui.show('pauseScreen', mapFromPause); syncSteering(); }
   $('pauseBtn').onclick = openPause;
+  // The second thumb doesn't generate a click on many touchscreens.
+  $('pauseBtn').addEventListener('pointerdown', e=>{
+    if (e.pointerType==='touch' && !e.isPrimary) {e.preventDefault();openPause();}
+  });
   $('mapBtn').onclick = openMap;
   $('resetBtn').onclick = () => { if (mode === 'pause') closePause(); resetCar(); };
   $('closeMapBtn').onclick = closeMap;
@@ -705,7 +786,23 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
   }
   $('optMotion').onchange = e => { prefs.motion = e.target.checked; motionSettings(); savePrefs(); };
   $('optSound').checked = prefs.sound;
-  $('optSound').onchange = (e) => { prefs.sound = e.target.checked; audio.setEnabled(prefs.sound); savePrefs(); };
+  function syncMusic(){
+    const button=$('musicBtn');
+    audio.setMusic(prefs.music);
+    button.setAttribute('aria-pressed',String(!!prefs.music));
+    button.querySelector('span').textContent=!prefs.sound?'Music muted':prefs.music?'Music on':'Music off';
+    button.disabled=!prefs.sound;
+    button.title=prefs.sound?'Play Maple at Six on Pathway FM while driving':'Turn on Sound to play music';
+  }
+  $('musicBtn').onclick=()=>{
+    audio.start();
+    prefs.music=!prefs.music;
+    syncMusic();savePrefs();
+    if(prefs.music)audio.sfx.radio();
+    else audio.sfx.press();
+  };
+  syncMusic();
+  $('optSound').onchange = (e) => { prefs.sound = e.target.checked; audio.setEnabled(prefs.sound); syncMusic(); savePrefs(); };
   $('optEngine').checked = prefs.engine;
   $('optEngine').onchange = (e) => { prefs.engine = e.target.checked; audio.setEngineOn(prefs.engine); savePrefs(); };
   $('optSignals').checked = prefs.signals;
@@ -746,14 +843,15 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
   // ---------- title ----------
   ui.buildPermit(GOAL);
   const saved = loadSave();
-  let steerChoice = prefs.steer === 'touch' ? 'touch' : 'tilt';
+  let steerChoice = prefs.steer === 'tilt' ? 'tilt' : 'touch';
   function chooseSteer(choice) {
     steerChoice = choice;
     $('chooseTilt').setAttribute('aria-pressed', String(choice === 'tilt'));
     $('chooseTouch').setAttribute('aria-pressed', String(choice === 'touch'));
     document.querySelector('.mobile-intro .steering-copy').textContent = choice === 'tilt' ?
-      'Turn sideways and tilt to steer. Hold to go, lift to brake.' :
-      'Hold the center to go. Slide to steer and lift to brake.';
+      'Turn sideways and tilt to steer. Hold GO. Lift to brake.' :
+      (handling.assist ? 'Hold GO. Tap a turn or slide the wheel. Lift to brake.' :
+      'Hold GO. Slide the wheel to steer. Lift to brake.');
   }
   $('chooseTilt').onclick = () => chooseSteer('tilt');
   $('chooseTouch').onclick = () => chooseSteer('touch');
@@ -786,6 +884,7 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
   function applyProgressToHud() {
     ui.setName(P.name);
     ui.setPermit(P.credits, GOAL);
+    car.setStickers(P.credits,GOAL);
     ui.setNotes(P.seenNotes.length);
     ui.setScore(P.score);
     ui.setHours(P.hours, HOURS);
@@ -803,7 +902,7 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     $('closureKey').hidden = !map.closedSegment;
     mapDelay = 0;
     touchDrive.reset();
-    cleanT = streak = saveT = shake = lookSide = pitchLag = acc = 0;
+    streak = saveT = shake = lookSide = pitchLag = acc = 0;
     lastCamera='';
     pendingGreen = route = null;
     questionOpen = null;
@@ -841,6 +940,12 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     mode = 'drive';
     startLesson(resume && !isTouch);
     if (!resume) save();
+    if (P.patrol.pending) {
+      beginPatrol(true);
+      if (isTouch) { if (steerChoice==='tilt') beginTilt(); else useTouchSteering(); }
+      return;
+    }
+    audio.sfx.ignition();
     if (isTouch) {
       lessonCue = true;
       if (steerChoice === 'touch') useTouchSteering();
@@ -862,6 +967,7 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     mode = 'drive';
     startLesson(false);
     audio.start();
+    audio.sfx.ignition();
     lessonCue = isTouch;
     syncSteering();
     if (isTouch && steerChoice === 'tilt' && tilt.state !== 'ready') beginTilt();
@@ -895,6 +1001,13 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
   const lookingBack = () => mode !== 'title' && (car.state.reversing || touchDrive.reversing);
   function updateCamera(dt) {
     const s = car.state, rear = lookingBack();
+    if (mode==='patrol') {
+      parkingCamera(false,s);
+      cockpit.update(0,s,{visible:false});
+      app.classList.remove('in-cockpit');
+      patrol.draw();
+      return;
+    }
     const visible = mode !== 'title' && prefs.camera === 'hood' && !rear;
     positionCamera(dt, rear);
     parkingCamera(rear, s);
@@ -911,9 +1024,23 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
       const portrait = w / h < 1.08;
       if (!prefs.motion) titleAngle += dt * 0.21;
       const theta = 0.81 + 0.048 * Math.sin(titleAngle);
-      const distance = portrait ? 6.0 : 7.15;
+      let distance = portrait ? 6 : isTouch && w/h<1.94 ? 7.95 : 7.15;
       camera.fov = portrait ? Math.max(57, 2 * Math.atan(0.48 * h / w) * 180 / Math.PI) : Math.max(39, 2 * Math.atan(0.595 * h / w) * 180 / Math.PI);
-      camera.setViewOffset(w, h, portrait ? 0 : -w * (isTouch ? 0.239 : 0.197), portrait ? h * 0.095 : -h * (isTouch ? 0.005 : 0.04), w, h);
+      let titleLift=.095;
+      if (portrait && isTouch) {
+        // The roof sign and tires fit between the copy and the paint picker.
+        // Browser chrome, notches and wrapped text all change this gap.
+        const title=$('titleScreen');
+        const top=Math.max(title.querySelector('.lede').getBoundingClientRect().bottom,
+          title.querySelector('.compact-intro').getBoundingClientRect().bottom)+9;
+        const bottom=title.querySelector('.driver-options').getBoundingClientRect().top-9;
+        const focal=h/(2*Math.tan(camera.fov*Math.PI/360));
+        distance=U.clamp(2.5*focal/Math.max(1,bottom-top),6,11);
+        const scale=focal/distance;
+        const center=U.clamp(h*.405,top+.83*scale,bottom-1.65*scale);
+        titleLift=.5-center/h;
+      }
+      camera.setViewOffset(w, h, portrait ? 0 : -w * (isTouch ? 0.239 : 0.197), portrait ? h * titleLift : -h * (isTouch ? 0.005 : 0.04), w, h);
       camera.position.set(s.x - Math.sin(theta) * distance, 2.22, s.z + Math.cos(theta) * distance);
       camera.lookAt(s.x, 1.03, s.z);
       return;
@@ -927,6 +1054,9 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov = changed ? wantFov : U.damp(camera.fov, wantFov, 2, dt); camera.updateProjectionMatrix(); }
     if (rear) return;
     let dist = 8.6 + speed * 0.06, height = 3.6 + speed * 0.02, ahead = 5, lookH = 1.3;
+    if (isTouch && view==='chase' && camera.aspect>1.3) {
+      dist-=.68; height-=.23; ahead=4.5; lookH=1.24;
+    }
     if (view === 'far') { dist = 15; height = 7.5; ahead = 8; lookH = 0.8; }
     // A short, damped weight transfer on braking keeps the horizon stable.
     const reduced=prefs.motion;
@@ -973,9 +1103,9 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     const tip = kind === 'stop' && usesTouch() ? 'Stop sign ahead! Lift your thumb to brake at the white line. A full stop unlocks a Road Note about AI.' : TIPS[kind];
     ui.say(tip, kind === 'green' ? 'good' : 'tip', 7);
   }
-  function updateAlert(dt) {
+  function updateAlert(guide) {
     const s = car.state, ap = rules.approach;
-    let kind = null, text = '';
+    let kind = null, text = '', cue=false;
     glow.visible = false;
     if (ap?.crossed && pendingGreen?.node === ap.node.id && signals.light(ap.node.id, ap.axis) !== 'green') {
       kind = 'red'; text = 'Wait for green';
@@ -1004,32 +1134,57 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
         }
         if (isTouch && kind) {
           const speed = Math.abs(s.v);
-          const liftDistance = car.firmBrakeDistance() + U.clamp(speed * .32 + 1, 1.3, 7);
+          const liftDistance = handling.liftDistance();
           if (kind === 'green') text = 'Go';
           else if (kind === 'red' && ap.answered) text = 'Wait for green';
           else if (kind === 'yellow') text = 'Yellow · brake if safe';
-          else if (speed < 0.4) text = dl < ap.stopRange ? 'Hold still' : 'Pull up to the line';
-          else if (dl <= liftDistance) text = 'Lift to brake';
+          else if (speed < 0.4 && dl<12) text = dl < ap.stopRange ? 'Hold still' : 'Pull up to the line';
+          else if (dl <= liftDistance) {
+            cue=touchDrive.holding;
+            text=cue ? 'Lift to brake' : 'Braking';
+          }
           else text = (kind === 'stop' ? 'Stop sign' : 'Red light') + ' · ' + dist;
         } else if (kind && !(kind === 'red' && ap.answered)) {
           if (kind === 'stop' || kind === 'red') {
             const label = kind === 'stop' ? 'Stop sign' : 'Red light';
             const brakeAt = car.brakeDistance() + U.clamp(Math.abs(s.v) * .32 + 1, 1.3, 7);
             if (Math.abs(s.v) < 0.4) text = dl < ap.stopRange ? 'Hold still' : 'Pull closer to the line';
-            else if (dl <= brakeAt && s.v > 0) text = label + ' · Brake now (Space)';
+            else if (dl <= brakeAt && s.v > 0) { cue=true; text = label + ' · Brake now (Space)'; }
             else text = label + ' · Stop at the line · ' + dist;
           }
           coach(kind);
         }
       }
     }
+    const trafficGap=isTouch ? handling.leadCar() : Infinity;
     if (ap && !ap.crossed && signals.crossing(ap.node.id) > 0) {
       kind = 'red'; text = isTouch ? 'Wait for walkers' : 'Pedestrians crossing · Wait';
+    } else if (isTouch && handling.yielding && (!kind || kind==='green')) {
+      kind='yellow'; text='Yielding to traffic';
+    } else if (trafficGap < car.firmBrakeDistance()+3.2 && (!kind || kind==='green' || trafficGap < ap.dlPrev)) {
+      kind='stop'; text=Math.abs(s.v)<.4 ? 'Wait for traffic' : touchDrive.holding ? 'Lift for traffic' : 'Braking';
     } else if (ap?.queued && kind === 'red' && Math.abs(s.v) < .4 && !ap.answered) {
       text = 'Hold behind traffic';
     }
+    if (guide?.arrived && lessons.dest===lessons.DESTS.overlook && !rules.reflected) {
+      kind='park'; text='Hold still for the reflection';
+    } else if (isTouch && guide && !kind) {
+      if (guide.icon==='◎' && guide.dist < lessons.dest.r*.6+car.brakeDistance()) {
+        kind='park'; text=touchDrive.holding ? 'Lift to park' : 'Parking';
+      } else if (handling.assist && lessons.plan?.exit && map.locate(s.x,s.z).overlook) {
+        if (handling.turn?.kind==='loop') {kind='park'; text='Turning around';}
+        else if (!handling.turn && Math.sin(s.heading)>.9) {
+          kind='park'; text=s.x>=handling.loopLimit ? 'Back up to turn' : 'Tap an arrow to turn around';
+        }
+      }
+    }
     if (lookingBack()) { glow.visible = false; kind = null; }
+    if (mode==='drive' && kind && ap && !ap.cuePlayed && cue) {
+      ap.cuePlayed=true;
+      audio.sfx.brakeCue();
+    }
     ui.setAlert(mode === 'drive' ? kind : null, text);
+    if (isTouch) $('alert').classList.toggle('warn-now',text.startsWith('Lift'));
   }
 
   // ---------- "stuck? reset" ----------
@@ -1068,19 +1223,17 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     const mph = U.mph(Math.abs(s.v));
     const limit = rules.limit;
     ui.setSpeed(mph, limit, s.reversing || touchDrive.reversing, mph > limit + settings.speedingTolerance);
+    ui.setPatrolWatch(P.patrol);
     const on = s.blinker !== 0 && (s.blinkT % 0.8) < 0.45;
     ui.setBlinker(s.blinker, on);
-    touchDrive.sync();
-    if (on !== blinkPrev) { if (on) audio.sfx.tick(); blinkPrev = on; }
+    if (on !== blinkPrev) { if (s.blinker) audio.sfx.tick(on); blinkPrev = on; }
 
-    updateAlert(dt);
     const message = roadwork.update(artTime, prefs.motion, s);
     const guide = mode === 'drive' && !steeringBlocked ? lessons.update(dt, car) : null;
+    updateAlert(guide);
+    touchDrive.sync(guide);
     if (message && !guide?.blocked && !lookingBack()) ui.toast(message, '#f28a26');
     if (guide) {
-      if (guide.arrived && lessons.dest === lessons.DESTS.overlook && !rules.reflected) {
-        ui.setAlert('green', 'Hold still for the reflection');
-      }
       const d = guide.blocked ? '' : guide.dist <= 4 ? 'Now' : (guide.dist <= 20 ? Math.round(guide.dist) : Math.round(guide.dist / 5) * 5) + ' m';
       const arrow = guide.blocked ? 'RotateCcw' : { '↰': 'CornerUpLeft', '↱': 'CornerUpRight', '↑': 'ArrowUp', '◎': 'Flag' }[guide.icon] || 'MapPin';
       // Phones get the next turn on its own in a small pill; bigger screens add the lesson title.
@@ -1113,6 +1266,12 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
       const px = car.state.x, pz = car.state.z;
       const ap = rules.approach;
       props.step(STEP, car.state, traffic, signals, ap);
+      // After an answer the signal still needs yellow and all-red time. Hold
+      // the brake for an early press of the gas, never for an unearned stop.
+      if (ap && !input.reverse && ((ap.answered && !ap.crossed) || pendingGreen?.node===ap.node.id) &&
+          signals.light(ap.node.id,ap.axis)!=='green' && Math.abs(car.state.v)<.5) {
+        input = { throttle:0, brake:1, firmBrake:true, steer:0 };
+      }
       // Keep the stopped car behind the crosswalk throughout the protected phase.
       if (ap && !ap.crossed && signals.crossing(ap.node.id) > 0 && !input.reverse &&
           ap.dlPrev <= car.firmBrakeDistance() + 4.5) {
@@ -1130,9 +1289,10 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
         car.state.v *= 0.3;
         if (moving) rules.crash(hit);
       }
-      rules.update(STEP);
+      if (!P.patrol.pending) rules.update(STEP);
       P.stats.distance += Math.abs(car.state.v) * STEP;
       P.stats.time += STEP;
+      if (P.patrol.pending && mode==='drive') beginPatrol();
       cleanDriving(STEP);
 
     }
@@ -1152,6 +1312,7 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
   renderer.info.autoReset = false;
   function render() {
     renderer.info.reset();
+    updateCoachwork();
     world.updateArt(camera, artTime, sky.sunDir);
     traffic.updateLights();
     world.reflect(renderer, camera);
@@ -1160,7 +1321,7 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
   }
   function frame(now) {
     requestAnimationFrame(frame);
-    const idle = mode !== 'drive' && mode !== 'title' || steeringBlocked;
+    const idle = mode==='patrol' ? patrol.settled : (mode !== 'drive' && mode !== 'title') || steeringBlocked;
     // Keep the last 3D frame beneath a dialog. HTML still animates and accepts input.
     if (document.hidden || (!dirty && mode === lastMode &&
       (idle || (mode === 'title' && (prefs.motion || now - lastDraw < 1000 / 30 - 1))))) {
@@ -1172,10 +1333,11 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     const elapsed = Math.max(0, (now - last) / 1000);
     const dt = Math.min(0.1, elapsed);
     last = now;
+    if (mode==='patrol') patrol.advance(dt);
     if ((mode === 'drive' && !steeringBlocked) || mode === 'title') {
       acc += dt;
       let steps = 0;
-      while (acc >= STEP && steps < 6) {
+      while (acc >= STEP && steps < 6 && (mode==='drive' || mode==='title')) {
         acc -= STEP; steps++;
         simStep(mode === 'drive' ? readInput() : null);
       }
@@ -1192,7 +1354,7 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     world.sun.position.set(fx + sd.x * 200, sd.y * 200, fz + sd.z * 200);
     world.sun.target.position.set(fx, 0, fz);
     sky.update(dt, camera.position);
-    props.update(dt, camera.position);
+    props.update(dt, camera.position,prefs.motion);
     const skyTarget = mode === 'title' ? 0.57 : Math.min(1, (P.hours + (P.complete ? 0.6 : 0)) / HOURS);
     skyT = U.damp(skyT, skyTarget, 0.6, dt);
     sky.setTime(skyT);
@@ -1237,7 +1399,8 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
 
   // expose for debugging / testing in the browser console
   window.__rt = {
-    map, car, signals, traffic, rules, ui, lessons, sky, skyNow(t) { skyT = t; sky.setTime(t); }, get progress() { return P; }, get mode() { return mode; },
+    map, car, signals, traffic, rules, ui, lessons, sky, handling, touchDrive, skyNow(t) { skyT = t; sky.setTime(t); }, get progress() { return P; }, get mode() { return mode; },
+    get patrolPhase() { return mode==='patrol' ? patrol.phase : null; },
     get graphics() {
       const { calls, triangles } = renderer.info.render;
       return { tier: prefs.quality, mapleStreet: !!world.upgradedBlock, fps, calls, triangles,
@@ -1248,9 +1411,13 @@ RT.startGame = function (savedPrefs, store, cockpitDemo) {
     // input is {throttle, reverse, brake, steer} or a function (t) => input. Stops early if a card opens.
     sim(seconds, input, draw = true) {
       const n = Math.round(seconds / STEP);
-      for (let k = 0; k < n && mode === 'drive'; k++) simStep(typeof input === 'function' ? input(k * STEP) : input);
+      if (mode==='patrol') {
+        for(let k=0;k<n;k++) patrol.advance(STEP);
+      } else {
+        for (let k = 0; k < n && mode === 'drive'; k++) simStep(typeof input === 'function' ? input(k * STEP) : input);
+      }
       world.updateLamps(signals.light);
-      updateHud(Math.max(STEP, seconds));
+      if (mode!=='patrol') updateHud(Math.max(STEP, seconds));
       if (draw) { updateCamera(1); render(); }
       return { x: +car.state.x.toFixed(1), z: +car.state.z.toFixed(1), v: +car.state.v.toFixed(2), heading: +car.state.heading.toFixed(2), mode };
     }

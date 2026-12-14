@@ -163,5 +163,5 @@ RT.createSky = function (scene, sun, hemi, photo) {
   }
 
   setTime(0);
-  return { setTime, update, enableEnvironment, sunDir, get time() { return current; } };
+  return { setTime, update, enableEnvironment, sunDir, dome, get time() { return current; } };
 };

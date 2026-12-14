@@ -12,14 +12,76 @@ RT.createProgress = function (categories, goal, questions, notes, reflections) {
   const total = p => categories.reduce((n, c) => n + Math.min(goal, p.credits[c.id]), 0);
   const complete = p => categories.every(c => p.credits[c.id] >= goal);
   const returning = p => complete(p) && p.hours === hours - 1 && !p.finished;
+  const patrolState = () => ({ misses: [], faults: [], lastFault: null, clean: 0, pending: null });
+  const incident = key => typeof key === 'string' && Object.hasOwn(window.ROAD_TEST_INCIDENTS || {}, key);
+  // Contacts in a single scrape or crash still affect the driving score, but
+  // they should not count as three separate reasons to pull somebody over.
+  function dispatch(p, kind, topic = null) {
+    const a = p.patrol;
+    if (a.pending) return;
+    a.pending = {kind, topic, faults:kind === 'driving' ? a.faults.slice() : [],
+      variant: p.stats.patrolStops % 3, flip: Math.random() < .5, parked:false, answer:null};
+    a.misses = []; a.faults = []; a.lastFault = null; a.clean = 0;
+    p.stats.patrolStops++;
+  }
+  function fault(p, type) {
+    const a = p.patrol;
+    if (!incident(type) || a.pending) return;
+    a.clean = 0;
+    if (a.lastFault !== null && p.stats.time - a.lastFault < 4-1e-8) return;
+    a.lastFault = p.stats.time;
+    a.faults.push(type);
+    if (a.faults.length === 3) dispatch(p, 'driving');
+  }
+  function driveClean(p,dt) {
+    const a=p.patrol;
+    if (a.pending || !Number.isFinite(dt) || dt<=0) return false;
+    a.clean+=dt;
+    if(a.clean<45-1e-8) return false;
+    a.clean=0;
+    a.lastFault=null;
+    a.faults=[];
+    return true;
+  }
+  function answerPatrol(p, correct) {
+    const stop = p.patrol.pending;
+    if (!stop || stop.kind === 'red' || !stop.parked || stop.answer !== null || typeof correct!=='boolean') return false;
+    stop.answer = correct;
+    p.stats.roadsideChecks++;
+    if (correct) p.stats.roadsideCorrect++;
+    return true;
+  }
+  function restorePatrol(p, data) {
+    if (!data || p.finished) return;
+    const a = p.patrol;
+    a.misses = [...new Set(list(data.misses).filter(n => Number.isInteger(n) && n > 0 &&
+      n <= p.answered && p.answered - n < 4))].slice(-2);
+    a.faults = list(data.faults).filter(incident).slice(-2);
+    if (a.faults.length && Number.isFinite(data.lastFault)) a.lastFault = Math.max(0, Math.min(data.lastFault, p.stats.time));
+    if (Number.isFinite(data.clean)) a.clean = Math.min(45, Math.max(0, data.clean));
+    const stop = data.pending;
+    if (!stop || p.checkpoint?.pending) return;
+    const faults = list(stop.faults).filter(incident).slice(-3);
+    const topic = categories.find(c => c.id === stop.topic)?.id;
+    if (stop.kind === 'red' || (stop.kind === 'answers' && topic) || (stop.kind === 'driving' && faults.length === 3)) {
+      const answer=stop.kind!=='red' && typeof stop.answer==='boolean' ? stop.answer : null;
+      Object.assign(a,patrolState());
+      a.pending = {kind:stop.kind, topic:stop.kind==='answers' ? topic : null, faults:stop.kind==='driving' ? faults : [],
+        variant:count(stop.variant,2), flip:stop.flip === true, parked:stop.parked===true || answer!==null, answer};
+      if(stop.kind==='red') {
+        p.redWarning=false;
+        a.pending.cost=count(stop.cost,10);
+      }
+    }
+  }
   function fresh(name) {
     return {
       v: 1, name: nickname(name), credits: Object.fromEntries(categories.map(c => [c.id, 0])),
       usedQ: [], missed: [], answered: 0, firstTry: 0, firstTryAsked: 0, lastCat: null,
       byTopic: Object.fromEntries(categories.map(c => [c.id, {asked: 0, correct: 0}])),
       seenNotes: [], noteCursor: 0, seenRefl: [], score: 100, extraStops: 0,
-      hours: 0, tips: {}, checkpoint: null, signedAt: null, redWarning: false,
-      stats: { perfectStops: 0, cleanBonus: 0, redStops: 0, fullStops: 0, redRun: 0, rolled: 0, speeding: 0, wrongSide: 0, crashes: 0, curbs: 0, turns: 0, signaled: 0, distance: 0, time: 0, questions: 0, correct: 0, reflections: 0 },
+      hours: 0, tips: {}, checkpoint: null, signedAt: null, redWarning: false, patrol:patrolState(),
+      stats: { patrolStops:0, roadsideChecks:0, roadsideCorrect:0, perfectStops: 0, cleanBonus: 0, redStops: 0, fullStops: 0, redRun: 0, rolled: 0, speeding: 0, wrongSide: 0, crashes: 0, curbs: 0, turns: 0, signaled: 0, distance: 0, time: 0, questions: 0, correct: 0, reflections: 0 },
       complete: false, finished: false, freeDrive: false
     };
   }
@@ -71,6 +133,9 @@ RT.createProgress = function (categories, goal, questions, notes, reflections) {
       }
     }
     if (p.finished && typeof raw.signedAt === 'string' && Number.isFinite(Date.parse(raw.signedAt))) p.signedAt = raw.signedAt;
+    p.stats.roadsideChecks = Math.min(p.stats.patrolStops, p.stats.roadsideChecks);
+    p.stats.roadsideCorrect = Math.min(p.stats.roadsideChecks, p.stats.roadsideCorrect);
+    restorePatrol(p, raw.patrol);
     return p;
   }
   function recordAnswer(p, q, correct, retry) {
@@ -92,11 +157,22 @@ RT.createProgress = function (categories, goal, questions, notes, reflections) {
     p.lastCat = q.category;
     p.missed = p.missed.filter(m => m.id !== q.id);
     if (!correct) p.missed.push({id: q.id, cat: q.category, at: p.answered});
+    // Include this answer in a five-question window. Only keep the last
+    // four positions afterwards, since the oldest then expires.
+    const a = p.patrol;
+    if (!correct) a.misses.push(p.answered);
+    if (a.misses.length >= 3) dispatch(p, 'answers', q.category);
+    a.misses = a.misses.filter(n => p.answered - n < 4);
   }
   function runRed(p) {
     const pulledOver = p.redWarning;
     p.redWarning = !pulledOver;
+    p.patrol.clean = 0;
     const cost = p.freeDrive ? 0 : Math.min(p.score, 10);
+    if (pulledOver && !p.patrol.pending) {
+      dispatch(p, 'red');
+      p.patrol.pending.cost = cost;
+    }
     if (!p.freeDrive) {
       p.stats.redRun++;
       p.score -= cost;
@@ -115,5 +191,5 @@ RT.createProgress = function (categories, goal, questions, notes, reflections) {
     p.signedAt = new Date().toISOString();
     return true;
   }
-  return { fresh, restore, recordAnswer, runRed, total, complete, returning, arrive, sign, hours };
+  return { fresh, restore, recordAnswer, runRed, fault, driveClean, answerPatrol, patrolState, total, complete, returning, arrive, sign, hours };
 };

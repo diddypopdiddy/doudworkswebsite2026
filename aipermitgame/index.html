@@ -6,7 +6,9 @@
   <title>AI Road Test: Permit Drive</title>
   <meta name="description" content="Drive a student-driver car around town, stop at red lights to answer AI literacy questions, and make full stops at stop signs to collect Road Notes about AI.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='20' y='4' width='24' height='56' rx='8' fill='%2313294b'/%3E%3Ccircle cx='32' cy='17' r='7' fill='%23ff3b30'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23ffc233'/%3E%3Ccircle cx='32' cy='47' r='7' fill='%2322e07a'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css?v=46p">
+  <link rel="stylesheet" href="css/style.css?v=48p">
+  <link rel="stylesheet" href="css/patrol.css?v=48p">
+  <link rel="stylesheet" href="css/driving.css?v=48p">
   <link rel="stylesheet" href="/css/analytics-standalone.css">
 </head>
 <body>
@@ -26,6 +28,7 @@
         <span title="Road Notes collected"><i data-icon="NotebookText"></i><span id="notesCount"></span></span>
         <span title="Safe-driving score"><i data-icon="ShieldCheck"></i><span id="safeScore"></span></span>
       </footer>
+      <div id="patrolWatch" hidden><i data-icon="ShieldCheck"></i><span id="patrolCountdown"></span></div>
     </section>
 
     <section id="mapbox" class="panel" aria-label="Mini map">
@@ -65,9 +68,37 @@
     </div>
 
     <div id="mobileCredits"></div>
-    <div id="touchGuide" aria-hidden="true">
-      <span id="steerHint">Tilt</span>
-      <span class="touch-track"></span>
+    <div id="roadControls" role="group" aria-label="Driving controls">
+      <div id="wheelBox">
+        <div id="turnHint" aria-hidden="true">Tap a turn</div>
+        <div id="turnPad">
+          <button id="driveLeft" aria-label="Turn left" type="button">
+            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M20 6 10 16l10 10"/></svg>
+          </button>
+          <button id="wheelPad" type="button" aria-label="Slide to steer. Tap to cancel a turn.">
+            <svg id="steeringWheel" aria-hidden="true" width="80" height="80" viewBox="0 0 88 88">
+              <defs><linearGradient id="wheelRim" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#c1d7e9"/><stop offset="1" stop-color="#8cacc5"/></linearGradient></defs>
+              <circle cx="44" cy="44" r="34.8" fill="#0e243b" stroke="#04101f" stroke-width="11"/>
+              <path d="M10 38Q44 25 78 38L77 46 57 49Q50 57 50 78H38Q38 57 31 49L11 46Z" fill="url(#wheelRim)" stroke="#071320" stroke-width="2.2"/>
+              <circle cx="44" cy="44" r="34" stroke="url(#wheelRim)" stroke-width="7" fill="none"/>
+              <path d="M37 10.7A34 34 0 0 1 51 10.7" stroke="#ffc333" stroke-width="8" fill="none"/>
+              <circle cx="44" cy="43" r="13" fill="#172f49" stroke="#081827" stroke-width="3"/>
+              <path d="m36 47 8-9 8 9-8-3z" fill="#54dfff"/>
+            </svg>
+          </button>
+          <button id="driveRight" aria-label="Turn right" type="button">
+            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="m12 6 10 10-10 10"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="pedals">
+        <button id="quickShift" aria-label="Shift to reverse" type="button" aria-pressed="false">
+          <span>D</span><span>R</span>
+        </button>
+        <button id="footBrake" type="button" aria-label="Brake now"><i></i>Brake</button>
+        <button id="gasPedal" type="button" aria-label="Hold to drive. Release to brake."><i></i><b>Go</b></button>
+      </div>
+      <div id="roadContact" aria-hidden="true"><i></i></div>
     </div>
   </div>
 
@@ -76,30 +107,54 @@
     <article id="card" class="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle"></article>
   </div>
 
+  <section id="patrolLayer" role="dialog" aria-modal="true" aria-label="Pathway Patrol traffic stop" hidden>
+    <div class="unit-id">
+      <svg aria-hidden="true" viewBox="0 0 42 48" width="40" height="46">
+        <path d="M21 2Q29 7 39 7V23Q39 39 21 46Q3 39 3 23V7Q13 7 21 2Z" fill="#ffc643"/>
+        <path d="M21 6Q29 10 35 10V23Q35 36 21 42Q7 36 7 23V10Q13 10 21 6Z" fill="#0b2240"/>
+        <path d="M21 11l3.8 7.7 8.2 1.2-6 6 1.5 8.2-7.5-4-7.5 4L15 26l-6-6 8.2-1.3Z" fill="#ffc643"/>
+      </svg>
+      <div><b>Pathway Patrol</b><span id="patrolStreet"></span></div>
+    </div>
+    <div id="patrolView" aria-hidden="true">Rear view</div>
+    <div id="patrolCue" aria-live="polite"></div>
+    <article id="patrolSheet" hidden></article>
+  </section>
+
   <!-- ================= TITLE ================= -->
   <div id="titleScreen" class="layer screen">
     <main class="title-wrap">
       <div class="brand"><span data-icon="Route"></span>AI Road Test · Practice only</div>
       <h1>Permit <span>Drive</span></h1>
-      <p class="lede">Practice only. Scores, credits and simulated hours never earn an AI Permit or License or give permission to use AI.</p>
+      <p class="lede">Drive across town. Check AI’s work for the school radio station. Watch for patrol cars.</p>
+      <p class="public-practice-notice">Practice only. Scores, credits and simulated hours never earn an AI Permit or License or give permission to use AI.</p>
+      <p class="compact-intro">Stop on red for AI questions.</p>
       <div class="how">
         <div><span class="signal" aria-hidden="true"><i></i><i></i><i></i></span><span><b>Red light</b> Stop to answer an AI question.</span></div>
         <div><span class="how-icon stop" aria-hidden="true">STOP</span><span><b>Stop sign</b> Make a full stop for a Road Note.</span></div>
         <div><span data-icon="Navigation"></span><span><b>Blue arrows</b> Follow them to each destination.</span></div>
       </div>
       <div class="driver">
-        <label for="nameInput">Nickname only <span>(optional)</span></label>
+        <div class="driver-options">
+          <label for="nameInput">Nickname only <span>(optional)</span></label>
+          <div id="paintChips" role="group" aria-label="Car paint" hidden>
+            <button type="button" data-paint="tide" aria-label="Lagoon teal" title="Lagoon teal" style="--chip:#0dd1cd"></button>
+            <button type="button" data-paint="cherry" aria-label="Cherry red" title="Cherry red" style="--chip:#ff445c"></button>
+            <button type="button" data-paint="violet" aria-label="Electric violet" title="Electric violet" style="--chip:#a07bff"></button>
+            <button type="button" data-paint="sun" aria-label="Sunburst yellow" title="Sunburst yellow" style="--chip:#ffc232"></button>
+          </div>
+        </div>
         <input id="nameInput" maxlength="28" placeholder="No real names" autocomplete="off" autocapitalize="words" spellcheck="false" aria-describedby="storageMessage">
-        <p class="mobile-intro"><span class="compact-practice">Practice only. No AI permission or credentials. </span><span class="steering-copy">Hold the road for gas. Lift to brake.</span></p>
+        <p class="mobile-intro"><span class="compact-practice">Practice only. No AI permission or credentials. </span><span class="steering-copy">Hold GO. Tap a turn or slide the wheel. Lift to brake.</span></p>
         <div class="start-steering touch-help" role="group" aria-label="Choose steering">
-          <button id="chooseTilt" type="button" aria-pressed="true">Tilt</button>
-          <button id="chooseTouch" type="button" aria-pressed="false">Touch</button>
+          <button id="chooseTouch" type="button" aria-pressed="true">Touch</button>
+          <button id="chooseTilt" type="button" aria-pressed="false">Tilt</button>
         </div>
         <div class="title-actions">
           <button class="btn primary big" id="resumeBtn" hidden>Resume drive</button>
           <button class="btn primary big" id="startBtn" disabled>Loading town…</button>
         </div>
-        <div id="storageMessage" role="status">Progress saves in this browser.</div>
+        <div id="storageMessage" role="status">Saves here. Game credits give no AI permission or credentials.</div>
       </div>
       <div class="goal" id="goalText">12 game credits · 6 practice hours</div>
       <details class="controls">
@@ -114,6 +169,7 @@
             <tr><td><kbd>M</kbd></td><td>Town map</td></tr>
             <tr><td><kbd>R</kbd></td><td>Stuck? Back on the road</td></tr>
             <tr><td><kbd>Esc</kbd></td><td>Pause</td></tr>
+            <tr><td><kbd>H</kbd></td><td>Show or hide a hint</td></tr>
             <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Choose an answer</td></tr>
           </table>
       </details>
@@ -133,9 +189,13 @@
           <div class="sheet-grid">
             <button class="btn primary" id="resumeDriveBtn">Keep driving</button>
             <button class="btn" id="reviewBtn" hidden>Review missed questions</button>
-            <button class="btn" id="notesBtn">Road Notes logbook</button>
+            <button class="btn" id="notesBtn">Road Notes<span class="keyboard-help"> logbook</span></button>
             <button class="btn" id="logBtn">Driving log so far</button>
             <button class="btn" id="helpBtn">How to play</button>
+            <button class="btn" id="musicBtn" type="button" aria-pressed="false" title="Play Maple at Six on Pathway FM while driving">
+              <svg viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 8v3m4-6v9m4-12v14m4-10v6m4-5v4"/></svg>
+              <span>Music off</span>
+            </button>
           </div>
         </div>
         <!-- Phone-only car controls. Town map and Reset car move in here on touch screens. -->
@@ -149,6 +209,7 @@
               </div>
             </div>
             <p id="steeringStatus" class="muted" role="status"></p>
+            <label class="assist-setting"><input type="checkbox" id="optAssist" checked> Corner and brake assist</label>
             <button type="button" class="btn" id="centerTiltBtn" hidden>Recenter tilt</button>
           </div>
           <div id="touchTools" role="group" aria-label="Turn signals, reverse and reset">
@@ -161,8 +222,8 @@
           <h3>Settings</h3>
           <div class="settings">
             <label><input type="checkbox" id="optSound" checked> Sound</label>
-            <label><input type="checkbox" id="optEngine" checked> Engine and road sounds</label>
-            <label><input type="checkbox" id="optSignals" checked> Turn-signal reminders</label>
+            <label><input type="checkbox" id="optEngine" checked> <span>Engine<span class="keyboard-help"> and road</span> sounds</span></label>
+            <label><input type="checkbox" id="optSignals" checked> Signal reminders</label>
             <label><input type="checkbox" id="optMotion"> Reduce motion</label>
             <label>Graphics
               <select id="optQuality"><option value="high">High</option><option value="normal">Normal</option><option value="low">Low (older laptops)</option></select>
@@ -193,21 +254,27 @@
         <div><b><i data-icon="MapPin"></i>Lakeview Overlook</b><span>Park in the blue circle. Think through the question or discuss it with a partner.</span></div>
         <div><b><i data-icon="RotateCcw"></i>Second look</b><span>If you miss a question, open Second look in Pause. Check the reason and try again at a red light.</span></div>
         <div><b><i data-icon="Flag"></i>Finish</b><span>Finish five routes and earn <span class="help-goal"></span>. Park in the gold circle at the Permit Office for hour six.</span></div>
-        <div><b><i data-icon="ShieldCheck"></i>Safe driving</b><span>Run one red light and you get a warning. Run a second and you go back to the Permit Office. You keep your progress.</span></div>
+        <div><b><i data-icon="ShieldCheck"></i>Pathway Patrol</b><span>Run a red for a warning. A second sends you back to the Permit Office. Three driving mistakes also trigger a stop. Drive clean for 45 seconds to clear those mistakes.</span></div>
+        <div><b><i data-icon="Lightbulb"></i>Roadside coaching</b><span>Miss three of your last five questions and patrol pulls you over for a quick fix. Signal right, brake and check the report. You keep your progress.</span></div>
+        <div><b><i data-icon="Volume2"></i>Pathway FM</b><span>Check AI’s work for the school station. Select Play FM after answering to hear the final cut. Turn on Music in Pause for a driving soundtrack.</span></div>
         <div><b><i data-icon="Target"></i>Perfect stops</b><span>Stop within a car length of the white line for a perfect stop.</span></div>
         <div><b><i data-icon="RotateCcw"></i>Stuck?</b><span>Press R (or the reset button) to put the car back on the road. No points lost.</span></div>
         <div><b><i data-icon="Volume2"></i>Read aloud</b><span>Select Read aloud to hear the card. Select Stop to end the reading.</span></div>
       </div>
       <div class="help-grid touch-grid">
-        <div><b><i data-icon="CarFront"></i>Steer</b><span>Tilt your phone like a steering wheel. Or choose Touch in Pause and slide your thumb left or right.</span></div>
-        <div><b><i data-icon="MoveRight"></i>Gas and brake</b><span>Hold anywhere on the road to go. Lift your finger to brake.</span></div>
-        <div><b><i data-icon="CirclePause"></i>Red light</b><span>Lift at the white line. You get an AI question. A right answer earns a game credit.</span></div>
+        <div><b><i data-icon="CarFront"></i>Steer</b><span>Slide the wheel left or right. With Tilt, turn the phone instead. For one hand, hold the road and slide to steer. A wide swipe picks a lit turn.</span></div>
+        <div><b><i data-icon="CornerUpRight"></i>Take a turn</b><span>When a turn arrow lights up, tap it to signal and line up the turn. Hold GO to drive through it. Tap the wheel to cancel. You can switch off assist in Pause.</span></div>
+        <div><b><i data-icon="MoveRight"></i>Gas and brake</b><span>Hold GO to cruise. Slide up for extra speed. Lift to brake or press Brake to stop quickly. Keep holding through a red and you’ll run it.</span></div>
+        <div><b><i data-icon="RotateCcw"></i>Reverse</b><span>At a full stop, tap D/R to change gears. Hold GO to back up. Stop again to shift to drive.</span></div>
+        <div><b><i data-icon="CirclePause"></i>Red light</b><span>Release GO when you see Lift to brake. Stop at the white line and answer an AI question. Wait for green.</span></div>
         <div><b><i data-icon="CircleAlert"></i>Stop sign</b><span>Come to a full stop at the line to collect a Road Note about AI. Tap Drive on when you finish reading.</span></div>
         <div><b><i data-icon="Navigation"></i>Blue arrows</b><span>Follow them to each practice-hour destination. The day turns to sunset as you log all six hours.</span></div>
-        <div><b><i data-icon="MapPin"></i>Lakeview Overlook</b><span>Park in the blue circle. Think through the question or discuss it with a partner.</span></div>
+        <div><b><i data-icon="MapPin"></i>Lakeview Overlook</b><span>Park in the blue circle to reflect. When you’re ready to leave, tap your exit arrow and hold GO to turn around.</span></div>
         <div><b><i data-icon="RotateCcw"></i>Second look</b><span>If you miss a question, open Second look in Pause. Check the reason and try again at a red light.</span></div>
         <div><b><i data-icon="Flag"></i>Finish</b><span>Finish five routes and earn <span class="help-goal"></span>. Park in the gold circle at the Permit Office for hour six.</span></div>
-        <div><b><i data-icon="ShieldCheck"></i>Safe driving</b><span>Run one red light and you get a warning. Run a second and you go back to the Permit Office. You keep your progress.</span></div>
+        <div><b><i data-icon="ShieldCheck"></i>Pathway Patrol</b><span>Run a red for a warning. A second sends you back to the Permit Office. Three driving mistakes also trigger a stop. Drive clean for 45 seconds to clear those mistakes.</span></div>
+        <div><b><i data-icon="Lightbulb"></i>Roadside coaching</b><span>Miss three of your last five questions and patrol pulls you over for a quick fix. Signal right, brake and check the report. You keep your progress.</span></div>
+        <div><b><i data-icon="Volume2"></i>Pathway FM</b><span>Check AI’s work for the school station. Select Play FM after answering to hear the final cut. Turn on Music in Pause for a driving soundtrack.</span></div>
         <div><b><i data-icon="Pause"></i>Camera and Pause</b><span>Tap the camera to switch between Chase and Cockpit. Pause for Wide view, the map, signals, reverse and more.</span></div>
       </div>
       <p class="muted keyboard-help" style="font-weight:700">W/↑ gas · S/↓ brake, press again at a stop to reverse · A D/← → steer · Space brake · Q/E turn signals · C camera · M map · R reset car · Esc pause</p>
@@ -287,40 +354,49 @@
 <script src="content/settings.js?v=36"></script>
 <script src="content/questions.js?v=40"></script>
 <script src="content/road-notes.js?v=20"></script>
+<script src="content/dispatch.js?v=48p"></script>
 <!-- Game -->
 <script src="js/util.js?v=20"></script>
 <script src="js/icons.js?v=36"></script>
-<script src="js/progress.js?v=45"></script>
+<script src="js/progress.js?v=48p"></script>
 <script src="js/map.js?v=45"></script>
 <script src="js/builder.js?v=44"></script>
 <script src="js/foliage.js?v=44"></script>
-<script src="js/architecture.js?v=44"></script>
+<script src="js/architecture.js?v=48p"></script>
 <script src="js/civic.js?v=45"></script>
-<script src="js/streets.js?v=44"></script>
+<script src="js/neighborhood.js?v=48p"></script>
+<script src="js/streets.js?v=48p"></script>
 <script src="js/parks.js?v=44"></script>
-<script src="js/world.js?v=45"></script>
-<script src="js/sky.js?v=44"></script>
+<script src="js/world.js?v=48p"></script>
+<script src="js/sky.js?v=48p"></script>
 <script src="js/crossings.js?v=45"></script>
-<script src="js/pedestrians.js?v=45"></script>
+<script src="js/pedestrians.js?v=48p"></script>
 <script src="js/props.js?v=45"></script>
 <script src="js/lessons.js?v=45"></script>
 <script src="js/assets-data.js?v=44"></script>
-<script src="js/maple.js?v=44"></script>
+<script src="js/maple.js?v=48p"></script>
 <script src="js/assets.js?v=23"></script>
 <script src="js/vehicles.js?v=44"></script>
-<script src="js/hatch.js?v=44"></script>
-<script src="js/car.js?v=45"></script>
-<script src="js/traffic.js?v=45"></script>
-<script src="js/rules.js?v=45"></script>
-<script src="js/audio.js?v=45"></script>
-<script src="js/narration.js?v=42"></script>
-<script src="js/ui.js?v=46p"></script>
-<script src="js/tilt-steering.js?v=3"></script>
-<script src="js/touch-drive.js?v=3"></script>
+<script src="js/hatch.js?v=48p"></script>
+<script src="js/coachwork.js?v=48p"></script>
+<script src="js/stickers.js?v=48p"></script>
+<script src="js/car.js?v=48p"></script>
+<script src="js/traffic.js?v=48p"></script>
+<script src="js/rules.js?v=48p"></script>
+<script src="js/radio.js?v=48p"></script>
+<script src="js/audio.js?v=48p"></script>
+<script src="js/narration.js?v=48p"></script>
+<script src="js/ui.js?v=48p"></script>
+<script src="js/tilt-steering.js?v=48p"></script>
+<script src="js/mobile-handling.js?v=48p"></script>
+<script src="js/touch-drive.js?v=48p"></script>
 <script src="js/roadwork.js?v=45"></script>
 <script src="js/reverse.js?v=45"></script>
 <script src="js/cockpit.js?v=45"></script>
-<script src="js/game.js?v=46p2"></script>
+<script src="js/patrol-car.js?v=48p"></script>
+<script src="js/patrol-scene.js?v=48p"></script>
+<script src="js/patrol.js?v=48p"></script>
+<script src="js/game.js?v=48p"></script>
   <script type="module" src="/js/analytics.js" data-vd-page="/aipermitgame/" data-vd-title="AI Road Test: Permit Drive"></script>
 </body>
 </html>

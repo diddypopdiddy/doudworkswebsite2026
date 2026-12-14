@@ -224,7 +224,9 @@ RT.createStreets = function ({scene, map, quality, solid, flat, trees, upgradedB
       for(const sign of [-1,1])detail.rect(x+sign*.49-.04,z-.52,x+sign*.49+.04,z+.52,.217,0x323635);
     }
   }
+  const lamps=[];
   function lamp(x,z,ax,az){
+    lamps.push([x,z,ax,az]);
     detail.cyl(x,.17,z,.207,.54,ink,8,.152);
     detail.cyl(x,.7,z,.17,.078,0xb59962,8);
     detail.cyl(x,.76,z,.105,6.29,ink,8,.061);
@@ -239,11 +241,13 @@ RT.createStreets = function ({scene, map, quality, solid, flat, trees, upgradedB
   }
   const baked=new T.CanvasTexture(bake);
   const shine=B.M({vertexColors:true,emissive:0xffc675,emissiveIntensity:.35});
+  let animate;
   function finish(){
     streets();plantings();mapleFronts();
+    animate=RT.createNeighborhood({scene,quality,detail,lights,shade,bouquet,upgradedBlock,lamps});
     const kit=detail.build(B.M({vertexColors:true},{roughness:.74}));
     kit.receiveShadow=true; kit.name='Curbs, ironwork and street furniture';
     scene.add(kit,lights.build(shine));
   }
-  return {bench,bin,hydrant,lamp,footprint,shade,parking,finish,paving,bouquet,setDusk(f){shine.emissiveIntensity=.34+f*3.2;}};
+  return {bench,bin,hydrant,lamp,footprint,shade,parking,finish,paving,bouquet,update:time=>animate(time),setDusk(f){shine.emissiveIntensity=.34+f*3.2;}};
 };

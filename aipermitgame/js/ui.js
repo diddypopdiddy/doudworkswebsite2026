@@ -1,5 +1,5 @@
 /* Everything on screen that is not the 3D world. */
-RT.createUI = function (map, cats, noteKinds, mobile) {
+RT.createUI = function (map, cats, noteKinds, mobile, onVoice) {
   const U = RT.U, esc = U.escapeHtml;
   const $ = (id) => document.getElementById(id);
   const icon = RT.icon;
@@ -36,6 +36,16 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
   const setName = (n) => { $('permitName').textContent = n || 'Driver'; $('permitName').title = n || 'Student Driver'; };
   const setNotes = (n) => { $('notesCount').textContent = n + (n === 1 ? ' note' : ' notes'); };
   const setScore = (s) => { $('safeScore').textContent = Math.round(s); };
+  let lastCountdown=null;
+  function setPatrolWatch(patrol) {
+    const secs=patrol.faults.length===2 ? Math.max(1,Math.ceil(45-patrol.clean)) : 0;
+    if (secs===lastCountdown) return;
+    lastCountdown=secs;
+    $('patrolWatch').hidden=!secs;
+    $('patrolCountdown').textContent=secs ? 'Drive clean for '+secs+'s' : '';
+    if (secs) $('mobileCredits').dataset.watch='Drive clean · '+secs+'s';
+    else delete $('mobileCredits').dataset.watch;
+  }
   const setHours = (h, goal) => { $('hoursCount').textContent = Math.min(h, goal) + '/' + goal + ' hrs'; };
   let lastBadge = '';
   const setCreditsBadge = (t, total) => { const v = t + '/' + total; if (v !== lastBadge) { $('creditBadge').textContent = v; $('mobileCredits').textContent = v + ' game credits'; lastBadge = v; } };
@@ -93,7 +103,7 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
     const cue = kind ? text.replace(/ · [0-9]+ m$/, '') : '';
     if ($('stopCue').textContent !== cue) $('stopCue').textContent = cue;
     if (!kind) { el.className = ''; el.replaceChildren(); return; }
-    const icon = kind === 'stop' ? '<i class="oct">STOP</i>' : kind === 'red' ? '<i class="lamp red"></i>' : kind === 'yellow' ? '<i class="lamp yellow"></i>' : '<i class="lamp green"></i>';
+    const icon = kind === 'park' ? '<i class="parking" aria-hidden="true">P</i>' : kind === 'stop' ? '<i class="oct">STOP</i>' : kind === 'red' ? '<i class="lamp red"></i>' : kind === 'yellow' ? '<i class="lamp yellow"></i>' : '<i class="lamp green"></i>';
     el.className = 'show ' + kind;
     el.innerHTML = icon + '<span>' + esc(text) + '</span>';
   }
@@ -194,10 +204,9 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
   }, true);
 
   // ---------- on-demand narration ----------
-  const reader = RT.createReader();
+  const reader = RT.createReader(onVoice);
   const stopSpeaking = reader.stop;
-  function addReadAloud(getLines) {
-    const chips = document.querySelector('#card .chips');
+  function addReadAloud(getLines, chips = document.querySelector('#card .chips')) {
     const b = document.createElement('button');
     b.className = 'read-btn'; b.type = 'button';
     const state = (playing) => {
@@ -206,8 +215,35 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
       b.innerHTML = icon(playing ? 'Square' : 'Volume2') + '<span>' + (playing ? 'Stop' : 'Read aloud') + '</span>';
     };
     state(false);
-    b.onclick = () => reader.playing ? reader.stop() : reader.read(getLines(), state);
+    b.onclick = () => b.getAttribute('aria-pressed')==='true' ? reader.stop() : reader.read(getLines(), state);
     chips.prepend(b);
+  }
+  // Give the listener the finished cut after seeing the evidence and the
+  // correction. The spot and Read aloud share one interruptible player.
+  function airCheck(q, button) {
+    const slot=$('verdictSlot'), verdict=slot.querySelector('.verdict');
+    const transcript=document.createElement('div');
+    transcript.className='fm-transcript';
+    transcript.innerHTML=`<b><i aria-hidden="true"></i> Final cut · AI voice</b><p>${esc(q.onAir)}</p>`;
+    slot.append(transcript);
+    button.removeAttribute('aria-expanded');
+    button.removeAttribute('aria-keyshortcuts');
+    button.id='playFM';
+    button.setAttribute('aria-controls','verdictSlot');
+    button.hidden=false;
+    const state=playing=>{
+      button.setAttribute('aria-pressed',String(playing));
+      button.title=playing?'Stop the broadcast':'Play the corrected radio spot';
+      button.innerHTML=icon(playing?'Square':'Play')+(playing?'Stop FM':'Play FM');
+      transcript.hidden=!playing;
+      verdict.hidden=playing;
+    };
+    state(false);
+    button.onclick=()=>{
+      if(!transcript.hidden) {stopSpeaking();return;}
+      reader.read([q.onAir],state);
+      transcript.scrollIntoView({block:'nearest'});
+    };
   }
   function band(icon, kicker, title, chips = []) {
     return `<div class="card-band"><div class="trigger">${ICONS[icon]}</div>
@@ -239,7 +275,8 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
   }
 
   // The thing a question is about (a prompt, a record, a post, a photo). "A • B • C" content becomes a short list.
-  const EX_ICON = { prompt: 'MessageSquareText', record: 'FileText', headline: 'Newspaper', photo: 'Image' };
+  const EX_ICON = { prompt: 'MessageSquareText', record: 'FileText', headline: 'Newspaper', photo: 'Image',
+    schedule:'Clock3', broadcast:'Volume2' };
   function exhibitHtml(ex) {
     if (!ex) return '';
     const kind = EX_ICON[ex.kind] ? ex.kind : 'record';
@@ -259,13 +296,15 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
   function showQuestion(opts) {
     const { q } = opts;
     const cat = catById[q.category];
-    const heading = band('light', 'Red light · AI question', cat.label);
+    const hint = window.ROAD_TEST_HINTS[cat.id];
+    const heading = band('light', q.dispatch ? 'Pathway FM' : 'Red light · AI question', cat.label);
     const html = heading + `
       <div class="card-body question-body">
         <div class="question-context">
         ${opts.secondLook ? '<div class="second-look">Second look · Try this decision again</div>' : ''}
         ${exhibitHtml(q.exhibit)}
         <p class="question">${esc(q.question)}</p>
+        <div id="hintText" role="status" aria-live="polite" hidden>${esc(hint)}</div>
         </div>
         <div class="answer-panel">
         <div class="opts" role="group" aria-label="Answer choices">
@@ -276,12 +315,38 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
       </div>`;
     openCard(html, cat.color, cat.light);
     let answered = false, spoken;
+    const card=$('card'), title=$('cardTitle'), chips=card.querySelector('.chips');
+    card.classList.add('ai-choice');
+    if (q.dispatch) {
+      card.classList.add('broadcast-card');
+      card.querySelector('.kicker').insertAdjacentHTML('afterbegin',
+        '<svg width="29" height="14" viewBox="0 0 29 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M2 6v2m5-5v8m5-9v10m5-7v4m5-6v8m5-5v2"/></svg>');
+    }
+    function showProgress(earned) {
+      if(!opts.credited || !opts.goal) return;
+      title.querySelector('.credit-dots')?.remove();
+      title.insertAdjacentHTML('beforeend',`<span class="credit-dots" role="img" aria-label="${earned} of ${opts.goal} game credits">${Array.from({length:opts.goal},(_,k)=>k<earned?'<i class="on"></i>':'<i></i>').join('')}</span>`);
+    }
+    showProgress(opts.earned);
+    chips.insertAdjacentHTML('afterbegin',`<button class="coach-btn" id="hintBtn" aria-expanded="false" aria-controls="hintText" aria-keyshortcuts="H" title="Hint (H)">${icon('Lightbulb')}Hint</button>`);
+    const hintBtn=$('hintBtn'), help=$('hintText');
+    hintBtn.onclick=()=>{
+      if(answered)return;
+      stopSpeaking();
+      help.hidden=!help.hidden;
+      card.classList.toggle('hint-open',!help.hidden);
+      hintBtn.setAttribute('aria-expanded',String(!help.hidden));
+      if (!help.hidden && help.getBoundingClientRect().bottom > card.getBoundingClientRect().bottom)
+        help.scrollIntoView({block:'nearest'});
+    };
     const buttons = [...document.querySelectorAll('#card .opt')];
     const tag = (b, text) => { const t = document.createElement('em'); t.className = 'tag'; t.textContent = text; b.appendChild(t); };
     const choose = (k) => {
       if (answered) return;
       stopSpeaking();
       answered = true;
+      hintBtn.hidden=help.hidden=true;
+      card.classList.remove('hint-open');
       const oi = Number(buttons[k].dataset.oi);
       const correct = oi === q.answer;
       buttons.forEach((b) => {
@@ -293,24 +358,37 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
       });
       const res = opts.onAnswer(correct);
       const best = esc(q.options[q.answer]);
-      spoken = RT.narration.answer(q, correct);
+      spoken = RT.narration.answer(q, correct, res);
+      if(correct) showProgress(opts.earned+1);
+      const alert = res.patrol || res.closeCall;
+      const message = res.patrol ? 'Patrol is behind you. Time for a quick practice stop.' :
+        res.closeCall ? 'Miss the next one and patrol will pull you over. Hint is free.' :
+        'Review in Pause under Second look.';
       if (mobile) {
-        const title = correct ? (opts.credited ? '+1 ' + cat.label + ' credit' : 'Correct') : 'Best answer';
+        const title = correct ? (opts.credited ? res.title : 'Correct') : 'Best answer';
         $('verdictSlot').innerHTML = correct
           ? `<div class="verdict good"><div><b>${esc(title)}</b><p>${esc(q.reason)}</p></div></div>`
-          : `<div class="verdict bad"><div><b>${esc(title)}</b><p>${best}<br>${esc(q.reason)}</p><small>Review in Pause under Second look.</small></div></div>`;
+          : `<div class="verdict bad"><div><b>${esc(title)}</b><p>${best}<br>${esc(q.reason)}</p><small>${esc(message)}</small></div></div>`;
       } else {
         // the stamp lands, the reason explains, and the category's big idea ties it back together
         const seal = correct
           ? (opts.credited ? '<div class="stamp seal"><span>+1</span><small>credit</small></div>' : '<div class="stamp seal"><span>✓</span></div>')
           : '<div class="stamp seal retry"><span>↻</span></div>';
-        const rule = cat.blurb ? `<div class="v-rule"><strong>${esc(cat.label)} rule of the road:</strong> ${esc(cat.blurb)}</div>` : '';
+        const rule = !alert && cat.blurb ? `<div class="v-rule">${icon(topic[cat.id])} ${esc(cat.blurb)}</div>` : '';
         $('verdictSlot').innerHTML = `<div class="verdict ${correct ? 'good' : 'bad'}">${seal}<div>
           <b>${esc(res.title)}</b><p>${esc(q.reason)}</p>
-          ${correct ? '' : '<div class="v-note">No credits lost. Find this question in Pause under Second look.</div>'}${rule}</div></div>`;
+          ${correct ? '' : '<div class="v-note">'+esc(message)+'</div>'}${rule}</div></div>`;
       }
+      if(res.sticker) {
+        const verdict=$('verdictSlot').querySelector('.verdict');
+        const decal=RT.topicSticker(cat);
+        verdict.classList.add('sticker-earned');
+        if (mobile) verdict.prepend(decal);
+        else verdict.querySelector('.stamp').replaceWith(decal);
+      }
+      if(q.onAir) airCheck(q,hintBtn);
       $('card').classList.add('answered');
-      $('verdictSlot').insertAdjacentHTML('afterend', `<div class="card-foot"><span class="return-hint">Wait for green.</span><button class="btn primary" id="cardContinue">Back to road</button></div>`);
+      $('verdictSlot').insertAdjacentHTML('afterend', `<div class="card-foot"><span class="return-hint">${res.patrol?'Credits kept':'Wait for green.'}</span><button class="btn primary" id="cardContinue">${res.patrol?'Check rear view':'Back to road'}</button></div>`);
       const cont = $('cardContinue');
       cont.focus({ preventScroll: true });
       requestAnimationFrame(() => {
@@ -320,12 +398,13 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
       cont.onclick = () => { closeCard(); opts.onClose(correct); };
     };
     buttons.forEach((b, k) => { b.onclick = () => choose(k); });
-    addReadAloud(() => answered ? spoken : RT.narration.question(q, opts.order));
+    addReadAloud(() => answered ? spoken : [...(help.hidden?[]:[hint]),...RT.narration.question(q, opts.order)]);
     const prompt = $('card').querySelector('.question');
     prompt.tabIndex = -1;
     prompt.focus({ preventScroll: true });
     cardKeyHandler = (e) => {
       if (performance.now() - cardOpenedAt < 350 || e.repeat) return;
+      if (!answered && e.code==='KeyH' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault();hintBtn.click();return; }
       if (!answered && /^Digit[1-4]$|^Numpad[1-4]$/.test(e.code)) { const k = Number(e.code.slice(-1)) - 1; if (buttons[k]) choose(k); e.preventDefault(); }
       else if (answered && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) { e.preventDefault(); $('cardContinue').click(); }
     };
@@ -402,7 +481,7 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
   const handleCardKey = e => {
     const action = ['Space','Enter','NumpadEnter'].includes(e.code);
     if (action && (e.repeat || performance.now() - cardOpenedAt < 350)) { e.preventDefault(); return; }
-    if (action && e.target?.closest('.read-btn, .opt')) return;
+    if (action && e.target?.closest('.read-btn, .opt, .coach-btn')) return;
     if (cardKeyHandler) cardKeyHandler(e);
   };
 
@@ -600,6 +679,7 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
   const layers = [...document.querySelectorAll('.screen.dim')];
   function activePanel() {
     if (!$('restartScreen').hidden) return $('restartScreen');
+    if (!$('patrolLayer').hidden) return $('patrolLayer');
     if (!$('cardLayer').hidden) return $('cardLayer');
     return layers.filter(el => !el.hidden).at(-1);
   }
@@ -714,7 +794,7 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
         <div style="opacity:.85;font-weight:700;margin-top:4px">${esc(d.name || 'Student Driver')} · ${date}</div></div>
       </div>
       <div class="log-body">
-        <p><strong>Practice only.</strong> Scores, credits and simulated hours never earn an AI Permit or License or give permission to use AI.</p>
+        <p class="log-notice">Practice only. Scores, credits and simulated hours never earn an AI Permit or License or give permission to use AI.</p>
         <div class="log-grid">
           <div class="log-box"><h4>AI practice</h4>${credits}
             ${row('Simulated hours', Math.min(d.hours, d.hoursGoal) + ' of ' + d.hoursGoal)}
@@ -722,7 +802,7 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
             ${row('Correct on the first try', d.firstTryAsked ? d.firstTry + ' of ' + d.firstTryAsked + ' (' + pct + '%)' : 'No answers yet')}
           </div>
           <div class="log-box"><h4>Driving record</h4>
-            <div class="log-row"><span>Game rating</span><b class="rating" style="color:#e3a514">${rating(d.score)}</b></div>
+            <div class="log-row"><span>Driving rating</span><b class="rating" style="color:#e3a514">${rating(d.score)}</b></div>
             ${row('Safe-driving score', Math.round(d.score) + ' / 100')}
             ${row('Full stops at stop signs', st.fullStops)}
             ${row('Perfect stops at the line', st.perfectStops || 0)}
@@ -741,10 +821,12 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
           <div class="log-box"><h4>Drive</h4>
             ${row('Time behind the wheel', st.time < 60 ? Math.floor(st.time) + ' sec' : Math.round(st.time / 60) + ' min')}
             ${row('Distance', (st.distance / 1609.34).toFixed(1) + ' mi')}
+            ${row('Patrol stops', st.patrolStops || 0)}
+            ${st.roadsideChecks ? row('Roadside practice (ungraded)', st.roadsideChecks + ' done') : ''}
           </div>
         </div>
         ${d.final ? `<div class="log-next">${icon('Flag')}<div><b>${esc(discussion)}</b>
-          <span>Explain your reasoning. This log records practice. Your teacher decides readiness for the AI Permit or AI Production License.</span></div></div>` : ''}
+          <span>Explain your reasoning. Your teacher decides readiness for the AI Permit or AI Production License.</span></div></div>` : ''}
         ${!d.storageOK ? '<p class="error">Saving is unavailable. Print this log before leaving.</p>' : ''}
         <div class="log-actions">
           <button class="btn" id="logPrint">Print log</button>
@@ -757,6 +839,6 @@ RT.createUI = function (map, cats, noteKinds, mobile) {
 
   return {
     resetMessages, renderReview, buildPermit, setAlert, stopSpeaking, setPermit, setName, setNotes, setScore, setHours, setCreditsBadge, confetti, setSpeed, setBlinker, setStreet, setObjective, say, toast,
-    showQuestion, showNote, showReflection, showTrafficStop, closeCard, handleCardKey, drawMinimap, drawBigMap, show, renderNotes, renderLog, $
+    setPatrolWatch, addReadAloud, showQuestion, showNote, showReflection, showTrafficStop, closeCard, handleCardKey, drawMinimap, drawBigMap, show, renderNotes, renderLog, $
   };
 };

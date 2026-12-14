@@ -1,7 +1,7 @@
 /* Distance-driven Blender walks, sidewalk paths and wardrobe. */
 RT.createPedestrians = function (scene, map, quality) {
   const T = THREE, U = RT.U, B = RT.Build;
-  const count = quality.traffic >= 16 ? 56 : quality.traffic >= 12 ? 36 : 16;
+  const count = quality.traffic >= 16 ? 60 : quality.traffic >= 12 ? 40 : 24;
   const reach = quality.traffic >= 16 ? 105 : quality.traffic >= 12 ? 86 : 61;
   const rnd = U.seeded(4242);
   const loops = map.blocks.filter(b => b.type !== 'office').map(makeLoop);
@@ -54,6 +54,29 @@ RT.createPedestrians = function (scene, map, quality) {
     const friends = (i % 5 === 0 || path.block.type === 'plaza') && people.length + 1 < count;
     place(path, null, friends);
   }
+  // These small groups occupy the furniture strip or a paved forecourt,
+  // outside both the walking lane and the protected crossing paths.
+  const neighbors=[];
+  function stay(x,z,y,facing,style,variant,activity,phase) {
+    const look=looks.get('walker_'+style)||defaultLook;
+    neighbors.push({x,z,y,facing,style,variant,look,activity,glance:phase,phase:0,scale:1});
+  }
+  if (maple) {
+    stay(-93.1,38.32,.18,1.25,'market',0,'coffee',0);
+    stay(-91.78,38.35,.18,-1.23,'terracotta',2,'chat',Math.PI);
+    stay(-76.7,35.25,.18,2.76,'denim',1,'window',2.4);
+  }
+  stay(-6.8,-213.4,.2,1.94,'denim',2,'chat',.5);
+  stay(-5.42,-213.6,.2,-1.92,'bookshop',1,'chat',Math.PI+.5);
+  stay(3.85,-214.28,.204,2.87,'navy',2,'wave',1.4);
+  stay(-34.8,-5.6,.2,-.53,'bookshop',2,'chat',1.3);
+  stay(-35.6,-4.38,.2,-2.97,'market',1,'coffee',Math.PI+1.3);
+  stay(96.85,146.7,.187,-2.28,'navy',0,'wave',4.2);
+  stay(135.8,154,.42,2.98,'runner',0,'chat',2);
+  stay(135.3,152.7,.42,.33,'terracotta',3,'chat',Math.PI+2);
+  // A second pair along the long return leg gives the far sidewalk some life.
+  stay(-50.55,-96,.2,-.3,'denim',0,'chat',4);
+  stay(-50.54,-94.65,.2,-2.8,'navy',0,'coffee',4+Math.PI);
   const events = RT.createCrossings?.(scene, map) || { actors: [], step() {} };
   for (const actor of events.actors) {
     actor.look = looks.get('walker_' + actor.style) || defaultLook;
@@ -145,7 +168,7 @@ RT.createPedestrians = function (scene, map, quality) {
 
   // Share the original UV, skinning and mesh buffers. Only the garment tint varies.
   function outfit(source, person) {
-    const key = source.uuid + ':' + person.variant;
+    const key = source.uuid + ':' + (person.officer ? 'patrol' : person.variant);
     if (clothes.has(key)) return clothes.get(key);
     const geo = new T.BufferGeometry().setIndex(source.index);
     for (const [name, attr] of Object.entries(source.attributes)) geo.setAttribute(name, attr);
@@ -175,6 +198,7 @@ RT.createPedestrians = function (scene, map, quality) {
     }
     const colors = new Float32Array(3 * position.count).fill(1);
     const palette = wardrobe[person.style], base = new T.Color(palette[0]), dye = new T.Color(palette[1 + person.variant]);
+    if (person.officer) dye.setHex(0x344e76);
     const pants = [1, 0.54, 0.76, 0.4][person.variant];
     for (let i = 0; i < position.count; i++) {
       // Atlas upper-left is clothing only. No skin, hair or eye color changes.
@@ -187,7 +211,8 @@ RT.createPedestrians = function (scene, map, quality) {
         colors[i*3] = dye.r / base.r;
         colors[i*3+1] = dye.g / base.g;
         colors[i*3+2] = dye.b / base.b;
-      } else colors.fill(pants, i*3, i*3+3);
+      } else if (person.officer) colors.set([.18,.35,.66],i*3);
+      else colors.fill(pants, i*3, i*3+3);
     }
     geo.setAttribute('color', new T.BufferAttribute(colors, 3));
     clothes.set(key, geo);
@@ -296,7 +321,144 @@ RT.createPedestrians = function (scene, map, quality) {
     }
     const mixer = new T.AnimationMixer(root);
     const action = mixer.clipAction(look.clip).play();
-    return { root, mixer, action, head, base: head?.quaternion.clone(), feet, item };
+    const visual={ root, mixer, action, head, base: head?.quaternion.clone(), feet, item };
+    if(person.activity)visual.social=standingPose(visual,person);
+    return visual;
+  }
+
+  // Blend two opposing footsteps into a planted stance on this particular
+  // skeleton. Work in character space so the shorter and taller rigs use
+  // the same gestures without stretching any bones.
+  function standingPose({root,action,mixer},p) {
+    const bones=[],byName={};
+    let rig;
+    root.traverse(o=>{
+      if(o.isSkinnedMesh)rig=o.skeleton;
+      if(!o.isBone)return;
+      bones.push(o);byName[o.name.replace(/_[1-9]\d*$/,'')]=o;
+    });
+    action.time=0;mixer.update(0);root.updateMatrixWorld(true);
+    const rest=bones.map(b=>[b.quaternion.clone(),b.position.clone()]);
+    const bind=b=>rig.boneInverses[rig.bones.indexOf(b)].clone().invert();
+    const floor=bind(byName.ball_l).elements[13];
+    action.time=p.look.clip.duration*.5;mixer.update(0);
+    for(const [i,b] of bones.entries()) {
+      const [q,pos]=rest[i];
+      b.quaternion.slerp(q,.5);b.position.lerp(pos,.5);
+    }
+    const {spine_03:chest,head,pelvis,ball_l:toe}=byName;
+    const side=p.activity==='coffee'?'l':'r', sign=side==='l'?1:-1;
+    const arm=byName['upperarm_'+side], elbow=byName['lowerarm_'+side], hand=byName['hand_'+side];
+    const stand=q=>q.map(b=>b.quaternion.clone());
+    const limbs=[arm,elbow,hand],base=stand(limbs),body=stand([chest,head]);
+    function aim(b,x,y,z) {
+      const q=b.getWorldQuaternion(new T.Quaternion());
+      const dir=new T.Vector3(0,1,0).applyQuaternion(q);
+      const rotation=new T.Quaternion().setFromUnitVectors(dir,new T.Vector3(x,y,z).normalize());
+      const parent=b.parent.getWorldQuaternion(new T.Quaternion()).invert();
+      b.quaternion.copy(parent.multiply(rotation).multiply(q));
+    }
+    // The walk clip rolls onto the toes. Restore a level sole and place
+    // both ankles under the hips before blending the upper body.
+    for(const [name,s] of [['l',1],['r',-1]]){
+      const foot=byName['foot_'+name];
+      aim(byName['thigh_'+name],s*.076,-1,.079+s*.078);
+      aim(byName['calf_'+name],s*.01,-1,-.084+s*.081);
+      const planted=new T.Quaternion().setFromRotationMatrix(bind(foot));
+      planted.premultiply(new T.Quaternion().setFromAxisAngle(up,s*.08));
+      foot.quaternion.copy(foot.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(planted));
+    }
+    root.updateMatrixWorld(true);
+    pelvis.position.y+=floor-toe.matrixWorld.elements[13]-.002;
+    const wave=p.activity==='wave', cup=p.activity==='coffee';
+    aim(arm,sign*(wave?.65:.21),wave?-.29:-.94,wave?.73:.31);
+    aim(elbow,sign*(wave?.14:cup?-.28:.25),wave?1:cup?.42:.26,wave?.18:1);
+    aim(hand,sign*(wave?.31:cup?-.62:-.08),wave?1:.23,wave?.11:1);
+    const raised=stand(limbs);
+    if(cup){
+      const mug=new B.Batch();
+      mug.cyl(0,-.066,0,.038,.132,0xfff2db,12,.047);
+      mug.cyl(0,-.039,0,.043,.069,0x146961,12,.046);
+      mug.cyl(0,.062,0,.051,.017,0x332822,12,.048);
+      const obj=mug.build(B.M({vertexColors:true}));
+      obj.name='Coffee to go';
+      const inv=hand.getWorldQuaternion(new T.Quaternion()).invert();
+      obj.position.set(-.078,.031,.062).applyQuaternion(inv);
+      obj.quaternion.copy(inv);hand.add(obj);
+    }
+    return (t,near)=>{
+      const beat=t*1.14+p.glance, nod=Math.sin(beat), phrase=U.clamp(.35+nod*1.14,0,1);
+      const weight=cup?.96+.038*Math.sin(t*2.5):wave?near*phrase:p.activity==='window'?0:phrase*.86;
+      limbs.forEach((b,i)=>b.quaternion.copy(base[i]).slerp(raised[i],weight));
+      if(wave)hand.rotateZ(.39*weight*Math.sin(beat*6.4));
+      else if(!cup)elbow.rotateZ(.16*weight*Math.sin(t*3+p.glance));
+      chest.quaternion.copy(body[0]);
+      chest.rotateX(.027*Math.sin(beat*1.17));chest.rotateY(.06*nod);
+      head.quaternion.copy(body[1]);
+      head.rotateY((p.activity==='window'?.4:.19)*Math.sin(beat*.63));
+      head.rotateX(.034*nod+(cup?.08:.068*(1-phrase)*Math.sin(4*beat)));
+    };
+  }
+
+  // The patrol officer has a private skeleton and a distance-driven walk.
+  // At the window blend opposite, planted steps to settle into a neutral stance.
+  function makeOfficer() {
+    const look = looks.get('walker_navy');
+    if (!look) return null;
+    const {root, mixer, action, head} = copyActor({look, style:'navy', variant:1, officer:true});
+    root.name = 'Patrol officer';
+    const torso = new B.Batch();
+    const cloth = 0x152940, gold = 0xf7b631;
+    // Shoulder radio, reflective back band and badge. Fit them like the other
+    // clothing, in the rest pose of this particular character.
+    torso.box(.129,1.37,.154,.071,.123,.051,cloth);
+    torso.box(.144,1.481,.152,.012,.069,.012,cloth);
+    torso.box(.129,1.44,.183,.052,.021,.006,0x7398ab);
+    torso.box(-.107,1.413,.161,.056,.069,.023,gold);
+    torso.box(-.107,1.428,.174,.035,.037,.004,cloth);
+    torso.box(0,1.34,-.151,.315,.125,.031,cloth);
+    torso.box(0,1.304,-.17,.3,.014,.008,gold);
+    const patch = torso.build(B.M({vertexColors:true}));
+    const [c,g]=B.canvas(256,96);
+    g.fillStyle='#10233a'; g.fillRect(0,0,256,96);
+    g.fillStyle='#fcf4d4'; g.font='bold 62px Arial'; g.textAlign='center';g.fillText('POLICE',128,70);
+    const tag = new T.Mesh(new T.PlaneGeometry(.31,.117),B.M({map:B.toTexture(c)}));
+    tag.position.set(0,1.402,-.168);
+    tag.rotation.y=Math.PI;
+    patch.add(tag);
+    let owner;
+    root.traverse(o => { if (o.isSkinnedMesh) owner = o; });
+    if (owner) {
+      const sk = owner.skeleton;
+      const i = sk.bones.findIndex(b => /^spine_03(_|$)/.test(b.name));
+      if (i >= 0) {
+        patch.matrixAutoUpdate=false;
+        patch.matrix.multiplyMatrices(sk.boneInverses[i],owner.bindMatrix);
+        sk.bones[i].add(patch);
+      }
+    }
+    const bones=[];
+    root.traverse(o=>{ if(o.isBone) bones.push(o); });
+    action.time=0; mixer.update(0);
+    const rest=bones.map(b=>b.quaternion.clone());
+    action.time=look.clip.duration*.5; mixer.update(0);
+    bones.forEach((bone,i)=>rest[i].slerp(bone.quaternion,.5));
+    for(const [i,bone] of bones.entries()) {
+      if(/^thigh_[lr](_|$)/.test(bone.name)) {
+        const side = bone.position.x>0 ? 1 : -1;
+        rest[i].multiply(new T.Quaternion().setFromEuler(new T.Euler(side*.058,0,-side*.054)));
+      }
+    }
+    const contact=new T.Mesh(new T.PlaneGeometry(.95,.94).rotateX(-Math.PI/2),shadows.material);
+    contact.position.y=.046;
+    root.add(contact);
+    function pose(distance, standing, nod) {
+      action.time = ((distance / look.stride) % 1)*look.clip.duration;
+      mixer.update(0);
+      bones.forEach((bone,i)=>bone.quaternion.slerp(rest[i],standing));
+      if(head) head.rotateX((.18+nod)*standing);
+    }
+    return {root,pose};
   }
 
   function makeContactShadows() {
@@ -309,7 +471,7 @@ RT.createPedestrians = function (scene, map, quality) {
     ctx.fillRect(0, 0, 48, 48);
     const g = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const m = new T.MeshBasicMaterial({ map: B.toTexture(canvas), transparent: true, depthWrite: false });
-    const batch = new T.InstancedMesh(g, m, (count + events.actors.length) * 3);
+    const batch = new T.InstancedMesh(g, m, (count + neighbors.length + events.actors.length) * 3);
     batch.count = 0;
     batch.frustumCulled = false;
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -317,7 +479,7 @@ RT.createPedestrians = function (scene, map, quality) {
     return batch;
   }
 
-  function update(dt, camera) {
+  function update(dt, camera, reduced=false) {
     active = shadows.count = 0;
     clock += dt;
     for (const p of people) {
@@ -339,6 +501,11 @@ RT.createPedestrians = function (scene, map, quality) {
       const turn = U.wrapAngle(Math.atan2(tx-x,tz-z) - facing);
       drawActor(p,x,y,z,facing,distSq,step,turn);
     }
+    for (const p of neighbors) {
+      const distSq=(p.x-camera.x)**2+(p.z-camera.z)**2+camera.y**2;
+      if(distSq>Math.min(reach,quality.pbr?76:44)**2){p.visual?.root.removeFromParent();continue;}
+      drawActor(p,p.x,p.y,p.z,p.facing,distSq,0,0,reduced);
+    }
     for (const p of events.actors) {
       const distSq = (p.x-camera.x)**2 + (p.z-camera.z)**2 + camera.y**2;
       if (!p.visible || distSq > reach**2) {
@@ -350,7 +517,7 @@ RT.createPedestrians = function (scene, map, quality) {
     shadows.instanceMatrix.needsUpdate = true;
   }
 
-  function drawActor(p,x,y,z,facing,distSq,step,turn) {
+  function drawActor(p,x,y,z,facing,distSq,step,turn,reduced) {
     active++;
     rotation.setFromAxisAngle(up, facing);
     p.visual ||= copyActor(p);
@@ -363,10 +530,13 @@ RT.createPedestrians = function (scene, map, quality) {
     // Advance by distance on the actual lane, including side steps on bends.
     p.phase = (p.phase + strideStep / (p.look.stride * p.scale)) % 1;
     action.time = p.phase * p.look.clip.duration;
-    if (head) head.quaternion.copy(base);
-    mixer.update(0);
+    if(p.visual.social) p.visual.social(reduced?0:clock,reduced?0:U.clamp((40-Math.sqrt(distSq))*.08,0,1));
+    else {
+      if (head) head.quaternion.copy(base);
+      mixer.update(0);
+    }
     if (item) item.visible = distSq < (item.name === 'Sunglasses' ? 26 : 52)**2;
-    if (head) {
+    if (head && !p.activity) {
       base.copy(head.quaternion);
       // Look into the next bend, toward a walking partner, or into a shop.
       const attention = U.clamp((Math.sin(clock * 0.98 + p.glance) - 0.20) * 1.25, 0, 1);
@@ -389,5 +559,5 @@ RT.createPedestrians = function (scene, map, quality) {
     }
   }
   update(0, {x: 0, y: 0, z: 0});
-  return { update, step:events.step, get active() { return active; }, riggedLooks: looks.size };
+  return { update, step:events.step, makeOfficer, get active() { return active; }, riggedLooks: looks.size };
 };

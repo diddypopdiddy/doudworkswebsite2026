@@ -179,7 +179,7 @@ RT.buildWorld = function (map, quality) {
   const streets = RT.createStreets({scene, map, quality, solid, flat, trees, upgradedBlock});
   const {bench,bin,hydrant} = streets;
   const parks = RT.createParks({scene,map,quality,streets,addTree,flat,yard,bulbs});
-  const architecture = RT.createArchitecture({ scene, quality, fac, solid, flat, map });
+  const architecture = RT.createArchitecture({ scene, quality, fac, solid, flat, map, glazing:upgradedBlock?.glazing });
   const civic = RT.createCivic({ scene, quality, map, solid, flat, walk, yard, fac, bulbs, addTree, bench, bin });
   const houseColors = [0xf4e3c1, 0xcfe1e8, 0xe8c7c8, 0xd6e5c3, 0xf7d9a8, 0xbdd3e6, 0xeedfcc, 0xd9c2e9];
   const roofColors = [0x7a3e2b, 0x4a4e57, 0x5b6b3a, 0x8a4f3a, 0x3c4a5c];
@@ -199,6 +199,7 @@ RT.buildWorld = function (map, quality) {
     if (l.face === 'E') hx = l.x1 - 5 - hw / 2;
     streets.footprint(hx,hz,hw,hd);
     const col = pick(houseColors);
+    architecture.skylineBlocks.push([hx,hz,hw,hd,6.4,col]);
     if (variant) {
       const rot = { S: 0, N: Math.PI, W: -Math.PI / 2, E: Math.PI / 2 }[l.face];
       houseList.push({ variant, x: hx, z: hz, rot, wall: col, roof: pick(roofColors) });
@@ -289,6 +290,7 @@ RT.buildWorld = function (map, quality) {
     } else if (b.type === 'school') {
       sidewalkRing(b, 'grass');
       civic.school(b, inner);
+      architecture.skylineBlocks.push([inner.x0+31,inner.z0+18,56,22,13,0x874533]);
       // Keep a view of the clock and entrance from the arrival lane.
       schoolEntry = { x:inner.x0+30, z:b.z0+1.6, r:18 };
       streetTrees(b, 18);
@@ -328,6 +330,7 @@ RT.buildWorld = function (map, quality) {
       yard.rectUV(b.x0 + SW, b.z0 + SW, L.x0 - 3, b.z1 - SW, 0.21, 0xffffff, 6);
       const ox = (L.x0 + L.x1) / 2, oz = L.z1 + 15;
       civic.office(b, L, ox, oz);
+      architecture.skylineBlocks.push([ox,oz,51,20,10,0xcaa884]);
       // a few cars already parked at the office (leave the spawn stall and the drop-off circle clear)
       for (const k of [5, 6]) { const px = L.x0 + 6.5 + k * 5, pz = L.z1 - 4.6; parkCar(px, pz, Math.PI); map.obstacles.push({ x0: px - 1.1, x1: px + 1.1, z0: pz - 2.5, z1: pz + 2.5 }); }
       for (let x = b.x0 + 8; x < L.x0 - 2; x += 12) addTree(x, b.z0 + 1.6, 0.8);
@@ -722,6 +725,7 @@ RT.buildWorld = function (map, quality) {
     }
     upgradedBlock?.update(pos);
     foliage.update(pos, time);
+    streets.update(time);
     parks.update(time, sunDir);
     if (lastArt.distanceToSquared(pos) < 36) return;
     lastArt.copy(pos);
@@ -769,5 +773,6 @@ RT.buildWorld = function (map, quality) {
   overlookBeacon.position.set(map.overlookSpot.x, 0, map.overlookSpot.z);
   overlookBeacon.userData.col.material.opacity = 0.1;
 
-  return { scene, sun, hemi, reflect: parks.reflect, updateLamps, finishBeacon, overlookBeacon, beacon, setDusk, updateArt, upgradedBlock, foliage };
+  return { scene, sun, hemi, reflect: parks.reflect, updateLamps, finishBeacon, overlookBeacon, beacon, setDusk, updateArt, upgradedBlock, foliage,
+    surroundings:{buildings:architecture.skylineBlocks,trees} };
 };

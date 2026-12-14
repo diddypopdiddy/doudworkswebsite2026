@@ -13,6 +13,7 @@ RT.createPlayerCar = function (scene, map) {
   const root = model.root, body = model.body;
   const tailMat = model.mats.tail, blinkL = model.mats.blinkL, blinkR = model.mats.blinkR;
   const wheels = model.wheels;
+  const setStickers = RT.createHatchStickers?.(model);
   if (detailed) {
     RT.finishHatch(model);
     // A fixed school plate on the modeled bumper. Never put a player's name on it.
@@ -103,6 +104,10 @@ RT.createPlayerCar = function (scene, map) {
     return speed*speed / (2*((firm ? FIRM_BRAKE : BRAKE)+.65+.003225*speed*speed)) + speed*(1-pressure)*.045;
   }
 
+  function maxWheelAngle(speed) {
+    return U.lerp(.64,.125,U.clamp(speed/21,0,1));
+  }
+
   function update(dt, input) {
     const speed = Math.abs(s.v);
     const opposing = (input.reverse > 0 && s.v > 0) || (input.throttle > 0 && s.v < 0);
@@ -135,7 +140,7 @@ RT.createPlayerCar = function (scene, map) {
       const initial = U.lerp(.67,.22,U.clamp((speed-2)/8,0,1));
       steer *= initial + (1-initial)*t*t*(3-2*t);
     }
-    const maxSteer = U.lerp(.64,.125,U.clamp(speed/21,0,1));
+    const maxSteer = maxWheelAngle(speed);
     s.steer = U.damp(s.steer,steer*maxSteer,steer ? 8.3 : 13,dt);
     const yaw = s.v / WHEELBASE * Math.tan(s.steer);
     const nh = s.heading - yaw * dt;
@@ -199,7 +204,26 @@ RT.createPlayerCar = function (scene, map) {
   function frontPoint() { const f = forward(); return { x: s.x + f.x * LENGTH / 2, z: s.z + f.z * LENGTH / 2 }; }
   function firmBrakeDistance() { return brakeDistance(true); }
 
+  // The roadside camera shows the same student car. Pose the body and wheels
+  // without advancing the physics, route, odometer, or saved checkpoint.
+  function pullOverPose(p, travel, steer, braking, signal) {
+    root.position.set(p.x, 0, p.z);
+    root.rotation.y = p.heading;
+    body.rotation.x = braking;
+    body.rotation.z = 0;
+    blinkL.color.setHex(0x5a3d0a);
+    blinkR.color.setHex(signal ? 0xffb020 : 0x5a3d0a);
+    tailMat.color.setHex(braking ? 0xff2226 : 0x9d0b17);
+    if (braking) tailMat.color.multiplyScalar(2.5);
+    if (model.steering) model.steering.rotation.y = -steer * 3;
+    for (const w of wheels) {
+      w.wheel.rotation.x += (w.rollSign || 1) * travel / model.spec.wheel;
+      if (w.front) w.pivot.rotation.y = -steer;
+    }
+  }
+
   function setDusk(f) { model.mats.headlight?.color.setRGB(0.94 + 2.6 * f, 0.94 + 2.0 * f, 0.94 + f); }
 
-  return { state: s, root, update, setBlinker, place, forward, frontPoint, brakeDistance, firmBrakeDistance, setDusk, LENGTH, WIDTH, corners };
+  return { state: s, root, update, setBlinker, place, pullOverPose, forward, frontPoint, brakeDistance, firmBrakeDistance, maxWheelAngle, setDusk, setStickers,
+    setPaint:model.setPaint, lamps:model.mats, LENGTH, WIDTH, corners };
 };

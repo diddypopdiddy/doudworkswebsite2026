@@ -12,9 +12,15 @@ RT.narration = (() => {
     const context = ex ? sentence(ex.label || 'Example') + ' ' + sentence(String(ex.content).replace(/\s+•\s+/g, ', ')) + ' ' : '';
     return [context + q.question, ...order.flatMap((oi, k) => ['Option ' + (k + 1) + '.', sentence(q.options[oi])])];
   }
-  function answer(q, correct) {
-    const result = correct ? ['Correct.'] : ['The best answer is', sentence(q.options[q.answer])];
-    return [...result, q.reason, 'Wait for green before driving.'];
+  const advice = {
+    patrol:'Patrol is behind you. Check your rear view for a quick practice stop.',
+    closeCall:'One more miss on the next question brings patrol. Try a hint if you need one.',
+    green:'Wait for green before driving.'
+  };
+  function answer(q, correct, result = {}) {
+    const feedback = correct ? [result.sticker ? result.title : 'Correct.'] : ['The best answer is', sentence(q.options[q.answer])];
+    if (result.patrol) return [...feedback, q.reason, advice.patrol];
+    return [...feedback, q.reason, ...(result.closeCall ? [advice.closeCall] : []), advice.green];
   }
   const note = n => [sentence(n.title) + ' ' + n.body];
   const reflection = r => [r.prompt + ' ' + r.nudge];
@@ -27,12 +33,12 @@ RT.narration = (() => {
     const { title, lead, detail } = trafficStop(pulledOver);
     return [sentence(title) + ' ' + lead + ' ' + detail];
   }
-  return { file, question, answer, note, reflection, trafficStop, violation };
+  return { file, question, answer, advice, note, reflection, trafficStop, violation };
 })();
 
 // One media element per reading keeps the user's playback gesture through
 // shuffled choices, including when index.html is opened directly from disk.
-RT.createReader = function () {
+RT.createReader = function (onVoice) {
   let current = null;
   function stop() {
     const job = current;
@@ -44,6 +50,7 @@ RT.createReader = function () {
     audio.removeAttribute('src');
     audio.load();
     if (job.utterance) window.speechSynthesis.cancel();
+    onVoice?.(false);
     job.state(false);
   }
   function read(lines, state) {
@@ -51,6 +58,7 @@ RT.createReader = function () {
     const audio = new Audio();
     const job = current = { audio, state };
     let index = 0;
+    onVoice?.(true);
     state(true);
     // If a teacher edits the deck or a file is missing, read the remaining
     // text with a device voice. Never restart a stopped or superseded card.

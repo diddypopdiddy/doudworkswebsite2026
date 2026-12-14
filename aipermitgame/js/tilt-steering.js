@@ -20,7 +20,7 @@ RT.createTiltSteering = function (getScreenAngle, onChange) {
   }
   function useTouch() {
     resetSensor();
-    setState('touch', 'Slide left or right to steer.');
+    setState('touch', 'Slide the wheel to steer. Hold GO and lift to brake.');
   }
 
   function sample({ beta, gamma }) {
@@ -37,7 +37,7 @@ RT.createTiltSteering = function (getScreenAngle, onChange) {
     }
     clearTimer();
     pose = { beta: beta * radians, gamma: gamma * radians };
-    if (state !== 'ready') setState('ready', 'Tilt to steer. Hold the road for gas and lift to brake.');
+    if (state !== 'ready') setState('ready', 'Tilt to steer. Hold GO and lift to brake.');
   }
 
   async function request() {

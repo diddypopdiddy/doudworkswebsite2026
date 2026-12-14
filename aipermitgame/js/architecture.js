@@ -1,13 +1,14 @@
 /* Shops and office blocks. All addresses share four draw calls, including a
  * window atlas, a sign atlas and a view-dependent reflection.
  * No fetches, per-building materials or extra rendering passes. */
-RT.createArchitecture = function ({ scene, quality, solid, map }) {
+RT.createArchitecture = function ({ scene, quality, solid, map, glazing }) {
   const T = THREE, B = RT.Build;
   const random = RT.U.seeded(4383);
   const pick = (items) => items[Math.floor(random() * items.length)];
   const brick = new B.Batch(), trim = new B.Batch(), glass = new B.Batch(), lettering = new B.Batch();
   const pale = 0xe7ddc7, iron = 0x2c373e, bronze = 0xb58b55;
   const dusk = { value: 0 };
+  const skylineBlocks=[];
   const shops = [
     'Elm Street Deli', 'KITE CYCLES', 'Bluebird Bakery', 'FIELD RECORDS',
     'Penny Stationery', 'CUT & SEW', 'Sparrow Coffee', 'PIER  FIVE',
@@ -203,6 +204,35 @@ RT.createArchitecture = function ({ scene, quality, solid, map }) {
     const mat = B.M({ vertexColors: true, ...windowAtlas(), emissive: 0xffbf7c, emissiveIntensity: .08 },
       { roughness: .24, metalness: .17 });
     const panorama = skyline();
+    if(glazing) {
+      // Keep the street-level displays visible. Upstairs, the glass reflects
+      // the opposite skyline and a few rooms light up in the evening.
+      glazing.onBeforeCompile=shader=>{
+        shader.uniforms.shopSky={value:panorama};
+        shader.uniforms.shopDusk=dusk;
+        const varying='varying vec3 shopPosition,shopNormal;\n';
+        shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          shopPosition=(modelMatrix*vec4(position,1.)).xyz;
+          shopNormal=normalize(mat3(modelMatrix)*normal);
+        `);
+        shader.fragmentShader=varying+'uniform sampler2D shopSky; uniform float shopDusk;\n'+
+          shader.fragmentShader.replace('#include <opaque_fragment>',`
+            vec3 viewRay=normalize(shopPosition-cameraPosition);
+            vec3 refl=reflect(viewRay,shopNormal);
+            vec3 samplePt=shopPosition+refl*(22./max(.16,abs(dot(shopNormal,refl))));
+            float side=dot(samplePt.xz,vec2(shopNormal.z,-shopNormal.x));
+            vec3 street=texture2D(shopSky,vec2(side/112.,.25+samplePt.y/65.)).rgb;
+            float upper=step(4.,shopPosition.y);
+            float pane=sin(floor(shopPosition.y/3.5)*42.+floor((shopPosition.x+shopPosition.z+1.7)/3.42)*51.76);
+            vec3 tint=mix(vec3(.68,.94,1.25),vec3(1.2,.69,.54),shopDusk);
+            outgoingLight=outgoingLight*vec3(.11,.19,.24)+street*tint*(.54+upper*.37);
+            outgoingLight+=upper*shopDusk*step(.47,pane)*vec3(.62,.29,.075);
+            diffuseColor.a=mix(.23+.16*abs(dot(refl.xz,shopNormal.zx)),.86-.28*shopDusk,upper);
+            #include <opaque_fragment>
+          `);
+      };
+    }
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.reflectionStrip = { value: panorama };
       shader.uniforms.sundown = dusk;
@@ -389,6 +419,7 @@ RT.createArchitecture = function ({ scene, quality, solid, map }) {
     const id = storefronts[shopIndex++ % storefronts.length];
     const floors = pick([1,1,2,2,2,3]), top = 4.46 + 3.45*floors;
     const wall = pick(masonry);
+    skylineBlocks.push([x,z,w,d,top,wall]);
     brick.box(x, .16, z, w, top-.16, d, wall, { tileU: 2.15, tileV: 2.15, ao: .36 });
     trim.box(x, 4.3, z, w+.37, .15, d+.37, pale);
     cornice(x,z,w,d,top, signColor(id));
@@ -471,6 +502,7 @@ RT.createArchitecture = function ({ scene, quality, solid, map }) {
     const tiers = tall ? [3, floors-5, 2] : historic || floors===5 ? [floors] : [4, floors-4];
     for (const count of tiers) {
       const height = count*storey;
+      skylineBlocks.push([x,z,w,d,height,historic?wall:0x758eac,top]);
       if (historic) brick.box(x, top, z, w, height, d, wall, { tileU: 2.15, tileV: 2.15, ao: .22 });
       else solid.box(x, top, z, w, height, d, iron);
       for (const side of sides(x,z,w,d)) {
@@ -517,5 +549,5 @@ RT.createArchitecture = function ({ scene, quality, solid, map }) {
     paneMat.emissiveIntensity = .08 + f*.97;
     signMat.emissiveIntensity = .28 + f*.86;
   }
-  return { shop, tower, finish, setDusk };
+  return { shop, tower, finish, setDusk, skylineBlocks };
 };
