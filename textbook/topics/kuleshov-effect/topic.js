@@ -2,7 +2,8 @@
 Textbook.postTopic({
   "slug": "kuleshov-effect",
   "visual": {
-    "media": "p10-neutral-face"
+    "svg": Textbook.contact([['p10-lunch-soup','A   Soup'],['p10-neutral-face','Same face'],['p10-birthday-cake','B   Cake'],['p10-neutral-face','Same face']],2),
+    "alt": "A bowl of soup followed by a neutral face. A cake followed by exactly the same face."
   },
   "hook": [
     "Which earlier image gives the face a reason to seem hungry?",
@@ -108,7 +109,7 @@ Textbook.postTopic({
   ],
   "practiceTitle": "Change the context",
   "checkVisual": {
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Two silent cuts</text><rect x=\"12\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">A   Soup</text><rect x=\"180\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"187.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">Face • 2 s</text><rect x=\"12\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">B   Cake</text><rect x=\"180\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"187.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">Face • 2 s</text></svg>",
-    "alt": "Two silent cuts. A   Soup → Face • 2 s. B   Cake → Face • 2 s."
+    "svg": Textbook.draw.studyFrame('bin-context'),
+    "alt": "Soup leads to a two-second reaction. Cake leads to the same two-second reaction."
   }
 });

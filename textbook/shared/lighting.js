@@ -507,32 +507,12 @@
     draw();
     return out;
   };
-  H.kelvinScale = () =>
-    H.art(
-      'diagram',
-      [
-        ['Warm lamp', 'About 2800 K'],
-        ['Daylight', 'About 5500 K'],
-        ['Blue shade', 'About 7500 K'],
-      ],
-      'Approximate color temperature of three light sources',
-    );
-  H.cinema = () => ({
-    svg: T.draw.svg(
-      '<rect width="320" height="180" fill="#413d3a"/><rect x="87" y="11" width="206" height="98" fill="#f3f1ec"/><circle cx="176" cy="42" r="12" fill="#34302c"/><path d="M160 94l8-43h18l17 43zm22-40 15-20 6 4-14 24" fill="#34302c"/><path d="M17 98h43l25 19v15H30v-11H17z" fill="#161819"/><path d="M20 98h38" stroke="white" stroke-width="4"/><circle cx="19" cy="78" r="9" fill="#e9c6a5"/><path d="M14 87l-6 23 12 7 12 19 7-3-13-25 1-13 11 2 2-5-16-6z" fill="#3157c8"/>' +
-        [92, 131, 170, 209, 248, 287]
-          .map(
-            (x) =>
-              '<circle cx="' +
-              x +
-              '" cy="136" r="12" fill="#171b1f"/><path d="M' +
-              (x - 16) +
-              ' 175q0-32 16-31 16 0 16 31" fill="#171b1f"/>',
-          )
-          .join(''),
-    ),
-    alt: 'Illustrated screening. A pianist sits beside the screen while an audience watches a figure gesture.',
+  H.kelvinScale = () => ({
+    svg:T.draw.svg([['Warm lamp','About 2800 K','#ffbc71'],['Daylight','About 5500 K','#fff8e9'],['Blue shade','About 7500 K','#b3d9ff']].map(([name,k,c],i)=>
+      '<g transform="translate(0 '+i*60+')"><rect width="320" height="58" fill="'+c+'"/>'+T.draw.txt(16,34,name,{size:14})+T.draw.txt(302,34,k,{size:14,anchor:'end'})+'</g>').join('')),
+    alt:'Approximate source colors from warm lamp at 2800 K through daylight at 5500 K to blue shade at 7500 K.'
   });
+  H.cinema = () => ({id:'history-3',alt:'Reconstruction of a silent screening with a live pianist beside the film screen.'});
 })();
 (function () {
   const T = window.Textbook,

@@ -22,8 +22,8 @@
     vocab: ['requirements', 'deliverable', 'run-time', 'rubric'],
     objectives: ['Name one difference between a clearer and weaker PSA opening.', 'Pull the deliverable, run time and scoring criteria from a brief.'],
     sections: [
-      watch('A · Clearer draft (36 seconds)', 'p2-strong-psa', 'What problem would a viewer recognize at the table?', 'What one action is the viewer about to see or try?'),
-      watch('B · Weaker draft (36 seconds)', 'p2-weak-psa', 'What do you know after the opening names?', 'What action should the ending name instead of “Be responsible”?'),
+      watch('A · Clearer draft (36 seconds)', 'p2-strong-psa', 'What problem would a viewer recognize at the table?', 'What specific action can you try at lunch?'),
+      watch('B · Weaker draft (36 seconds)', 'p2-weak-psa', 'What do you know after the opening names?', 'What action should the ending name? Resume to check the last line.'),
       teach('Read the assignment sheet', 'The assignment tells you what to deliver before you begin shooting.',
         '<p>The [[requirements]] are what you must meet. The [[deliverable]] is what you turn in. [[Run time]] is how long the finished work plays.</p><p>A [[rubric]] describes how the work will be judged. Make the action visible enough that somebody can score it.</p>',
         figure(sheet, 'Both 36-second drafts fall short of this sample’s 40–50 second range. For your Part 2 pitch, plan 45 seconds. Part 7 gives you a shorter slot.')),

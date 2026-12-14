@@ -7,7 +7,7 @@
   "hook": {
     "pair": [
       {
-        "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" fill=\"#f3f1ec\"/><path d=\"M32 59 Q95 45 160 74 Q230 47 288 58 L281 132 Q210 121 160 147 Q92 121 40 134 Z\" stroke=\"#263a65\" stroke-width=\"5\" fill=\"#a7b7de\"/><path d=\"M160 74v73\" stroke=\"#3157c8\" stroke-width=\"4\"/><path d=\"M44 120Q72 105 95 116l14 8-27 7-32 3zM277 120q-31-18-50-7l-15 14 48 8z\" fill=\"#e9c6a5\" stroke=\"#695547\"/><text x=\"12\" y=\"24\" font-size=\"12\" font-weight=\"650\" fill=\"#171b1f\">S06   •   Book opens</text><text x=\"12\" y=\"168\" font-size=\"12\" font-weight=\"650\" fill=\"#171b1f\">Storyboard panel   /   close-up</text></svg>",
+        "media": "board-2",
         "alt": "Drawing of hands opening a book.",
         "caption": "Planned S06"
       },
@@ -60,7 +60,7 @@
           "type": "figure-row",
           "items": [
             {
-              "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" fill=\"#f3f1ec\"/><path d=\"M32 59 Q95 45 160 74 Q230 47 288 58 L281 132 Q210 121 160 147 Q92 121 40 134 Z\" stroke=\"#263a65\" stroke-width=\"5\" fill=\"#a7b7de\"/><path d=\"M160 74v73\" stroke=\"#3157c8\" stroke-width=\"4\"/><path d=\"M44 120Q72 105 95 116l14 8-27 7-32 3zM277 120q-31-18-50-7l-15 14 48 8z\" fill=\"#e9c6a5\" stroke=\"#695547\"/><text x=\"12\" y=\"24\" font-size=\"12\" font-weight=\"650\" fill=\"#171b1f\">S06   •   Book opens</text><text x=\"12\" y=\"168\" font-size=\"12\" font-weight=\"650\" fill=\"#171b1f\">Storyboard panel   /   close-up</text></svg>",
+              "media": "board-2",
               "alt": "Drawing of hands opening a book.",
               "caption": "Planned S06"
             },
@@ -109,7 +109,7 @@
               "explain": "The room and Reader share the wide frame."
             },
             {
-              "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" fill=\"#f3f1ec\"/><path d=\"M32 59 Q95 45 160 74 Q230 47 288 58 L281 132 Q210 121 160 147 Q92 121 40 134 Z\" stroke=\"#263a65\" stroke-width=\"5\" fill=\"#a7b7de\"/><path d=\"M160 74v73\" stroke=\"#3157c8\" stroke-width=\"4\"/><path d=\"M44 120Q72 105 95 116l14 8-27 7-32 3zM277 120q-31-18-50-7l-15 14 48 8z\" fill=\"#e9c6a5\" stroke=\"#695547\"/><text x=\"12\" y=\"24\" font-size=\"12\" font-weight=\"650\" fill=\"#171b1f\">S06   •   Book opens</text><text x=\"12\" y=\"168\" font-size=\"12\" font-weight=\"650\" fill=\"#171b1f\">Storyboard panel   /   close-up</text></svg>",
+              "media": "board-2",
               "alt": "S06 board panel with opening book and hands.",
               "q": "S06 shows hands and a book edge. Which instruction is useful?",
               "options": [
@@ -182,7 +182,7 @@
       ],
       "answer": 0,
       "explain": "S06 leaves the room outside the close frame.",
-      "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" fill=\"#f3f1ec\"/><path d=\"M32 59 Q95 45 160 74 Q230 47 288 58 L281 132 Q210 121 160 147 Q92 121 40 134 Z\" stroke=\"#263a65\" stroke-width=\"5\" fill=\"#a7b7de\"/><path d=\"M160 74v73\" stroke=\"#3157c8\" stroke-width=\"4\"/><path d=\"M44 120Q72 105 95 116l14 8-27 7-32 3zM277 120q-31-18-50-7l-15 14 48 8z\" fill=\"#e9c6a5\" stroke=\"#695547\"/><text x=\"12\" y=\"24\" font-size=\"12\" font-weight=\"650\" fill=\"#171b1f\">S06   •   Book opens</text><text x=\"12\" y=\"168\" font-size=\"12\" font-weight=\"650\" fill=\"#171b1f\">Storyboard panel   /   close-up</text></svg>",
+      "media": "board-2",
       "alt": "S06 leaves the room outside the close frame."
     },
     {

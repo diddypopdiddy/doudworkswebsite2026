@@ -2,7 +2,7 @@
 Textbook.postTopic({
   "slug": "text-placement",
   "visual": {
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><rect x=\"7\" y=\"7\" width=\"306\" height=\"165\" rx=\"4\" fill=\"#bacad0\" stroke=\"none\"/><path d=\"M7 130 L313 108 V172 H7Z\" fill=\"#9b8b79\"/><path d=\"M137 159 Q142 105 179 102 Q212 101 229 163Z\" fill=\"#3157c8\"/><ellipse cx=\"182\" cy=\"81\" rx=\"27\" ry=\"34\" fill=\"#e9c6a5\"/><path d=\"M154 73 Q157 34 191 47 Q210 50 209 70 Q181 59 154 73Z\" fill=\"#342922\"/><path d=\"M172 91h17\" stroke=\"#754c43\" stroke-width=\"2\"/><rect x=\"26\" y=\"20\" width=\"268\" height=\"135\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/><rect x=\"137\" y=\"80\" width=\"99\" height=\"26\" rx=\"4\" fill=\"#213c51\" stroke=\"none\"/><text x=\"145\" y=\"98\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"start\">MAYA CHEN</text></svg>",
+    "svg": Textbook.draw.studyFrame('text-placement'),
     "alt": "Maya Chen name graphic lies over the mouth of the person in the middle of the frame."
   },
   "hook": [
@@ -98,7 +98,7 @@ Textbook.postTopic({
   ],
   "practiceTitle": "Place the title",
   "checkVisual": {
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Interview   /   action log</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">0 s   Speaker faces camera</text><rect x=\"12\" y=\"77.3333\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">1 s   Hand lifts a key at waist level</text><rect x=\"12\" y=\"120.667\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">2 s   Speaker points to the key</text></svg>",
-    "alt": "Interview   /   action log. 0 s   Speaker faces camera. 1 s   Hand lifts a key at waist level. 2 s   Speaker points to the key."
+    "svg": Textbook.draw.studyFrame('bin-key'),
+    "alt": "At zero the speaker faces the camera. At one second she lifts a key near her waist. At two seconds she points to the key."
   }
 });

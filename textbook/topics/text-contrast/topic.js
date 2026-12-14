@@ -3,15 +3,7 @@ Textbook.blocks['window-contrast-study'] = function () {
   const T = Textbook, el = T.el;
   const view = T.svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" style="display:block;width:100%;max-width:760px">
     <rect width="640" height="280" fill="#243849"/>
-    <g data-wall="">
-      <path d="M110 0V280M320 0V280M530 0V280M1140 0V280M1350 0V280M1560 0V280" stroke="#395468" stroke-width="3"/>
-      <path d="M0 222H1680V232H0Z" fill="#162837"/>
-      <rect x="592" y="22" width="496" height="211" fill="#0d1a27"/>
-      <rect x="604" y="34" width="472" height="189" fill="#fffef4"/>
-      <path fill="#c9e4ed" d="M604 34H1076V92Q1018 63 989 92Q976 69 945 83Q916 51 855 77Q820 67 764 86Q724 51 682 84Q659 75 604 84Z"/>
-      <path d="M604 112H1076M840 34V112" stroke="#63778b" stroke-width="7"/>
-      <path d="M580 227H1100V240H580Z" fill="#647c8c"/>
-    </g>
+    <g data-wall="">${T.plate('window-wall',0,-140,1680,560)}</g>
     <rect data-box="" x="139" y="132" width="362" height="74" rx="3" fill="#14212d"/>
     <text x="320" y="182" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-weight="700" font-size="38">Gallery opens at 3</text>
   </svg>`, 'illus', 'White title over a dark paneled wall. A bright window passes behind the words.');
@@ -66,8 +58,8 @@ Textbook.postTopic({
   "slug": "text-contrast",
   "motionStudy": "window-contrast-study",
   "visual": {
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><rect x=\"9\" y=\"9\" width=\"302\" height=\"77\" rx=\"4\" fill=\"#d1e2ec\" stroke=\"none\"/><ellipse cx=\"239\" cy=\"46\" rx=\"55\" ry=\"18\" fill=\"#f9fafb\"/><text x=\"160\" y=\"56\" font-family=\"Arial,sans-serif\" font-size=\"26\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"middle\">Art Club</text><rect x=\"9\" y=\"93\" width=\"302\" height=\"77\" rx=\"4\" fill=\"#d1e2ec\" stroke=\"none\"/><ellipse cx=\"239\" cy=\"130\" rx=\"55\" ry=\"18\" fill=\"#f9fafb\"/><rect x=\"92\" y=\"109\" width=\"133\" height=\"47\" rx=\"4\" fill=\"#27333b\" stroke=\"none\"/><text x=\"160\" y=\"140\" font-family=\"Arial,sans-serif\" font-size=\"26\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"middle\">Art Club</text></svg>",
-    "alt": "White letters on bright sky in the top picture. The same white letters on a dark strip in the bottom picture."
+    "svg": Textbook.draw.studyFrame('text-contrast'),
+    "alt": "White letters over the bright window above. The same letters on a dark backing below."
   },
   "hook": [
     "Which version keeps the white letters visible?",

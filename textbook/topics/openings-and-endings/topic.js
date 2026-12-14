@@ -2,8 +2,8 @@
 Textbook.postTopic({
   "slug": "openings-and-endings",
   "visual": {
-    "svg": "<svg viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><text x=\"10\" y=\"18\" font-family=\"Arial,sans-serif\" font-size=\"12\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">Two ways to begin the story</text><text x=\"9\" y=\"38.0\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">Opening A</text><rect x=\"65.0\" y=\"24.0\" width=\"242.0\" height=\"71.5\" rx=\"4\" fill=\"#fff\" stroke=\"#bbc3bf\"/><svg x=\"68.0\" y=\"26.0\" width=\"236.0\" height=\"54.5\" viewBox=\"0 0 60 50\"><path d=\"M5 29h50v4H5Zm5 4v11m40-11v11\" fill=\"#98724f\" stroke=\"#795b3f\" stroke-width=\"3\"/></svg><text x=\"186.0\" y=\"89.5\" font-family=\"Arial,sans-serif\" font-size=\"9\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"middle\">Empty room: 8 seconds</text><text x=\"9\" y=\"113.5\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">Opening B</text><rect x=\"65.0\" y=\"99.5\" width=\"119.0\" height=\"71.5\" rx=\"4\" fill=\"#fff\" stroke=\"#bbc3bf\"/><svg x=\"68.0\" y=\"101.5\" width=\"113.0\" height=\"54.5\" viewBox=\"0 0 60 50\"><path d=\"M6 15 L27 18 L31 21 L35 18 L54 14 V37 L33 41 H28 L6 38Z\" fill=\"#3157c8\"/><path d=\"M8 12 Q22 10 30 17 Q43 10 52 12 V34 Q42 32 31 38 Q21 32 8 34Z\" fill=\"#fff9df\" stroke=\"#786b50\"/><path d=\"M30 17v18\" stroke=\"#786b50\"/><path d=\"M34 12h13v13H34Z\" fill=\"#edb64e\"/></svg><text x=\"124.5\" y=\"165.0\" font-family=\"Arial,sans-serif\" font-size=\"9\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"middle\">A note falls</text><rect x=\"188.0\" y=\"99.5\" width=\"119.0\" height=\"71.5\" rx=\"4\" fill=\"#fff\" stroke=\"#bbc3bf\"/><svg x=\"191.0\" y=\"101.5\" width=\"113.0\" height=\"54.5\" viewBox=\"0 0 60 50\"><path d=\"M6 15 L27 18 L31 21 L35 18 L54 14 V37 L33 41 H28 L6 38Z\" fill=\"#3157c8\"/><path d=\"M8 12 Q22 10 30 17 Q43 10 52 12 V34 Q42 32 31 38 Q21 32 8 34Z\" fill=\"#fff9df\" stroke=\"#786b50\"/><path d=\"M30 17v18\" stroke=\"#786b50\"/></svg><text x=\"247.5\" y=\"165.0\" font-family=\"Arial,sans-serif\" font-size=\"9\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"middle\">A hand snatches it</text></svg>",
-    "alt": "Opening A: Empty room held for 8 s. Opening B: A note falls > A hand snatches it"
+    "svg": Textbook.draw.studyFrame('openings-and-endings'),
+    "alt": "A holds on the empty classroom for eight seconds. B opens with a note falling from a book."
   },
   "hook": [
     "Which opening immediately raises a question about the note?",
@@ -14,7 +14,7 @@ Textbook.postTopic({
   "questions": [
     [
       "Which opening makes us wonder why the water changes color?",
-      "Blue drops spreading in a clear cup",
+      "Blue drops spreading through clear water",
       "A long staff credit list",
       "The unexplained visible change gives viewers a reason to stay.",
       [
@@ -109,7 +109,7 @@ Textbook.postTopic({
   ],
   "practiceTitle": "Choose the opening and ending",
   "checkVisual": {
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Opening options   /   water test</text><rect x=\"12\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">A   Staff list</text><rect x=\"180\" y=\"34\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"187.0\" y=\"68\" font-size=\"15\" font-weight=\"600\">B   School logo</text><rect x=\"12\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">C   Blue drops</text><rect x=\"180\" y=\"99\" width=\"164\" height=\"60\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"187.0\" y=\"134\" font-size=\"15\" font-weight=\"600\">D   Greeting</text></svg>",
-    "alt": "Opening options   /   water test. A   Staff list → B   School logo. C   Blue drops → D   Greeting."
+    "svg": Textbook.draw.studyFrame('bin-water'),
+    "alt": "A shows staff names. B shows a school logo. C shows dye entering water. D shows a welcome message."
   }
 });

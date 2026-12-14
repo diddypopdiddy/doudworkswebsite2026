@@ -97,7 +97,7 @@ window.TEXTBOOK_TEST = {
             "Move it left until all letters fit",
             "Shorten its duration"
           ],
-          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><rect x=\"7\" y=\"7\" width=\"306\" height=\"165\" rx=\"4\" fill=\"#bacad0\" stroke=\"none\"/><path d=\"M7 130 L313 108 V172 H7Z\" fill=\"#9b8b79\"/><path d=\"M137 159 Q142 105 179 102 Q212 101 229 163Z\" fill=\"#3157c8\"/><ellipse cx=\"182\" cy=\"81\" rx=\"27\" ry=\"34\" fill=\"#e9c6a5\"/><path d=\"M154 73 Q157 34 191 47 Q210 50 209 70 Q181 59 154 73Z\" fill=\"#342922\"/><path d=\"M172 91h17\" stroke=\"#754c43\" stroke-width=\"2\"/><rect x=\"26\" y=\"20\" width=\"268\" height=\"135\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/><rect x=\"238\" y=\"116\" width=\"109\" height=\"29\" rx=\"4\" fill=\"#233447\" stroke=\"none\"/><text x=\"244\" y=\"136\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"start\">COURSE NEWS</text></svg>",
+          "svg": Textbook.draw.studyFrame('position-and-resize-graphics'),
           "alt": "The words COURSE NEWS sit at the far right. The right letters cross the dashed safe-area guide and the screen edge."
         },
         {
@@ -113,7 +113,7 @@ window.TEXTBOOK_TEST = {
             "A text layer always hides itself",
             "V2 cannot contain text"
           ],
-          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><text x=\"8\" y=\"39\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">V3 top</text><rect x=\"70\" y=\"15\" width=\"237\" height=\"41\" rx=\"4\" fill=\"#3157c8\" stroke=\"none\"/><text x=\"82\" y=\"41\" font-family=\"Arial,sans-serif\" font-size=\"15\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"start\">Opaque blue box</text><text x=\"8\" y=\"91\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">V2</text><rect x=\"70\" y=\"67\" width=\"237\" height=\"41\" rx=\"4\" fill=\"#6a4f7e\" stroke=\"none\"/><text x=\"82\" y=\"93\" font-family=\"Arial,sans-serif\" font-size=\"15\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"start\">Maya Chen</text><text x=\"8\" y=\"143\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">V1 bottom</text><rect x=\"70\" y=\"119\" width=\"237\" height=\"41\" rx=\"4\" fill=\"#467658\" stroke=\"none\"/><text x=\"82\" y=\"145\" font-family=\"Arial,sans-serif\" font-size=\"15\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"start\">Interview shot</text></svg>",
+          "svg": Textbook.draw.studyFrame('stack-text-and-track-order'),
           "alt": "V3 top: Opaque blue box. V2: Maya Chen. V1 bottom: Interview shot"
         },
         {
@@ -129,7 +129,7 @@ window.TEXTBOOK_TEST = {
             "Both show identical letter size",
             "Neither has text"
           ],
-          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><rect x=\"10\" y=\"22\" width=\"145\" height=\"137\" rx=\"12\" fill=\"#202c36\" stroke=\"none\"/><rect x=\"16\" y=\"35\" width=\"133\" height=\"101\" rx=\"4\" fill=\"#d8e0dc\" stroke=\"none\"/><text x=\"82\" y=\"91\" font-family=\"Arial,sans-serif\" font-size=\"7\" font-weight=\"600\" fill=\"#203346\" text-anchor=\"middle\">Film Club Tonight</text><text x=\"82\" y=\"151\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"middle\">Phone A</text><rect x=\"164\" y=\"22\" width=\"145\" height=\"137\" rx=\"12\" fill=\"#202c36\" stroke=\"none\"/><rect x=\"170\" y=\"35\" width=\"133\" height=\"101\" rx=\"4\" fill=\"#d8e0dc\" stroke=\"none\"/><text x=\"236\" y=\"91\" font-family=\"Arial,sans-serif\" font-size=\"15\" font-weight=\"600\" fill=\"#203346\" text-anchor=\"middle\">Film Club Tonight</text><text x=\"236\" y=\"151\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"middle\">Phone B</text></svg>",
+          "svg": Textbook.draw.studyFrame('text-size-and-readability'),
           "alt": "Two equally sized phone screens show Film Club Tonight. A uses tiny letters, B uses large letters."
         },
         {
@@ -145,8 +145,8 @@ window.TEXTBOOK_TEST = {
             "The name is spelled differently",
             "The backing separates light letters from light sky"
           ],
-          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><rect x=\"9\" y=\"9\" width=\"302\" height=\"77\" rx=\"4\" fill=\"#d1e2ec\" stroke=\"none\"/><ellipse cx=\"239\" cy=\"46\" rx=\"55\" ry=\"18\" fill=\"#f9fafb\"/><text x=\"160\" y=\"56\" font-family=\"Arial,sans-serif\" font-size=\"26\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"middle\">Art Club</text><rect x=\"9\" y=\"93\" width=\"302\" height=\"77\" rx=\"4\" fill=\"#d1e2ec\" stroke=\"none\"/><ellipse cx=\"239\" cy=\"130\" rx=\"55\" ry=\"18\" fill=\"#f9fafb\"/><rect x=\"92\" y=\"109\" width=\"133\" height=\"47\" rx=\"4\" fill=\"#27333b\" stroke=\"none\"/><text x=\"160\" y=\"140\" font-family=\"Arial,sans-serif\" font-size=\"26\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"middle\">Art Club</text></svg>",
-          "alt": "White letters on bright sky in the top picture. The same white letters on a dark strip in the bottom picture."
+          "svg": Textbook.draw.studyFrame('text-contrast'),
+          "alt": "White letters over the bright window above. The same letters on a dark backing below."
         },
         {
           "id": "b5",
@@ -161,7 +161,7 @@ window.TEXTBOOK_TEST = {
             "The speaker’s mouth",
             "The safe-area guide itself"
           ],
-          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><rect x=\"7\" y=\"7\" width=\"306\" height=\"165\" rx=\"4\" fill=\"#bacad0\" stroke=\"none\"/><path d=\"M7 130 L313 108 V172 H7Z\" fill=\"#9b8b79\"/><path d=\"M137 159 Q142 105 179 102 Q212 101 229 163Z\" fill=\"#3157c8\"/><ellipse cx=\"182\" cy=\"81\" rx=\"27\" ry=\"34\" fill=\"#e9c6a5\"/><path d=\"M154 73 Q157 34 191 47 Q210 50 209 70 Q181 59 154 73Z\" fill=\"#342922\"/><path d=\"M172 91h17\" stroke=\"#754c43\" stroke-width=\"2\"/><rect x=\"26\" y=\"20\" width=\"268\" height=\"135\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/><rect x=\"137\" y=\"80\" width=\"99\" height=\"26\" rx=\"4\" fill=\"#213c51\" stroke=\"none\"/><text x=\"145\" y=\"98\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"start\">MAYA CHEN</text></svg>",
+          "svg": Textbook.draw.studyFrame('text-placement'),
           "alt": "Maya Chen name graphic lies over the mouth of the person in the middle of the frame."
         },
         {
@@ -224,7 +224,7 @@ window.TEXTBOOK_TEST = {
             "Contrast and overlap with the face",
             "An additional crew credit"
           ],
-          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><rect x=\"6\" y=\"10.0\" width=\"308\" height=\"49.333333333333336\" rx=\"6\" fill=\"#fff\" stroke=\"#cad0ce\"/><text x=\"13\" y=\"26.0\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#465765\" text-anchor=\"start\">Approved</text><rect x=\"13.0\" y=\"32.0\" width=\"290.0\" height=\"22.333333333333336\" rx=\"4\" fill=\"#dce5f7\" stroke=\"none\"/><text x=\"18.0\" y=\"47.16666666666667\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">Maya Chen · Mural artist</text><rect x=\"6\" y=\"63.333333333333336\" width=\"308\" height=\"49.333333333333336\" rx=\"6\" fill=\"#fff\" stroke=\"#cad0ce\"/><text x=\"13\" y=\"79.33333333333334\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#465765\" text-anchor=\"start\">Rough graphic</text><rect x=\"13.0\" y=\"85.33333333333334\" width=\"290.0\" height=\"22.333333333333336\" rx=\"4\" fill=\"#dce5f7\" stroke=\"none\"/><text x=\"18.0\" y=\"100.50000000000001\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">MAYA CHNE</text><rect x=\"6\" y=\"116.66666666666667\" width=\"308\" height=\"49.333333333333336\" rx=\"6\" fill=\"#fff\" stroke=\"#cad0ce\"/><text x=\"13\" y=\"132.66666666666669\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#465765\" text-anchor=\"start\">Timing</text><rect x=\"13.0\" y=\"138.66666666666669\" width=\"290.0\" height=\"22.333333333333336\" rx=\"4\" fill=\"#dce5f7\" stroke=\"none\"/><text x=\"18.0\" y=\"153.83333333333334\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">0.5 s · pale text over face</text></svg>",
+          "svg": Textbook.draw.studyFrame('graphics-judgment'),
           "alt": "Approved: Maya Chen · Mural artist. Rough graphic: MAYA CHNE. Timing: 0.5 s · pale text over face"
         },
         {
@@ -240,7 +240,7 @@ window.TEXTBOOK_TEST = {
             "Leave the error and add a shadow",
             "Make the surname smaller"
           ],
-          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><rect x=\"6\" y=\"10.0\" width=\"308\" height=\"76.0\" rx=\"6\" fill=\"#fff\" stroke=\"#cad0ce\"/><text x=\"13\" y=\"26.0\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#465765\" text-anchor=\"start\">Approved spelling</text><rect x=\"13.0\" y=\"32.0\" width=\"290.0\" height=\"49.0\" rx=\"4\" fill=\"#dce5f7\" stroke=\"none\"/><text x=\"18.0\" y=\"60.5\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">Maya Chen</text><rect x=\"6\" y=\"90.0\" width=\"308\" height=\"76.0\" rx=\"6\" fill=\"#fff\" stroke=\"#cad0ce\"/><text x=\"13\" y=\"106.0\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#465765\" text-anchor=\"start\">Opening graphic</text><rect x=\"13.0\" y=\"112.0\" width=\"290.0\" height=\"49.0\" rx=\"4\" fill=\"#dce5f7\" stroke=\"none\"/><text x=\"18.0\" y=\"140.5\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">Maya Chne</text></svg>",
+          "svg": Textbook.draw.studyFrame('add-and-edit-titles'),
           "alt": "Approved spelling: Maya Chen. Opening graphic: Maya Chne"
         },
         {
@@ -256,8 +256,8 @@ window.TEXTBOOK_TEST = {
             "Delay the cue by another second",
             "Use boot and remove the period"
           ],
-          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><rect x=\"6\" y=\"10.0\" width=\"308\" height=\"76.0\" rx=\"6\" fill=\"#fff\" stroke=\"#cad0ce\"/><text x=\"13\" y=\"26.0\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#465765\" text-anchor=\"start\">Spoken at 0 s</text><rect x=\"13.0\" y=\"32.0\" width=\"290.0\" height=\"49.0\" rx=\"4\" fill=\"#dce5f7\" stroke=\"none\"/><text x=\"18.0\" y=\"60.5\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">I reach for the book on the table.</text><rect x=\"6\" y=\"90.0\" width=\"308\" height=\"76.0\" rx=\"6\" fill=\"#fff\" stroke=\"#cad0ce\"/><text x=\"13\" y=\"106.0\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#465765\" text-anchor=\"start\">Caption at 1 s</text><rect x=\"13.0\" y=\"112.0\" width=\"290.0\" height=\"49.0\" rx=\"4\" fill=\"#dce5f7\" stroke=\"none\"/><text x=\"18.0\" y=\"140.5\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">I reach for the boot on the table.</text></svg>",
-          "alt": "Spoken at 0 s: I reach for the book on the table.. Caption at 1 s: I reach for the boot on the table."
+          "svg": Textbook.draw.studyFrame('caption-accuracy-and-timing'),
+          "alt": "The line at zero seconds says “I reach for the book on the table.” At one second the caption reads “I reach for the boot on the table.”"
         },
         {
           "id": "c4",

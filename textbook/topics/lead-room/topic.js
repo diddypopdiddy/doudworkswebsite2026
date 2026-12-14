@@ -4,8 +4,8 @@
   const R = (size, lead, ey) => ({ recipe: [size, lead, ey] });
   const GOOD = R(0.36, 0.64, 0.33);
   const shot = (id, mirror, r, alt) => ({ id, mirror: !!mirror, crop: T.resolveFrame(id, mirror, r, 0.2), alt: alt || 'A seated interview subject.' });
-  // A walker framed with space ahead or behind (drawn).
-  const walker = (x, facing) => D.frame(D.person(x, 70, 1.05, facing, '#3157c8') + (facing === 'right' ? D.arrow(x + 30, 150, x + 80, '#a8442a') : D.arrow(x - 30, 150, x - 80, '#a8442a')));
+  // Identical exposure and stride. Only the horizontal framing moves.
+  const walker = x => D.svg('<svg width="320" height="180" viewBox="'+(x>160?7:118)+' 35 200 112.5">'+T.plate('walk-1')+'</svg>');
 
   T.topic({
     slug: 'lead-room',

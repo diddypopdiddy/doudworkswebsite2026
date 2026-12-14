@@ -22,8 +22,8 @@ Textbook.postTopic({
   "questions": [
     [
       "Which cover shot would let us inspect the clue the speaker names?",
-      "The fingers following the crease",
-      "A wide shot of the school sign",
+      "The finger on the crease",
+      "A wide shot of the school hall",
       "Viewers need to see the detail the speaker names.",
       [
         [
@@ -97,7 +97,7 @@ Textbook.postTopic({
   ],
   "practiceTitle": "Match the cover shots",
   "checkVisual": {
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Interview   /   cover options</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">“The crease was our first clue.”</text><rect x=\"12\" y=\"77.3333\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">A   School sign</text><rect x=\"180\" y=\"77.3333\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"187.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">B   Page fold</text><rect x=\"12\" y=\"120.667\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">C   Wide view</text><rect x=\"180\" y=\"120.667\" width=\"164\" height=\"38.3333\" rx=\"4\" fill=\"#e1d7f3\"/><text x=\"187.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">D   Shelves</text></svg>",
-    "alt": "Interview   /   cover options. “The crease was our first clue.”. A   School sign → B   Page fold. C   Wide view → D   Shelves."
+    "svg": Textbook.draw.studyFrame('bin-crease'),
+    "alt": "The speaker says “The crease was our first clue.” Four choices show a school hall, a fold under a finger, a seated reader and library shelves."
   }
 });

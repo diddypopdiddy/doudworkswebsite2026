@@ -143,7 +143,7 @@
               "answer": 1,
               "explain": "Watching the full move reveals the edge problem.",
               "svg": D.take({kind:"cut"}),
-              "alt": "A figure at the right frame edge."
+              "alt": "The shot cuts off the top of the performer’s face."
             },
             {
               "q": "Replay reveals a buzz beneath the line. What should you do before another take?",

@@ -1,4 +1,4 @@
-/* Interactive blocks first needed in Part 6 (FOUNDATION T5). Drawings are inline SVG, so these work with no media. */
+/* Interactive blocks first needed in Part 6 (FOUNDATION T5). Guides and action studies use the bundled media. */
 (function () {
   'use strict';
   const T = window.Textbook, el = T.el;
@@ -42,8 +42,7 @@
     if (view === 'level') return '<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="180" fill="#f3f1ec"/><rect y="150" width="320" height="30" fill="#e7e3d8"/>' + face(160, 90, 42, 42) + '</svg>';
     return '<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="180" fill="#c9a77c"/>' + face(160, 94, 54, 30) + '</svg>';
   };
-  // A person with an arrow showing which way they move or look.
-  D.mover = (facing, label, col) => D.frame(D.person(facing === 'right' ? 120 : 200, 70, 1.05, facing, col || '#3157c8') + D.arrow(facing === 'right' ? 160 : 160, 150, facing === 'right' ? 250 : 70, '#a8442a') + (label ? '<text x="160" y="172" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="700" fill="#a8442a">' + label + '</text>' : ''));
+  D.mover = (facing, label) => T.contact([[label?.startsWith('exits') ? 'walk-2' : 'walk-3', label, facing === 'left']]);
   T.shots180 = SHOTS;
 
   /* ------------------------------------------------------------------ 6.03 Camera map (180-degree rule) */
@@ -176,11 +175,7 @@
     return deskScene(ticks + '<g transform="translate(' + x + ' 91)"><rect x="-19" y="-13" width="38" height="26" rx="2" fill="#ffe172" stroke="#493c29"/><path d="M-19 -13 L0 1 L19 -13" stroke="#574825" fill="none"/><path d="M-4 14 H4 L0 24Z" fill="#174294"/></g>');
   }
   function swapFrame(i, n) {
-    const swap = Math.floor(n / 2);
-    const magician = D.person(80, 62, 0.9, 'right', '#171b1f');
-    const obj = i < swap ? '<rect x="196" y="88" width="30" height="30" rx="4" fill="#fff" stroke="#5d6469" stroke-width="2"/><path d="M226 96 q12 6 0 14" fill="none" stroke="#5d6469" stroke-width="3"/>'
-      : '<path d="M211 118 v-26" stroke="#1f7a4d" stroke-width="3"/><circle cx="211" cy="84" r="10" fill="#b86533"/><circle cx="211" cy="84" r="4" fill="#ffd24a"/>';
-    return deskScene(magician + obj);
+    return T.contact([[i < n/2 ? 'swap-1' : 'swap-2']]);
   }
   D.stopFrame = (mode, i, n) => (mode === 'swap' ? swapFrame : moveFrame)(i, n);
   T.blocks['stop-motion'] = b => {

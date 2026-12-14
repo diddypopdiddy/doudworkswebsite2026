@@ -292,11 +292,14 @@
   /* ---------------------------------------------------------------- Block: framing-challenge (Practice, v1 F9) */
   // b: briefs [{ media, mirror, start ([x,y,w] | {recipe} | 'whole' | omitted = keep), brief, judge(m) → message | null,
   //            success, hint (frame spec), tag, grid (bool), gridToggle (bool) }], action, closing, zones.
+  let framingPromptSequence = 0;
   T.blocks['framing-challenge'] = b => {
     const first = b.briefs[0];
     const vf = T.viewfinder({ media: first.media, mirror: first.mirror, frame: first.start, minFrac: b.minFrac, grid: !!first.grid, guides: b.guides });
     const strip = el('div', { className: 'film-strip' });
     const card = el('div', { className: 'card brief' });
+    const promptId = 'framing-prompt-' + (++framingPromptSequence);
+    const monitor = vf.el.querySelector('.vf-monitor');
     const results = [];
     let index = 0, misses = 0;
     const gridBtn = T.button('Grid: off', () => { const on = !vf.gridOn; vf.setGrid(on); gridBtn.textContent = on ? 'Grid: on' : 'Grid: off'; }, 'small');
@@ -309,14 +312,14 @@
         return slot;
       }));
     }
-    function start(i) {
+    function start(i, restoreFocus = false) {
       index = i; misses = 0;
       const br = b.briefs[i];
       vf.setScene(br.media, br.mirror, br.start === undefined ? undefined : br.start);
       vf.setGrid(!!br.grid); gridBtn.textContent = br.grid ? 'Grid: on' : 'Grid: off';
       const fb = el('div', { 'aria-live': 'polite' });
       const hintBtn = T.button('Show me a hint', () => { vf.showHint(br.hint); T.feedback(fb, 'Look at the small map. The dashed box shows one framing that works.', false); }, 'small'); hintBtn.hidden = true;
-      const next = T.button(i === b.briefs.length - 1 ? 'Finish →' : 'Next shot →', () => i === b.briefs.length - 1 ? wrap() : start(i + 1), 'primary'); next.hidden = true;
+      const next = T.button(i === b.briefs.length - 1 ? 'Finish →' : 'Next shot →', () => i === b.briefs.length - 1 ? wrap() : start(i + 1, true), 'primary'); next.hidden = true;
       const take = T.button(b.action || 'Take the shot', () => {
         vf.flash();
         const m = vf.measure(), msg = br.judge(m);
@@ -325,9 +328,13 @@
         T.feedback(fb, '<strong>Got it.</strong> ' + br.success, true);
         take.hidden = true; hintBtn.hidden = true; vf.showHint(null); next.hidden = false; next.focus(); drawStrip();
       }, 'primary take');
-      card.replaceChildren(el('p', { className: 'label', text: 'Shot ' + (i + 1) + ' of ' + b.briefs.length + ' · The director says' }), el('p', { className: 'quote', html: '“' + T.rich(br.brief) + '”' }),
+      card.replaceChildren(el('p', { className: 'label', text: 'Shot ' + (i + 1) + ' of ' + b.briefs.length + ' · The director says' }), el('p', { id: promptId, className: 'quote', html: '“' + T.rich(br.brief) + '”' }),
         take, fb, el('div', { className: 'actions' }, br.gridToggle ? gridBtn : null, hintBtn), next);
       drawStrip();
+      if (b.focusNextBrief && monitor) {
+        monitor.setAttribute('aria-describedby', promptId);
+        if (restoreFocus) monitor.focus();
+      }
     }
     function wrap() {
       index = b.briefs.length; drawStrip();
@@ -461,6 +468,7 @@
   // A phone camera screen in record mode.
   D.phoneScreen = () => svg(
     '<rect width="320" height="180" fill="#eef0ee"/><rect x="48" y="30" width="224" height="124" rx="18" fill="#171b1f"/><rect x="58" y="40" width="204" height="104" rx="10" fill="#4b6a7f"/>' +
+    T.plate('p4-dir-front',60,41,200,102) + '<rect x="64" y="44" width="50" height="16" rx="3" fill="#14212d"/>' +
     '<circle cx="245" cy="92" r="13" fill="#fff"/><circle cx="245" cy="92" r="9" fill="#e04b3a"/>' + txt(74, 56, '00:00', { fill: '#fff', size: 10 }) +
     '<rect x="70" y="122" width="20" height="9" rx="2" fill="none" stroke="#fff" stroke-width="1.4"/><rect x="72" y="124" width="7" height="5" fill="#ffd24a"/>' + txt(96, 130, '1x', { fill: '#fff', size: 9 }) +
     '<rect x="140" y="74" width="40" height="36" fill="none" stroke="#ffd24a" stroke-width="1.6"/>');
@@ -472,7 +480,8 @@
     const batteryIcon = '<rect x="232" y="33" width="28" height="12" rx="2" fill="#172126" stroke="' + color +
       '" stroke-width="2"/><rect x="261" y="36" width="3" height="6" fill="' + color + '"/>' +
       Array.from({ length: blocks }, (_, i) => '<rect x="' + (235 + i * 6) + '" y="36" width="4" height="6" fill="' + color + '"/>').join('');
-    const picture = s.cap ? '' : '<rect x="40" y="26" width="240" height="128" fill="#708a98"/><rect x="40" y="110" width="240" height="44" fill="#8e7d69"/>' + D.person(154, 77, .8, 'right', COBALT);
+    const picture = s.cap ? '' : T.plate('p4-dir-front',40,26,240,128) +
+      '<rect x="45" y="30" width="90" height="20" rx="3" fill="#14212d" opacity=".9"/>';
     const time = s.card === 'full' ? 'R0m00s' : s.card === 'none' ? '----' : s.timeLeft || 'R8m30s';
     return svg('<rect width="320" height="180" fill="#22292d"/>' + picture +
       txt(49, 45, 'iA   FHD 30p', { fill: '#fff', size: 12, weight: 700 }) + batteryIcon +
@@ -486,8 +495,8 @@
   D.take = t => {
     const fid = uid('sf');
     const blur = t.kind === 'soft' ? '<filter id="' + fid + '"><feGaussianBlur stdDeviation="3.2"/></filter>' : '';
-    const scene = '<g' + (t.kind === 'soft' ? ' filter="url(#' + fid + ')"' : '') + '><rect x="0" y="0" width="320" height="150" fill="' + WALL + '"/><rect y="110" width="320" height="40" fill="' + FLOOR + '"/>' +
-      (t.kind === 'cut' ? D.person(300, 66, 1.05, 'right', COBALT) : D.person(160, 66, 1.05, 'right', COBALT)) + '<rect x="200" y="94" width="70" height="16" rx="3" fill="#c9a77c"/></g>';
+    const scene = '<g' + (t.kind === 'soft' ? ' filter="url(#' + fid + ')"' : '') + '>' +
+      (t.kind === 'cut' ? '<svg width="320" height="150" viewBox="0 55 181 85">'+T.plate('mural-4')+'</svg>' : T.plate('p4-dir-front',0,0,320,150)) + '</g>';
     const body = t.kind === 'none' ? '<rect width="320" height="150" fill="#0e1114"/>' + txt(160, 80, 'No file. The camera never recorded.', { fill: '#c9ccd0', size: 12, anchor: 'middle' }) : scene;
     let bars = '';
     for (let k = 0; k < 40; k++) { const hgt = t.kind === 'silent' || t.kind === 'none' ? 1 : 3 + Math.abs(Math.sin(k * 1.7 + (t.n || 1))) * 12; bars += '<rect x="' + (12 + k * 5.2) + '" y="' + (166 - hgt / 2) + '" width="3" height="' + hgt + '" fill="' + (t.kind === 'silent' ? '#c9ccd0' : COBALT) + '"/>'; }
@@ -522,21 +531,23 @@
   // from the focus distance and by the aperture (a thin-lens approximation that keeps the right behaviour, not real optics).
   const FSTOPS = [1.8, 2.8, 4, 5.6, 8, 11, 16];
   T.fstops = FSTOPS;
+  // Use the same scene through the focus pull. Blur peaks between the two focal planes.
+  // Each camera distance has its own sight line. Keep the subject sharp as the iris changes.
   D.lensScene = (o) => {
-    o = Object.assign({ focus: 2, fstop: 2.8, subject: 2, uid: 'l' + Math.random().toString(36).slice(2, 7) }, o);
-    const depth = { fg: Math.max(0.6, o.subject * 0.4), subj: o.subject, bg: o.subject + 5 };
-    const k = 46 / o.fstop;
-    const blur = d => Math.min(9, k * Math.abs(1 / d - 1 / o.focus) * 1.6);
-    const scale = 2 / o.subject; // a closer subject looks bigger
-    const f = (id, d) => '<filter id="' + o.uid + id + '" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="' + blur(d).toFixed(2) + '"/></filter>';
-    let shelves = '<rect width="320" height="180" fill="#e9e2d3"/>';
-    for (let r = 0; r < 4; r++) { shelves += '<rect x="0" y="' + (14 + r * 34) + '" width="320" height="4" fill="#b9a27f"/>'; for (let c = 0; c < 26; c++) { const hue = ['#a8442a', '#3157c8', '#1f7a4d', '#b86533', '#6b5ca5', '#c9a227'][(c * 7 + r * 3) % 6]; shelves += '<rect x="' + (4 + c * 12.2) + '" y="' + (18 + r * 34) + '" width="9" height="' + (22 + ((c + r) % 3) * 3) + '" fill="' + hue + '" opacity=".75"/>'; } }
-    const s = 1.35 * scale;
-    const subj = '<g transform="translate(160 ' + (100 - 10 * (scale - 1)) + ') scale(' + s + ') translate(-160 -100)">' + D.person(160, 70, 1, 'right', COBALT) + '</g>';
-    const table = '<rect x="0" y="140" width="320" height="40" fill="#c9a77c"/>';
-    const mug = '<g transform="translate(46 112)"><rect x="0" y="0" width="44" height="54" rx="6" fill="#fff" stroke="#9aa0a4" stroke-width="2"/><path d="M44 12 q18 10 0 26" fill="none" stroke="#9aa0a4" stroke-width="5"/><rect x="0" y="16" width="44" height="10" fill="#ffd24a"/></g>';
-    return svg('<defs>' + f('bg', depth.bg) + f('s', depth.subj) + f('fg', depth.fg) + '</defs>' +
-      '<g filter="url(#' + o.uid + 'bg)">' + shelves + '</g>' + table + '<g filter="url(#' + o.uid + 's)">' + subj + '</g><g filter="url(#' + o.uid + 'fg)">' + mug + '</g>');
+    const {focus=2, subject=2, fstop=2.8} = o;
+    if (subject === 2 && focus !== 2) {
+      if (focus >= 7) return svg(T.plate('p3-focus-far'));
+      const u=Math.min(1,Math.max(0,(1/.8-1/focus)/(1/.8-1/2)));
+      const uid='pull'+Math.random().toString(36).slice(2);
+      const spread=(Math.sin(Math.PI*u)*4).toFixed(2);
+      return svg('<defs><filter id="'+uid+'"><feGaussianBlur edgeMode="duplicate" stdDeviation="'+spread+'"/></filter></defs>'+
+        T.plate(u<.5?'p3-focus-near':'p3-focus-person',0,0,320,180,'filter="url(#'+uid+')"'));
+    }
+    const stops=subject===2 ? ['p3-focus-person','p3-focus-middle','p3-focus-deep'] :
+      subject<2 ? ['depth-1','depth-2'] : ['depth-3','depth-4'];
+    const u=Math.max(0,FSTOPS.indexOf(fstop))/(FSTOPS.length-1)*(stops.length-1);
+    const i=Math.floor(u), portion=u-i;
+    return svg(T.plate(stops[i])+(portion ? T.plate(stops[i+1],0,0,320,180,'opacity="'+portion+'"') : ''));
   };
   // b: controls ['focus'] or ['fstop', 'distance'], start values, caption.
   T.blocks['lens-sim'] = b => {
@@ -553,6 +564,7 @@
       stage.replaceChildren(T.svg(D.lensScene(st), 'illus', 'A person at a library table, with a mug in front and shelves behind.'));
       const deep = st.fstop >= 8, shallow = st.fstop <= 2.8;
       const explanations = [
+        T.html('<p>These illustrations approximate changes in focus. Compare the detail in the mug, face and books.</p>'),
         b.controls.indexOf('focus') >= 0 ? T.html('<p>The sharp layer is <strong>' + FOCUS.find(x => x.v === st.focus).label.replace(/ \(.*/, '').toLowerCase() + '</strong>. Viewers look there first.</p>') : null,
         b.controls.indexOf('fstop') >= 0 ? T.html('<p>At <strong>f/' + st.fstop + '</strong> the depth of field is ' + (shallow ? '<strong>shallow</strong>: only the person is sharp.' : deep ? '<strong>deeper</strong>. Compare the edges of the books with the same view at f/2.8.' : 'in between.') + (b.controls.indexOf('distance') >= 0 ? ' Moving closer to the subject makes it shallower.' : '') + '</p>') : null
       ];
@@ -636,26 +648,12 @@
     return svg(lanes.join(''));
   }
 
-  // A simplified flat hallway elevation. Marks on the lockers show the direction of the reframing.
+  // Reframe a single take. A fixed window and a following window show the same instant.
+  // The third demonstration uses a taller crop from a full-body photograph.
   function hallStudy(t, mode) {
-    const travel = mode === 2 ? 0 : 270 * t;
-    const x = mode === 1 ? travel : mode === 2 ? 135 : 0;
-    const y = mode === 2 ? 158 - 169 * t : 0;
-    let wall = '';
-    for (let i = 0; i < 11; i++) {
-      wall += '<g transform="translate(' + (i * 64) + ' -22)"><rect width="62" height="252" rx="3" fill="' +
-        (i === 4 ? '#9e482b' : '#315a72') + '"/><path d="M17 44H45 M17 50H45 M17 56H45 M17 222H45 M17 228H45" stroke="#19323f" stroke-width="3"/>' +
-        '<rect x="46" y="125" width="7" height="24" rx="2" fill="#dbdfda"/>' +
-        txt(31, 29, String(201 + i), { size: 14, anchor: 'middle', fill: '#fff' }) + '</g>';
-    }
-    const step = mode === 2 ? 0 : Math.sin(t * Math.PI * 8) * 18;
-    const leg = dx => '<path d="M0 69 L' + dx + ' 122 h9" stroke="#202637" fill="none" stroke-linecap="round" stroke-width="10"/>';
-    const walker = '<g transform="translate(' + (mode === 2 ? 295 : 90 + travel) + ' 119)">' +
-      leg(step - 4) + leg(4 - step) + '<rect x="-16" y="14" width="34" height="58" rx="11" fill="#ffc554"/>' +
-      '<rect x="-24" y="24" width="16" height="39" rx="5" fill="#673358"/><circle cy="1" r="17" fill="#d29b70"/>' +
-      '<path d="M-17 9 Q-24 -24 6 -17 Q15 -15 18 -6 L-6 -5 L-9 9Z" fill="#282326"/><circle cx="10" cy="1" r="2"/></g>';
-    return svg('<rect width="320" height="180" fill="#e5e0d6"/><g transform="translate(' + (-x) + ' ' + (-y - (mode === 2 ? 0 : 72)) + ')">' +
-      '<rect y="230" width="720" height="70" fill="#c3b8a4"/>' + wall + walker + '</g>');
+    if(mode===2)return svg(T.plate('walk-1',0,0,816,459),'215 '+(241-163*t)+' 414 232.875');
+    const n=8+Math.round(t*32), dx=mode===1?Math.max(0,Math.min(384,375*t)):192;
+    return svg(T.plate('hall-study',0,0,4480,2520),((n%7)*640+dx)+' '+(Math.floor(n/7)*360+65)+' 256 144');
   }
 
   // User-started studies share transport with the book players. A slider also works without motion.
@@ -674,7 +672,7 @@
         description = [24, 60].map(r => r + ' fps capture at 24 fps playback, ' + (n >= r ? 'finished' : 'frame ' + (n + 1) + ' of ' + r)).join('. ');
       } else if (hall) {
         picture = hallStudy(t, mode);
-        description = ['The walker crosses right. The lockers stay fixed.', 'The walker stays in place in the frame. Lockers slide left.', 'The view rises from the walker’s shoes to the head. Lockers slide down.'][mode];
+        description = ['The walker crosses right. The door stays fixed.', 'The walker stays in place in the frame. The door slides left.', 'The view rises from the walker’s shoes to the head. Lockers slide down.'][mode];
       } else {
         const focus = 1 / ((1 - t) / 0.8 + t / 2);
         picture = D.lensScene({ focus, fstop: 1.8 });
@@ -722,8 +720,8 @@
       hall ? el('div', { className: 'chips', role: 'group', 'aria-label': 'Camera move' }, choices) : null,
       el('div', { className: 'slider-row' }, el('label', {}, 'Playback', out), seek),
       el('div', { className: 'controls' }, play, T.button('Start over', () => { draw(0); stop(); }, 'small')));
-    return { el: T.stage(player, [T.card(b.label + ' diagram', el('div', {}, el('p', { text: b.prompt }), review))]),
-      wide: true, interactive: true, printNote: b.label + ' diagram. ' + b.answer };
+    return { el: T.stage(player, [T.card(b.label + ' study', el('div', {}, el('p', { text: b.prompt }), review))]),
+      wide: true, interactive: true, printNote: b.label + ' study. ' + b.answer };
   };
 
   /* ---------------------------------------------------------------- Zoom versus dolly */

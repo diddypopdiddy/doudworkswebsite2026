@@ -14,7 +14,7 @@
   H.study({
     slug: 'sound-and-synchronization-history',
     frames: frames,
-    captions: ['Early screening diagram', 'Sound-on-disc screening diagram'],
+    captions: ['Silent screening · reconstruction', 'Sound-on-disc screening diagram'],
     hook: [
       'In this theater, where do the audience’s musical cues come from?',
       ['The musician in the theater', 'A recorded voice inside the picture'],

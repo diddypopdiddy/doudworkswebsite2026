@@ -93,7 +93,7 @@
         title: 'Now you frame it',
         intro: 'The director tells you what the viewer needs to see. Move and zoom the camera, then take the shot.',
         blocks: [
-          { type: 'framing-challenge', closing: 'You framed five shots. Look across the strip. Which shot tells us where we are?', briefs: [
+          { type: 'framing-challenge', focusNextBrief: true, closing: 'You framed five shots. Look across the strip. Which shot tells us where we are?', briefs: [
             { media: 'scene-shelf', start: [560, 60, 700], tag: 'WS', brief: 'Opening shot. Viewers have never seen this place. Show them where we are.', hint: [0, 0, 1672],
               judge: T.regionJudge({ minFrac: 0.85, tooTight: 'The room is cut off. Zoom out until viewers can see the tables and the windows.' }),
               success: 'Now viewers know this is a library. Wide shots set the scene.' },

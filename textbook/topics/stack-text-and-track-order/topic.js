@@ -2,7 +2,7 @@
 Textbook.postTopic({
   "slug": "stack-text-and-track-order",
   "visual": {
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><text x=\"8\" y=\"39\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">V3 top</text><rect x=\"70\" y=\"15\" width=\"237\" height=\"41\" rx=\"4\" fill=\"#3157c8\" stroke=\"none\"/><text x=\"82\" y=\"41\" font-family=\"Arial,sans-serif\" font-size=\"15\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"start\">Opaque blue box</text><text x=\"8\" y=\"91\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">V2</text><rect x=\"70\" y=\"67\" width=\"237\" height=\"41\" rx=\"4\" fill=\"#6a4f7e\" stroke=\"none\"/><text x=\"82\" y=\"93\" font-family=\"Arial,sans-serif\" font-size=\"15\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"start\">Maya Chen</text><text x=\"8\" y=\"143\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">V1 bottom</text><rect x=\"70\" y=\"119\" width=\"237\" height=\"41\" rx=\"4\" fill=\"#467658\" stroke=\"none\"/><text x=\"82\" y=\"145\" font-family=\"Arial,sans-serif\" font-size=\"15\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"start\">Interview shot</text></svg>",
+    "svg": Textbook.draw.studyFrame('stack-text-and-track-order'),
     "alt": "V3 top: Opaque blue box. V2: Maya Chen. V1 bottom: Interview shot"
   },
   "hook": [

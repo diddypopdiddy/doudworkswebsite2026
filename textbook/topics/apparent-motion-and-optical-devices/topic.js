@@ -1,13 +1,7 @@
 /* 3.12 Apparent motion and optical devices (history). The flip book block steps through drawings, then speeds up. */
 (function () {
   const T = Textbook, D = T.draw;
-  // A zoetrope drum seen from the side: slits around the top, drawings inside.
-  const zoetrope = () => D.svg('<rect width="320" height="180" fill="#f4f5f3"/><ellipse cx="160" cy="150" rx="96" ry="18" fill="#d6d8d6"/>' +
-    '<path d="M70 52 L70 140 A90 18 0 0 0 250 140 L250 52z" fill="#2a2f35"/><ellipse cx="160" cy="52" rx="90" ry="18" fill="#3a4047"/><ellipse cx="160" cy="52" rx="80" ry="14" fill="#171b1f"/>' +
-    Array.from({ length: 9 }, (_, i) => '<rect x="' + (78 + i * 19) + '" y="64" width="6" height="34" fill="#fbfaf7"/>').join('') +
-    Array.from({ length: 4 }, (_, i) => '<circle cx="' + (96 + i * 40) + '" cy="' + (124 - (i % 2) * 10) + '" r="7" fill="#b86533"/>').join('') +
-    '<rect x="156" y="152" width="8" height="22" fill="#5d6469"/><path d="M262 60 q24 -10 30 14" fill="none" stroke="#3157c8" stroke-width="3"/><path d="M286 70 l8 6 l2 -10z" fill="#3157c8"/>' +
-    '<text x="12" y="20" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#5d6469">Spin the drum, look through the slits</text>');
+  const zoetrope = () => D.svg(T.plate('history-1'));
 
   T.topic({
     slug: 'apparent-motion-and-optical-devices',
@@ -45,7 +39,7 @@
         intro: 'Long before film, inventors built devices to show apparent motion.',
         blocks: [
           { type: 'text', html: '<p>In the 1830s, toys like the phenakistiscope (a spinning disc) showed drawings in quick order. The [[zoetrope]], popular from the 1860s, is a drum with slits around the top and a strip of drawings inside. Spin it and look through the slits: each slit shows one drawing for an instant, so the drawings seem to move.</p><p>The [[flip book]] came along in 1868. These toys proved the idea that film would later use: show still pictures fast enough, and people see motion.</p>' },
-          { type: 'figure', svg: zoetrope(), alt: 'A zoetrope: a spinning drum with slits and drawings inside.', caption: 'A zoetrope. The slits work like a shutter: you see one drawing at a time.' },
+          { type: 'figure', svg: zoetrope(), alt: 'A zoetrope: a spinning drum with slits and drawings inside.', caption: 'Reconstruction of a zoetrope. The slits work like a shutter: you see one drawing at a time.' },
           { type: 'callout', kind: 'history', html: 'Photographers soon used real photos instead of drawings. See how in 3.13.', link: { href: '../motion-photography-and-muybridge/index.html', label: 'Read 3.13 →' } }
         ]
       },

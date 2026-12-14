@@ -2,7 +2,7 @@
 Textbook.postTopic({
   "slug": "graphics-judgment",
   "visual": {
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><rect x=\"6\" y=\"10.0\" width=\"308\" height=\"49.333333333333336\" rx=\"6\" fill=\"#fff\" stroke=\"#cad0ce\"/><text x=\"13\" y=\"26.0\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#465765\" text-anchor=\"start\">Approved</text><rect x=\"13.0\" y=\"32.0\" width=\"290.0\" height=\"22.333333333333336\" rx=\"4\" fill=\"#dce5f7\" stroke=\"none\"/><text x=\"18.0\" y=\"47.16666666666667\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">Maya Chen · Mural artist</text><rect x=\"6\" y=\"63.333333333333336\" width=\"308\" height=\"49.333333333333336\" rx=\"6\" fill=\"#fff\" stroke=\"#cad0ce\"/><text x=\"13\" y=\"79.33333333333334\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#465765\" text-anchor=\"start\">Rough graphic</text><rect x=\"13.0\" y=\"85.33333333333334\" width=\"290.0\" height=\"22.333333333333336\" rx=\"4\" fill=\"#dce5f7\" stroke=\"none\"/><text x=\"18.0\" y=\"100.50000000000001\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">MAYA CHNE</text><rect x=\"6\" y=\"116.66666666666667\" width=\"308\" height=\"49.333333333333336\" rx=\"6\" fill=\"#fff\" stroke=\"#cad0ce\"/><text x=\"13\" y=\"132.66666666666669\" font-family=\"Arial,sans-serif\" font-size=\"11\" font-weight=\"600\" fill=\"#465765\" text-anchor=\"start\">Timing</text><rect x=\"13.0\" y=\"138.66666666666669\" width=\"290.0\" height=\"22.333333333333336\" rx=\"4\" fill=\"#dce5f7\" stroke=\"none\"/><text x=\"18.0\" y=\"153.83333333333334\" font-family=\"Arial,sans-serif\" font-size=\"13\" font-weight=\"600\" fill=\"#171b1f\" text-anchor=\"start\">0.5 s · pale text over face</text></svg>",
+    "svg": Textbook.draw.studyFrame('graphics-judgment'),
     "alt": "Approved: Maya Chen · Mural artist. Rough graphic: MAYA CHNE. Timing: 0.5 s · pale text over face"
   },
   "hook": [
@@ -16,11 +16,11 @@ Textbook.postTopic({
       "When does the name first cover the mouth in this log?",
       "3 seconds",
       "0 seconds",
-      "The speaker leans at 2 seconds, but the collision first appears at 3. Move the graphic and replay the approach.",
+      "The speaker lifts the key at 2 seconds. At 3 seconds she leans into the name. Move the graphic and replay the approach.",
       [
         [
           "2 seconds",
-          "The speaker starts leaning then."
+          "The key comes into view then. Check the mouth."
         ],
         [
           "It stays clear throughout",
@@ -90,7 +90,7 @@ Textbook.postTopic({
   ],
   "practiceTitle": "Repair the graphic",
   "checkVisual": {
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 172\" font-family=\"Arial,sans-serif\" fill=\"#182b38\"><rect width=\"360\" height=\"172\" rx=\"8\" fill=\"#eef2f3\"/><text x=\"12\" y=\"24\" font-size=\"16\" font-weight=\"600\">Name graphic   /   playback log</text><rect x=\"12\" y=\"34\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c8e1f1\"/><text x=\"19.0\" y=\"58\" font-size=\"15\" font-weight=\"600\">0 s   Name below chin</text><rect x=\"12\" y=\"77.3333\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#f9dfb8\"/><text x=\"19.0\" y=\"101\" font-size=\"15\" font-weight=\"600\">2 s   Speaker leans forward</text><rect x=\"12\" y=\"120.667\" width=\"332\" height=\"38.3333\" rx=\"4\" fill=\"#c4e4d9\"/><text x=\"19.0\" y=\"144\" font-size=\"15\" font-weight=\"600\">3 s   Mouth behind name</text></svg>",
-    "alt": "Name graphic   /   playback log. 0 s   Name below chin. 2 s   Speaker leans forward. 3 s   Mouth behind name."
+    "svg": Textbook.draw.studyFrame('bin-lean'),
+    "alt": "At zero and two seconds the name sits on the shirt. At three the same strip covers the speaker’s mouth."
   }
 });

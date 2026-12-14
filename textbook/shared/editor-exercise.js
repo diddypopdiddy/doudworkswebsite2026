@@ -50,8 +50,8 @@
     '<rect width="320" height="180" rx="8" fill="#242833"/>' +
     '<rect x="12" y="14" width="102" height="72" rx="5" fill="#f3f1ec"/>' +
     '<rect x="123" y="14" width="185" height="72" rx="5" fill="#151922"/>' +
-    '<rect x="178" y="24" width="74" height="42" fill="#cec9bd"/>' +
-    '<path d="M178 66l21-22 18 12 15-14 20 24z" fill="#5d6469"/>' +
+    T.plate('still-room-sit',171,18,94,52) +
+    T.plate('still-hall-empty',77,42,31,17) + T.plate('still-room-sit',77,62,31,17) +
     '<rect x="12" y="97" width="296" height="69" rx="5" fill="#e7e3d8"/>' +
     '<path d="M41 125h251m-251 22h251" stroke="#a7a59e" stroke-width="14"/>' +
     '<path d="M48 125h56m3 0h65m5 0h43" stroke="#3157c8" stroke-width="12"/>' +

@@ -1,13 +1,7 @@
 /* 6.06 Early cuts and connected spaces (history). Content data per FOUNDATION T4. Films are public domain (shared/media.js). */
 (function () {
   const T = Textbook, D = T.draw;
-  const door = '<rect x="250" y="40" width="44" height="92" fill="#c9a77c" stroke="#8a6a44" stroke-width="2"/>';
-  const tree = '<rect x="40" y="70" width="10" height="62" fill="#7a5a3a"/><circle cx="45" cy="62" r="24" fill="#6f9a6a"/>';
-  const strip = s => s.replace('<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">', '').replace('</svg>', '');
-  const connected = '<svg viewBox="0 0 660 180" xmlns="http://www.w3.org/2000/svg">'
-    + '<g>' + strip(D.frame(door + D.person(200, 70, 1, 'right', '#3157c8') + D.arrow(230, 150, 300, '#a8442a'), 'SHOT 1 · INSIDE')) + '</g>'
-    + '<g transform="translate(340 0)">' + strip(D.frame(tree + D.person(70, 70, 1, 'right', '#3157c8') + D.arrow(20, 150, 90, '#a8442a'), 'SHOT 2 · OUTSIDE')) + '</g>'
-    + '<text x="330" y="96" text-anchor="middle" font-family="Inter,sans-serif" font-size="22" font-weight="800" fill="#a8442a">✂</text></svg>';
+  const connected = T.contact([['walk-2','1   Inside'],['walk-3','2   Outside']]);
   const K = T.mediaRecord('pd-kiss-tunnel').events;
 
   T.topic({

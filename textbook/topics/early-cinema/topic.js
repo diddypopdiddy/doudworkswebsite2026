@@ -1,11 +1,7 @@
 /* 3.16 Early cinema (history). Uses the public-domain Lumière film already in media/pd/. */
 (function () {
   const T = Textbook, D = T.draw;
-  // A projector shining onto a screen, drawn.
-  const projector = () => D.svg('<rect width="320" height="180" fill="#20252a"/><path d="M78 92 L250 30 L250 150z" fill="rgba(255,240,190,.18)"/>' +
-    '<rect x="250" y="26" width="58" height="128" fill="#f3f1ec"/><rect x="256" y="64" width="46" height="34" fill="#b9b2a4"/>' +
-    '<rect x="30" y="80" width="52" height="28" rx="4" fill="#5d6469"/><circle cx="44" cy="70" r="14" fill="none" stroke="#9aa0a4" stroke-width="4"/><circle cx="68" cy="70" r="14" fill="none" stroke="#9aa0a4" stroke-width="4"/><rect x="80" y="88" width="10" height="10" fill="#9aa0a4"/>' +
-    '<text x="12" y="20" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#c9ccd0">Projector → screen</text>');
+  const projector = () => D.svg(T.plate('history-2'));
 
   T.topic({
     slug: 'early-cinema',
@@ -35,7 +31,7 @@
         intro: 'In 1895, a moving picture on a screen was brand new.',
         blocks: [
           { type: 'text', html: '<p>In the early 1890s, Thomas Edison’s company built the Kinetoscope: a box you peered into, one person at a time. Then, on 28 December 1895 in Paris, Auguste and Louis Lumière showed films to a paying audience on a big screen, using their Cinématographe, a camera that also worked as a [[projector]].</p><p>Their films were each about 50 seconds long, the length of one reel of film.</p>' },
-          { type: 'figure', svg: projector(), alt: 'A projector shining a beam onto a screen.', caption: 'A projector shines the film’s frames onto a screen, one after another.' },
+          { type: 'figure', svg: projector(), alt: 'A projector shining a beam onto a screen.', caption: 'A later reel projector shines the film’s frames onto a screen, one after another.' },
           { type: 'callout', kind: 'consider', html: 'People had seen photographs for 50 years. What was so new about watching everyday life move on a screen?' }
         ]
       },

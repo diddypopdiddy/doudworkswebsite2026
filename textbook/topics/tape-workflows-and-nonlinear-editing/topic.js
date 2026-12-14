@@ -7,9 +7,8 @@
   const hook = (pic, question, options, answer, reveal) => ({ ...pic, question, options, answer, reveal });
   const q = (stem, right, wrong, explain, pic) => ({ ...(pic || {}), q: stem, options: [right, ...wrong.map(([text, clue]) => ({ text, clue }))], answer: 0, explain });
 
-  const eras = card('Three ways to edit', 'Splicer with film strips, two tape decks marked Play and Record, and an editor timeline that can move clips.', [
-    ['Film', 'Cut and join', 'film strips'], ['Tape', 'Play deck to', 'record deck'], ['Computer', 'Reorder clips', 'on tracks']
-  ]);
+  const eras = {svg:T.contact([['history-4','Film splicer'],['reel-4','Tape decks']]),
+    alt:'Film sits in a splicing block. Two videotape decks each have a playback monitor.'};
   T.topic({
     slug: 'tape-workflows-and-nonlinear-editing', minutes: 10, bigIdea: 'Editing used to mean cutting film or copying tape in order.',
     hook: hook({ ...eras }, 'Which setup used a physical cut in the recording?', ['Film bench', 'Tape decks', 'Computer'], 0, 'The film bench joined two ends of physical film after a cut. The join is a [[film splice]].'),

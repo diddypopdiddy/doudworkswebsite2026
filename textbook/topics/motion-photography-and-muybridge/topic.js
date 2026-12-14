@@ -1,8 +1,7 @@
-/* 3.13 Motion photography and Muybridge (history). A drawn runner stands in for Muybridge's public-domain photos
-   (The Horse in Motion, 1878) until they are downloaded into media/pd/. */
+/* Use the camera diagram for the historical setup and twelve frames from The Note to step through an actual movement. */
 (function () {
   const T = Textbook, D = T.draw;
-  const run = i => D.runnerFrame(i, 12, { grid: true });
+  const run = i => D.svg(T.plate('stride-'+String(i+1).padStart(2,'0')));
   // Twelve cameras in a row beside a track, each with a tripwire.
   const rig = () => D.svg('<rect width="320" height="180" fill="#f4f5f3"/><rect y="118" width="320" height="30" fill="#e2d6c2"/>' +
     Array.from({ length: 12 }, (_, i) => '<rect x="' + (14 + i * 25) + '" y="40" width="16" height="12" rx="2" fill="#171b1f"/><path d="M' + (22 + i * 25) + ' 52 v74" stroke="#a8442a" stroke-width="1" stroke-dasharray="3 3"/>').join('') +
@@ -35,10 +34,10 @@
     sections: [
       {
         title: 'The horse question',
-        intro: 'A bet about horses led to a breakthrough in photography.',
+        intro: 'Could a camera settle a question about a horse’s stride?',
         blocks: [
           { type: 'text', html: '<p>In 1878, the photographer Eadweard Muybridge set twelve cameras in a row beside a racetrack in California. Threads stretched across the track. As the horse galloped past, it broke each thread and tripped a camera, one after another.</p><p>The result was a [[motion study]]: twelve [[still frames|still-frame]], each a split second apart. For the first time, people could see exactly how a horse’s legs move, and yes, at one moment all four hooves are off the ground.</p>' },
-          { type: 'figure', svg: rig(), alt: 'Diagram of twelve cameras beside a track.', caption: 'Muybridge’s setup: each camera fires once as the horse passes.' },
+          { type: 'figure', svg: rig(), alt: 'Diagram of twelve cameras beside a track.', caption: 'Each camera fires once as the horse passes. <a href="https://www.loc.gov/pictures/resource/cph.3a45870/">See Muybridge’s 1878 photographs at the Library of Congress</a>.' },
           { type: 'callout', kind: 'consider', html: 'The human eye couldn’t see the moment all four hooves left the ground. What else happens too fast to see?' }
         ]
       },
@@ -46,8 +45,8 @@
         title: 'Step through, then play',
         intro: 'Look at each frame, then play them in order.',
         blocks: [
-          { type: 'text', html: '<p>Laid side by side, Muybridge’s photos are a [[sequence]]: separate pictures in order. Shown quickly one after another, they turn back into motion. Muybridge did exactly that in 1879 with a projector he called the zoopraxiscope.</p><p>Study the same idea with a drawing of a runner. Step through the frames, then press play.</p>' },
-          { type: 'flipbook', frames: Array.from({ length: 12 }, (_, i) => run(i)), fps: 2, strip: true, caption: 'Illustrated motion study of a runner.', side: { title: 'Look closely', html: '<p>Step to the frame where the legs stretch widest, then the one where they pass each other. At normal speed you would never notice those moments.</p>' } }
+          { type: 'text', html: '<p>Laid side by side, Muybridge’s photos are a [[sequence]]: separate pictures in order. Shown quickly one after another, they turn back into motion. Muybridge did exactly that in 1879 with a projector he called the zoopraxiscope.</p><p>Study the same idea with a filmed walk from The Note. Step through the frames, then press play.</p>' },
+          { type: 'flipbook', frames: Array.from({ length: 12 }, (_, i) => run(i)), fps: 2, strip: true, caption: 'The Note · Twelve frames from one camera. Each step advances five frames in the original footage.', side: { title: 'Look closely', html: '<p>Use the door as a fixed mark. Find the frame where the arm reaches farthest forward. Step ahead until it swings behind the body.</p>' } }
         ]
       },
       {
@@ -55,7 +54,7 @@
         intro: 'Muybridge’s work points straight to film.',
         blocks: [
           { type: 'text', html: '<p>Muybridge went on to photograph people running, jumping and dancing, and animals of every kind. Artists used his photos to draw movement correctly. Inventors used the same idea, many pictures in quick order, to build the first movie cameras about ten years later.</p>' },
-          { type: 'quick-check', svg: run(3), alt: 'One drawn frame of the runner.', q: 'What is a single picture like this one, taken from a run of pictures, called?', options: ['A still frame', { text: 'A sequence', clue: 'A sequence is many pictures in order.' }, { text: 'A zoetrope', clue: 'A zoetrope is a spinning toy.' }], answer: 0, explain: 'One picture from a moving image is a still frame.' }
+          { type: 'quick-check', svg: run(3), alt: 'One frame of a person walking past a door.', q: 'What is a single picture like this one, taken from a run of pictures, called?', options: ['A still frame', { text: 'A sequence', clue: 'A sequence is many pictures in order.' }, { text: 'A zoetrope', clue: 'A zoetrope is a spinning toy.' }], answer: 0, explain: 'One picture from a moving image is a still frame.' }
         ]
       }
     ],
@@ -66,7 +65,7 @@
         q: 'Like Muybridge’s cameras, a burst captures moments too quick to judge by eye. Which frame shows the highest position in this sequence?',
         options: ['Frame 2', 'Frame 3', 'Frame 4'], answer: 1, explain: 'The ball sits lower in both neighboring frames. Separate pictures let us compare the last rise and the first drop.' },
       { q: 'What is a motion study?', options: ['A series of photos that breaks one movement into separate moments', { text: 'A blurry photo of something moving', clue: 'Each photo is sharp and separate.' }, { text: 'A film with one long shot', clue: 'That is a single-shot film.' }], answer: 0, explain: 'One movement, many moments.' },
-      { svg: run(6), alt: 'A drawn runner frame.', q: 'What happens if you show twelve frames like this one quickly, in order?', options: ['The runner seems to move', { text: 'You see twelve different runners', clue: 'Fast enough, they join together.' }, { text: 'Nothing changes', clue: 'Think of the flip book.' }], answer: 0, explain: 'That is apparent motion.' }
+      { svg: run(6), alt: 'A single frame of the hallway crossing.', q: 'What happens if you show twelve frames like this one quickly, in order?', options: ['The walker seems to move', { text: 'You see twelve different runners', clue: 'Fast enough, they join together.' }, { text: 'Nothing changes', clue: 'Think of the flip book.' }], answer: 0, explain: 'That is apparent motion.' }
     ],
     remember: [
       'Muybridge used a row of cameras to make a [[motion study]] in 1878.',

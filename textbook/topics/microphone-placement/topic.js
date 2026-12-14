@@ -55,6 +55,12 @@
         'A few inches can put a boom tip inside the frame.',
         H.text('The blue box shows what the camera records. Look at the mic tip in each setup.'),
         H.row([frames[2], 'Boom clear of the frame'], [frames[3], 'Boom tip visible in the frame']),
+        H.row(...frames.slice(2).map((frame, i) => {
+          const rec=T.mediaRecord(frame.id), [x,y,w]=rec.cameraFrame;
+          return [{id:frame.id, crop:[rec.w*x/100,rec.h*y/100,rec.w*w/100],
+            alt:i?'The black mic tip intrudes above the speaker.':'The speaker has space above the hair. The mic is out of view.'},
+            i?'Recorded view · mic at top left':'Recorded view · clear'];
+        })),
         {
           type: 'quick-check',
           q: 'The boom tip is inside the blue box. What should the boom operator do?',

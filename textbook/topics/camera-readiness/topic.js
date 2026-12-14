@@ -85,6 +85,8 @@
         title: 'The 60-second check',
         intro: 'Make the check a habit you do the same way every time.',
         blocks: [
+          {type:'figure-row', wide:true, items:[{media:'kit-1', caption:'The base plate attaches to the camera. Find the mounting screw.'},{media:'kit-2', caption:'The plate locks into the head. Support the camera while checking the lock.'}]},
+          {type:'figure-row', wide:true, items:[{media:'kit-3', caption:'Check the lock on each extended leg section.'},{media:'kit-4', caption:'Spread the legs. Check that all three feet sit firmly on the floor.'}]},
           { type: 'steps', items: [ '<strong>Battery:</strong> full, with a spare charged.', '<strong>Card:</strong> in the camera, with space for the whole shoot.', '<strong>Lens:</strong> cap off, glass clean.', '<strong>Settings:</strong> the same frame rate and size for every shot.', '<strong>Support:</strong> tripod legs locked, plate tight, camera level.', '<strong>Test:</strong> record five seconds, then play it back.' ] },
           { type: 'callout', kind: 'consider', html: '<strong>Trade jobs.</strong> One partner points to the battery gauge, minutes left and camera support. The other calls out a problem. You have 12 minutes left on the card and a 20-minute interview. Can you roll? Name a fix and check the new time before you start.' },
           { type: 'quick-check', q: 'The battery is full. The card shows 12 minutes left. What will cover a 20-minute interview?', options: ['Lower the screen brightness', 'Use a card with more than 20 minutes free and check the display again', 'Record a shorter test clip'], answer: 1, explain: 'The card would fill up eight minutes early. Leave extra space for the test and any retakes.' },

@@ -134,7 +134,7 @@
             "S09, low angle, clock holds",
             "S06, tight on hands, book opens"
           ],
-          "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" fill=\"#f3f1ec\"/><path d=\"M32 59 Q95 45 160 74 Q230 47 288 58 L281 132 Q210 121 160 147 Q92 121 40 134 Z\" stroke=\"#263a65\" stroke-width=\"5\" fill=\"#a7b7de\"/><path d=\"M160 74v73\" stroke=\"#3157c8\" stroke-width=\"4\"/><path d=\"M44 120Q72 105 95 116l14 8-27 7-32 3zM277 120q-31-18-50-7l-15 14 48 8z\" fill=\"#e9c6a5\" stroke=\"#695547\"/><text x=\"12\" y=\"24\" font-size=\"12\" font-weight=\"650\" fill=\"#171b1f\">S06   •   Book opens</text><text x=\"12\" y=\"168\" font-size=\"12\" font-weight=\"650\" fill=\"#171b1f\">Storyboard panel   /   close-up</text></svg>",
+          "svg": D.svg(Textbook.plate('board-2')),
           "alt": "Hands fill the frame as the book opens."
         },
         {
@@ -294,8 +294,8 @@
             "Camera operator and sound recordist",
             "Interview subject and extra"
           ],
-          "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" fill=\"#f3f1ec\"/><circle cx=\"53\" cy=\"65\" r=\"15\" fill=\"#e9c6a5\"/><path d=\"M35 127V88h36v39\" fill=\"#3157c8\"/><path d=\"M59 94l32-12\" stroke=\"#3157c8\" stroke-width=\"8\"/><circle cx=\"145\" cy=\"72\" r=\"13\" fill=\"#e9c6a5\"/><rect x=\"130\" y=\"88\" width=\"30\" height=\"38\" fill=\"#3157c8\"/><rect x=\"158\" y=\"78\" width=\"28\" height=\"17\" fill=\"#263a65\"/><path d=\"M172 95l-12 39m12-39 11 39\" stroke=\"#263a65\" stroke-width=\"3\"/><circle cx=\"257\" cy=\"75\" r=\"13\" fill=\"#e9c6a5\"/><path d=\"M241 128V91h33v37\" fill=\"#b86533\"/><path d=\"M259 94l-7-42-59-11\" fill=\"none\" stroke=\"#263a65\" stroke-width=\"4\"/><rect x=\"181\" y=\"37\" width=\"19\" height=\"8\" rx=\"3\" fill=\"#263a65\"/><text x=\"14\" y=\"22\" font-size=\"12\" font-weight=\"650\" fill=\"#171b1f\">Library shoot   /   crew diagram</text><text x=\"27\" y=\"155\" font-size=\"10\" font-weight=\"650\" fill=\"#171b1f\">Giving cues</text><text x=\"120\" y=\"155\" font-size=\"10\" font-weight=\"650\" fill=\"#171b1f\">At the tripod</text><text x=\"219\" y=\"155\" font-size=\"10\" font-weight=\"650\" fill=\"#171b1f\">Holding boom</text></svg>",
-          "alt": "Crew diagram with a camera operator at the tripod and a recordist holding a boom."
+          "svg": D.svg(Textbook.plate('p7-set-roles')),
+          "alt": "Crew with a camera operator at the tripod and a recordist holding a boom."
         },
         {
           "id": "c4",

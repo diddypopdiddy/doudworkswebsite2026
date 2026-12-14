@@ -39,23 +39,24 @@
     return { type: 'editor-exercise', level: 3, media: [...new Set(clips.map(c => c.media).filter(Boolean).concat(extra))],
       options: {pictureOnly:true}, timeline: { video: 3, audio: 1, clips }, task: { title, brief: '“' + brief + '”', steps } };
   }
-  const graphicsBase = () => mediaClip('p8-interview', 'V1', 0, 8);
+  const graphicsBase = () => mediaClip('mural-1', 'V1', 0, 8);
   function editorExercise(slug) {
     if (slug === 'j-cuts' || slug === 'l-cuts') {
       const j = slug === 'j-cuts', cut = j ? 4 : 3;
+      const first=j ? 'still-hall-empty' : 'p6-conversation-1', second=j ? 'p6-reader-look-up' : 'p6-conversation-3';
       return edit(j ? 'Hear the reader early' : 'Stay with the speaker’s voice',
         j ? 'Let the voice lead viewers into the next room by one second.' : 'Stay on the listener for two seconds while the speaker finishes.',
-        [mediaClip(j ? W : F, 'V1', 0, cut), mediaClip(j ? F : M, 'V1', cut, 7 - cut), mediaClip(voice, 'A1', j ? 4 : 0, 3)],
+        [mediaClip(first, 'V1', 0, cut), mediaClip(second, 'V1', cut, 7 - cut), mediaClip(voice, 'A1', j ? 4 : 0, 3)],
         [step(j ? 'Start the narration at 3 s.' : 'Extend the narration to 5 s.',
           j ? 'Select the narration on A1. In Edit with the keyboard, enter 3 and use Move clip on A1.' : 'In Edit with the keyboard, select the narration on A1. Enter 5 and use Trim end.',
           api => onTrack(api,'A1',c => c.media === voice && (j ? close(c.start,3) : close(c.end,5))), j ? 'clip:'+voice : 'clipend:'+voice),
         step(j ? 'Keep the Reader’s picture at 4 s, with the voice playing across the cut.' : 'Keep the reaction at 3 s, with two seconds of outgoing voice over it.',
           'Keep both pictures touching on V1. Change the sound independently.',
-          api => onTrack(api,'V1',v => v.media === (j ? W : F) && v.start===0 && close(v.end,cut)) &&
-            onTrack(api,'V1',v => v.media === (j ? F : M) && close(v.start,cut) &&
-            onTrack(api,'A1',a => a.media === voice && (j ? close(v.start-a.start,1) && a.end>v.start : close(a.end-v.start,2) && a.start<v.start))), 'clipstart:'+(j ? F : M))]);
+          api => onTrack(api,'V1',v => [first,j ? W : F].includes(v.media) && v.start===0 && close(v.end,cut)) &&
+            onTrack(api,'V1',v => [second,j ? F : M].includes(v.media) && close(v.start,cut) &&
+            onTrack(api,'A1',a => a.media === voice && (j ? close(v.start-a.start,1) && a.end>v.start : close(a.end-v.start,2) && a.start<v.start))), 'clipstart:'+second)]);
     }
-    if (slug === 'cuts-dissolves-and-effects') return edit('Show time passing','Blend the empty desk into the later book shot at 4 seconds.',
+    if (slug === 'cuts-dissolves-and-effects') return edit('Show time passing','Blend the room into the later book detail at 4 seconds.',
       [mediaClip(W,'V1',0,4),mediaClip(B,'V1',4,4)],
       [step('Place a Cross Dissolve at 4 s.','Open Effects and choose Video Transitions. Drag Cross Dissolve to the join at 4 seconds.',
         api => api.transitions().some(t => t.type==='dissolve' && t.track==='V1' && close(t.at,4)), [
@@ -167,7 +168,7 @@
       }
       [...controls.children].forEach((button, j) => button.setAttribute('aria-pressed', String(j === i)));
       syncCaptionButton();
-      note.textContent = labels[i] + '. Illustrated interview rehearsal using local footage and synthetic narration.';
+      note.textContent = labels[i] + '. Two held photos with simulated narration. Listen for the voice crossing the picture cut.';
     }
     labels.forEach((label, i) => controls.append(T.button(label, () => choose(i), 'chip')));
     choose(0);
@@ -182,7 +183,7 @@
     return stage(el('div',{className:'post-stage'},screen,el('label',{},'Hold length ',duration,' ',out),play,status));
   };
   T.blocks['text-overlay'] = b => {
-    const photos=b.judged?['interview-a','interview-b','interview-a']:['interview-b'];
+    const photos=b.judged?['mural-1','interview-b','interview-a']:['mural-1'];
     const texts=['Maya Chen','Alex Kim · editor','Maya Chen · mural artist'];
     let round=0,x=b.requireBacking?94:50,y=45,size=b.requireBacking?14:(b.focus==='size'?12:21),back=b.focus!=='contrast',shade=false,small=false;
     const frame=el('div',{className:'post-overlay'}),photo=el('img',{alt:''}),safe=el('div',{className:'post-safe'}),face=el('div',{className:'post-face','aria-hidden':'true'}),words=el('span',{className:'post-words',tabindex:0}),
@@ -237,7 +238,7 @@
       if(issue){fb.textContent='Cue '+(i+1)+'. '+issue;return;}
     }fb.textContent='Every cue matches the transcript and lands within two frames at 24 fps.';},'primary');draw();
     return stage(el('div',{className:'post-stage'},el('p',{text:'Listen to the synthetic practice interview. Fix each cue, then play it with the captions visible.'}),
-      el('div',{className:'caption-screen'},T.media('p8-interview'),rendered),audio,time,ref,list,check,fb));
+      el('div',{className:'caption-screen'},T.media('hand'),rendered),audio,time,ref,list,check,fb));
   };
   T.blocks['post-free-order'] = () => {
     const shots = [[W,'Room',3,6],[B,'Book',1.5,4],[F,'Face',0,2]];
@@ -264,7 +265,7 @@
     'montage-and-context':['Original montage study','Watch how repeated boots and scattered figures build a sense of pressure. This illustration models a technique used by Soviet filmmakers, including Sergei Eisenstein in Battleship Potemkin (1925).',study('p10-montage-study',[[3.2,'What new idea appears when the crowd replaces the boots?'],[5.3,'What changes when the boots return?']])],
     'cuts-dissolves-and-effects':['Four ways to change shots','Follow the edge of each image. Pause before the second and fourth changes to predict what happens.',study('p10-four-transitions',[[2.5,'During the next second, can you see both images at once?'],[8.6,'Compare a moving edge with a full-frame blend.']])],
     'performance-story-and-conceptual-balance':['One lyric, three approaches','Watch the three illustrated images. Decide which gives you an artist, an event or an idea.',study('p10-music-images',[[3.2,'What can a door suggest about the character’s choice?'],[6.4,'How do the shadows suggest distance?']])],
-    'edit-judgment':['The forty-second rough cut','Track three different problems. Use the time display to make each note specific.',study('p10-rough-edit',[[4.4,'What changes abruptly in the speaker’s position?'],[12.3,'Does a field illustrate a line about a book?']])]
+    'edit-judgment':['The forty-second rough cut','Track three different problems. Use the time display to make each note specific.',study('p10-rough-edit',[[4.4,'What jumps in the reader’s hands?'],[12.3,'Does a field illustrate a line about a book?']])]
   };
   function imageChoice(rounds,closing) {
     return {type:'picture-choice',closing,rounds:rounds.map(([prompt,correct,wrong,explain,clue],i)=>{
@@ -272,8 +273,83 @@
     })};
   }
   const still=(id,label,t=0)=>({media:{id,t},label});
+  // The first look, worked example and printed question share the same evidence.
+  T.draw.studyFrame = slug => {
+    const plate=T.plate, grid=T.contact, wrap=(body,h=180)=>T.draw.svg(body,'0 0 320 '+h);
+    const rect=(x,y,w,h,fill='#10212f',extra='')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" '+extra+'/>';
+    const label=(x,y,txt,size=12,anchor='start',color='white')=>'<text x="'+x+'" y="'+y+'" font-family="Arial,sans-serif" font-size="'+size+'" font-weight="bold" text-anchor="'+anchor+'" fill="'+color+'">'+txt+'</text>';
+    const band=(y,txt)=>rect(0,y,320,27)+label(160,y+18,txt,12,'middle');
+    const strip=(y,txt)=>rect(10,y,300,25,'#0d1e2c')+label(160,y+17,txt,13,'middle');
+    const guide=rect(16,10,288,160,'none','stroke="#fff" stroke-dasharray="5 3" stroke-width="1.4"');
+    const name=rect(22,117,140,43)+rect(22,117,4,43,'#ffc662')+label(34,136,'Maya Chen',16)+label(34,151,'School mural artist',10);
+    const title=(words,y)=>label(160,y,words,23,'middle');
+    const desk='p6-desk-base',book='p7-note-insert',face='p6-reader-look-up';
+    switch(slug) {
+      case 'bin-order':return grid([['still-hall-empty','A'],['p6-note-insert','B'],['exit','C'],[face,'D']],2);
+      case 'bin-context':return grid([['p10-lunch-soup','A   Soup'],['p10-neutral-face','2 seconds'],['p10-birthday-cake','B   Cake'],['p10-neutral-face','2 seconds']],2);
+      case 'bin-race':return grid([['race-1','1'],['race-2','2'],['race-3','3']]);
+      case 'bin-fade':return wrap([0,.5,1].map((fade,i)=>'<g transform="translate('+i*108+' 0)">'+plate('p10-neutral-face',0,0,104,58.5)+rect(0,0,104,58.5,'black','opacity="'+fade+'"')+rect(0,58.5,104,21)+label(52,73,(i+6)+' s    '+(100-fade*100)+'%',11,'middle')+'</g>').join(''),80);
+      case 'bin-crease':return wrap(band(0,'“The crease was our first clue.”')+'<svg y="30" width="320" height="230" viewBox="0 0 320 230">'+grid([['still-hall-empty','A   School hall'],['race-4','B   Fold'],['studio-4','C   Wide'],['studio-3','D   Shelves']],2)+'</svg>',261);
+      case 'bin-water':return wrap(rect(0,0,320,229)+
+        ['Studio crew','Ari Moss','Sam Diaz','J. Lin','C. Gomez'].map((t,i)=>label(78,16+i*16,t,i?10:12,'middle')).join('')+
+        '<path d="M216 15H269V49Q258 69 243 74Q225 66 216 49Z" fill="#28618c" stroke="#aacce7" stroke-width="2"/>'+label(243,47,'HS',21,'middle')+
+        plate('details-1',0,117,158,89)+plate('key-1',162,117,158,89)+rect(171,168,140,25)+label(241,185,'Welcome, everyone!',12,'middle')+
+        [0,1,2,3].map(i=>label(i%2?241:79,i<2?104:222,'ABCD'[i],12,'middle')).join(''),229);
+      case 'bin-chorus':return grid([['details-2','A'],['details-3','B'],['music-1','C'],['details-4','D']],2);
+      case 'bin-jump':return grid([['jump-before','3.9 s'],['jump-after','4.0 s']]);
+      case 'bin-key':return grid([['key-1','0 s'],['key-2','1 s'],['key-3','2 s']]);
+      case 'bin-lean':return wrap(['key-1','key-2','key-4'].map((id,i)=>'<g transform="translate('+i*108+' 0)">'+plate(id,0,0,104,58.5)+rect(22,32,60,13)+label(52,41.5,'Jo Rivera',9,'middle')+rect(0,58.5,104,21)+label(52,73,[0,2,3][i]+' s',11,'middle')+'</g>').join(''),80);
+      case 'bin-spelling':return wrap(plate('key-1',0,26,320,180)+band(0,'Approved spelling     Jo Rivera')+rect(12,132,132,32)+label(23,154,'Jo Rivrea',18));
+      case 'title-open':return wrap(plate('mural-3')+rect(0,0,320,180,'#10212f','opacity=".68"')+label(160,88,'Art Club Voices',30,'middle')+label(160,114,'A school interview',15,'middle','#ffdc8c'));
+      case 'title-close':return wrap(rect(0,0,320,180)+rect(44,32,232,3,'#ffc662')+['Camera','Sound','Edit'].map((role,i)=>label(136,69+i*32,role,15,'end','#ffdc8c')+label(155,69+i*32,['Jules Park','T. Reyes','Noor Ali'][i],17)).join(''));
+      case 'walk-crowded':
+      case 'walk-clear':return wrap(plate('walk-4')+rect(111,17,192,146,'#10212f','opacity=".93"')+(slug==='walk-clear'?
+        label(130,50,'Photo walk',22)+label(130,83,'Friday at 3:15',18)+label(130,108,'Room 12',18)+label(130,140,'Bring a camera.',15,'start','#ffc662'):
+        ['Last year our club','met after school. We','went on a photo walk','and took pictures.','Everyone enjoyed','the trip.'].map((t,i)=>label(128,44+i*20,t,14)).join('')));
+      case 'shot-order-and-meaning':return grid([['arrival','A   Enter'],[book,'Open book'],[face,'Look up'],[face,'B   Look up'],['arrival','Enter'],[book,'Open book']],3);
+      case 'montage-and-context':return grid([['montage-1','1'],['montage-2','2']]);
+      case 'j-cuts':
+      case 'l-cuts': {
+        const j=slug==='j-cuts',pic=j?4:3,audio=j?3:5,px=20+pic*40,ax=20+audio*40;
+        return wrap(rect(0,0,320,180)+
+          plate(j?'still-hall-empty':'p6-conversation-1',20,31,40*pic,65)+
+          plate(j?face:'p6-conversation-3',px,31,280-40*pic,65)+
+          Array.from({length:8},(_,i)=>label(20+40*i,20,i+' s',10,'middle')).join('')+
+          rect(20,96,px-20,26,'#315d97')+rect(px,96,300-px,26,'#98502e')+
+          label((20+px)/2,113,j?'Hall':'Speaker',12,'middle')+label((px+300)/2,113,j?'Reader':'Listener',12,'middle')+
+          rect(20,126,ax-20,32,'#226650')+rect(ax,126,300-ax,32,'#643f75')+
+          label((20+ax)/2,146,j?'Hall sound':'Speaker’s voice',12,'middle')+label((ax+300)/2,146,j?'Reader’s voice':'Room',12,'middle')+
+          '<path d="M'+px+' 27V124H'+ax+'V163" fill="none" stroke="#ffdf85" stroke-width="3"/>');
+      }
+      case 'cuts-dissolves-and-effects':return grid([[desk,'Before'],['blend','During'],['p6-desk-book-open','After']]);
+      case 'shot-length-and-new-information':return grid([['hand','0 s   Reach'],[book,'2 s   Lift'],['p3-note-pov','3 s   Message'],['p3-note-pov','7 s   Same view']],2);
+      case 'pace-and-rhythm':return grid([['still-room-sit','A   4 s'],[book,'4 s'],[face,'4 s'],['still-room-sit','B   1 s'],[book,'1 s'],[face,'1 s']],3);
+      case 'performance-a-b-editing':return grid([['music-1','A    First phrase'],['music-3','B    First phrase'],['music-2','A    Second phrase'],['music-4','B    Second phrase']],2);
+      case 'openings-and-endings':return grid([['empty','A   Empty room · 8 s'],[book,'B   A note falls']]);
+      case 'performance-story-and-conceptual-balance':return grid([['music-1','1'],['montage-3','2'],['montage-4','3']]);
+      case 'edit-judgment':return grid([['jump-before','Before 4 s'],['jump-after','At 4 s'],['wipe','8 s    Mid-line wipe'],['p10-soccer-pass','12 s    “In the book”']],2);
+      case 'add-and-edit-titles':return wrap(plate('mural-1')+band(0,'Approved spelling    Maya Chen')+rect(18,126,128,32)+label(28,148,'Maya Chne',17));
+      case 'position-and-resize-graphics':return wrap(plate('mural-3')+rect(218,120,140,32)+label(226,142,'COURSE NEWS',15)+guide);
+      case 'stack-text-and-track-order':return wrap(plate('mural-1',0,0,320,92)+rect(16,52,118,28,'#2353ba')+
+        [['V3','Opaque blue box','#2353ba'],['V2','Maya Chen','#643f75'],['V1','Interview','#226650']].map(([n,l,c],i)=>rect(0,94+i*29,320,27,c)+label(12,112+i*29,n)+label(56,112+i*29,l)).join(''));
+      case 'opening-titles-lower-thirds-and-credits':return wrap(plate('mural-1')+name);
+      case 'title-timing':return wrap(plate('mural-3')+rect(0,0,320,180,'#10171b','opacity=".68"')+title('Our mural opens',74)+title('this Friday afternoon',103)+band(153,'On at 0.0 s    ·    Off at 0.5 s'));
+      case 'text-size-and-readability':return wrap([0,1].map(i=>'<g transform="translate('+i*162+' 0)">'+rect(0,0,158,111,'#172630','rx="8"')+plate('mural-3',5,5,148,80)+rect(5,32,148,27)+label(79,50,'Film Club Tonight',i?15:6,'middle')+label(79,102,i?'Phone B':'Phone A',11,'middle')+'</g>').join(''),111);
+      case 'text-contrast':return wrap([0,1].map(i=>'<svg x="0" y="'+i*98+'" width="320" height="94" viewBox="594 156 492 145">'+plate('window-wall',0,0,1680,560)+rect(594,156,492,145,'#486070','opacity=".15"')+(i?rect(685,180,310,94):'')+label(840,242,'Art Club',45,'middle')+'</svg>').join(''),192);
+      case 'text-placement':return wrap(plate('mural-2')+guide+rect(98,70,136,30)+label(166,90,'MAYA CHEN',16,'middle'));
+      case 'information-on-screen':return wrap(band(0,'Voice    “Bring a camera and meet after school.”')+
+        [0,1].map(i=>'<g transform="translate(0 '+(31+i*87)+')">'+plate('walk-4',0,0,320,83)+rect(102,5,212,73,'#10212f','opacity=".93"')+
+        label(113,22,i?'B   Photo walk':'A   Last year at our club',13)+
+        (i ? label(113,44,'Friday at 3:15',16)+label(113,64,'Room 12',15) : label(113,39,'Last year our club took a walk',11)+label(113,54,'after school. We had a great time',11)+label(113,69,'taking pictures with friends.',11))+'</g>').join(''),201);
+      case 'caption-accuracy-and-timing':return wrap(plate('hand')+band(0,'0 s    “I reach for the book on the table.”')+strip(137,'1 s    I reach for the boot on the table.'));
+      case 'graphics-judgment':return wrap(plate('mural-2')+band(0,'Approved    Maya Chen · Mural artist')+label(162,91,'MAYA CHNE',19,'middle','#f4ddc6')+band(153,'Name visible for 0.5 s'));
+      case 'accessibility-and-audience-access':return wrap([0,1].map(i=>'<g transform="translate(0 '+i*146+')">'+plate('mural-1',0,0,320,142)+rect(5,6,96,21)+label(12,21,(i?'B':'A')+'   Sound off',11)+(i?strip(110,'I help other students find a book.'):'')+'</g>').join(''),288);
+      default:throw new Error('No study frame for '+slug);
+    }
+  };
+
   function graphicSample(bg,back,shadow,words) {
-    const svg='<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="'+bg+'"/><ellipse cx="200" cy="88" rx="96" ry="38" fill="#eceee1"/>'+
+    const svg='<svg viewBox="0 0 320 180"><svg width="320" height="180" viewBox="592 140 496 279">'+T.plate('window-wall',0,0,1680,560)+'<rect width="1680" height="560" fill="#486070" opacity=".15"/></svg>'+
       (back?'<rect x="27" y="63" width="266" height="56" rx="4" fill="#203141"/>':'')+
       '<text x="160" y="98" text-anchor="middle" font-family="Arial" font-weight="700" font-size="24" stroke="'+(shadow?'#242424':'none')+'" stroke-width="3" paint-order="stroke" fill="white">'+words+'</text></svg>';
     return {svg,alt:words+' in white '+(back?'on a dark backing':shadow?'with a dark outline':'on a pale background')};
@@ -333,13 +409,13 @@
       text('Choose a shot to move to the front. Repeat until you have the order you want.'),{type:'post-free-order'}));
     if(slug==='information-on-screen')sections.push(section('Cut the competing paragraph','The narrator invites students on a photo walk. Compare what the two graphics ask viewers to read.',
       text('Decide which graphic contributes information a listener can act on.'),{type:'compare',labels:['Crowded','Edited'],items:[
-      {svg:T.draw.editCards('Photo club news',[['Last year','The club met after school.','Members went on a walk.','Everyone enjoyed the trip.']]),alt:'A paragraph about last year’s club and walk.'},
-      {svg:T.draw.editCards('Photo walk',[['Meet Friday','3:15 p.m.','Room 12','Bring a camera.']]),alt:'Photo walk meeting time, location and equipment.'}],
+      {svg:T.draw.studyFrame('walk-crowded'),alt:'A paragraph about last year’s club and walk.'},
+      {svg:T.draw.studyFrame('walk-clear'),alt:'Photo walk meeting time, location and equipment.'}],
       captions:['The paragraph competes with the invitation.','The time and location give the viewer a next step.']}));
     if(slug==='opening-titles-lower-thirds-and-credits')sections[0].blocks.push({type:'figure-row',items:[
-      {svg:T.draw.editCards('Opening',[['Art Club Voices','A school interview']]),alt:'Opening title introduces Art Club Voices.',caption:'Introduce the story.'},
+      {svg:T.draw.studyFrame('title-open'),alt:'Opening title introduces Art Club Voices.',caption:'Introduce the story.'},
       {...d.visual,caption:'Identify the speaker.'},
-      {svg:T.draw.editCards('Credits',[['Camera: Jules Park','Sound: T. Reyes','Edit: Noor Ali']]),alt:'Credits list the crew and roles.',caption:'Acknowledge contributors.'}]});
+      {svg:T.draw.studyFrame('title-close'),alt:'Credits list the crew and roles.',caption:'Acknowledge contributors.'}]});
     if(slug==='kuleshov-effect')sections.push(section('Change the middle shot','Keep the first and last face exactly the same.',
       {type:'figure-row',items:[
         {media:'p10-lunch-soup',caption:'Soup'},
@@ -348,7 +424,7 @@
       text('Choose an object and predict a feeling before playback. Which part of your interpretation comes from the object?'),{type:'sequence-swap'},
       {type:'callout',kind:'history',html:'The demonstration takes its name from Soviet filmmaker Lev Kuleshov. Compare it with the original montage study in the next lesson.',link:{label:'Montage and Context',href:'../montage-and-context/index.html'}}));
     if(slug==='j-cuts'||slug==='l-cuts')sections.push(section('Compare the sound edits','Listen at normal speed to hear which carries the voice across the picture change.',
-      text(slug==='j-cuts'?'Predict which version lets you hear the reader while the room is still on screen.':'Predict which version lets you hear the speaker while the next shot is on screen.'),{type:'post-split-listen',j:slug==='j-cuts'}));
+      text(slug==='j-cuts'?'Predict which version lets you hear the reader while the hall is still on screen.':'Predict which version lets you hear the speaker while the next shot is on screen.'),{type:'post-split-listen',j:slug==='j-cuts'}));
     if(notesWatch[slug]){const [label,intro,block]=notesWatch[slug];sections.push(section(label,intro,text(d.questions[1][3]),block));}
     if(slug==='shot-order-and-meaning'||slug==='openings-and-endings'||slug==='pace-and-rhythm'||slug==='performance-a-b-editing'){
       let prompt,versions;
@@ -359,7 +435,7 @@
           version('Quick cuts', [seg(W, 3, 4), seg(B, bookStart, bookStart + 1), seg(F, lookUp - .5, lookUp + .5)], 'The same order gives you only one second per image.')
         ];
       }
-      else if(slug==='performance-a-b-editing'){prompt='Which angle reveals the gesture in the second phrase?';versions=[version('Take A',[seg(takeA,0,6)],'The face is clear in the first phrase. The late gesture is blocked.'),version('Take B',[seg(takeB,0,6)],'The early face is blocked. The later gesture is clear.')];}
+      else if(slug==='performance-a-b-editing'){prompt='Each angle holds one photo per phrase. Which angle reveals the gesture in the second phrase?';versions=[version('Take A',[seg(takeA,0,6)],'The face is clear in the first phrase. The late gesture is blocked.'),version('Take B',[seg(takeB,0,6)],'The early face is blocked. The later gesture is clear.')];}
       else {
         prompt = slug === 'shot-order-and-meaning'
           ? 'Which version shows the reader’s reaction after the book?'

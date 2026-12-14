@@ -181,7 +181,7 @@ window.TEXTBOOK_TEST = {
             "Step right by one frame."
           ],
           "alt": "A: hands apart. B: palms touch. C: hands apart.",
-          "svg": Textbook.draw.editCards("Find contact", [["A","Hands apart"],["B","Palms touch"],["C","Hands apart"]])
+          "svg": Textbook.contact([['clap-2','A'],['clap-3','B'],['clap-4','C']])
         },
         {
           "id": "b4",

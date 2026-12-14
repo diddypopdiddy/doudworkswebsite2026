@@ -5,7 +5,7 @@
   "minutes": 12,
   "bigIdea": "Lighter cameras let more people tell their own stories.",
   "hook": {
-    "svg": "<svg viewBox=\"0 0 320 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Inter,sans-serif\"><rect width=\"320\" height=\"180\" fill=\"#f3f1ec\"/><rect x=\"17\" y=\"68\" width=\"60\" height=\"34\" rx=\"3\" fill=\"#3157c8\"/><circle cx=\"32\" cy=\"55\" r=\"17\" fill=\"#777\"/><circle cx=\"64\" cy=\"55\" r=\"17\" fill=\"#777\"/><path d=\"M75 79l20-10v30l-20-10z\" fill=\"#171b1f\"/><path d=\"M47 100l-18 29m18-29 15 29\" stroke=\"#171b1f\" stroke-width=\"4\"/><rect x=\"125\" y=\"70\" width=\"61\" height=\"32\" rx=\"5\" fill=\"#3157c8\"/><path d=\"M138 69v-8h25\" stroke=\"#171b1f\" stroke-width=\"4\" fill=\"none\"/><path d=\"M186 79l12-8v26l-12-7z\" fill=\"#171b1f\"/><rect x=\"238\" y=\"37\" width=\"41\" height=\"83\" rx=\"7\" fill=\"#171b1f\"/><rect x=\"243\" y=\"44\" width=\"31\" height=\"62\" fill=\"#c9d7ee\"/><text x=\"11\" y=\"152\" font-size=\"11\" font-weight=\"650\" fill=\"#171b1f\">Film camera</text><text x=\"121\" y=\"152\" font-size=\"11\" font-weight=\"650\" fill=\"#171b1f\">Camcorder</text><text x=\"240\" y=\"152\" font-size=\"11\" font-weight=\"650\" fill=\"#171b1f\">Phone</text></svg>",
+     "svg": T.contact([['reel-1','Film camera'],['reel-2','Camcorder'],['reel-3','Phone']]),
     "alt": "Film camera on a tripod, handheld camcorder and pocket phone.",
     "question": "Which pictured tool is easiest to keep in a pocket all day?",
     "options": [

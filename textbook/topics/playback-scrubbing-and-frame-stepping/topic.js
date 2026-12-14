@@ -13,7 +13,8 @@
   const step = (text, hint, check, sticky = false, more) => ({ text, hint, check, sticky, ...more });
 
   const id = 'p8-sync-clap', clip = T.mediaRecord(id), clap = clip.events.clap;
-  const moments = card('Three frames', 'Frame A: hands apart; frame B: palms touch; frame C: hands separate again.', [['A · Before', 'Hands apart'], ['B · Contact', 'Palms touch'], ['C · After', 'Hands separate']]);
+  const moments = {svg:T.contact([['clap-2','A'],['clap-3','B'],['clap-4','C']]),
+    alt:'A shows a gap between the palms. They touch in B and separate in C.'};
   const marker = line('Clap practice', 'A six-second clip with a mark when the hands meet.', clip.duration, [['Clap', 0, clip.duration]], [['Clap', clap]]);
   T.topic({
     slug: 'playback-scrubbing-and-frame-stepping', minutes: 12, bigIdea: 'Find the exact frame you want.',

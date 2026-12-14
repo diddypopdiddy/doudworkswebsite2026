@@ -2,7 +2,7 @@
 Textbook.postTopic({
   "slug": "text-size-and-readability",
   "visual": {
-    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 180\"><rect x=\"0\" y=\"0\" width=\"320\" height=\"180\" rx=\"4\" fill=\"#f3f1ec\" stroke=\"none\"/><rect x=\"10\" y=\"22\" width=\"145\" height=\"137\" rx=\"12\" fill=\"#202c36\" stroke=\"none\"/><rect x=\"16\" y=\"35\" width=\"133\" height=\"101\" rx=\"4\" fill=\"#d8e0dc\" stroke=\"none\"/><text x=\"82\" y=\"91\" font-family=\"Arial,sans-serif\" font-size=\"7\" font-weight=\"600\" fill=\"#203346\" text-anchor=\"middle\">Film Club Tonight</text><text x=\"82\" y=\"151\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"middle\">Phone A</text><rect x=\"164\" y=\"22\" width=\"145\" height=\"137\" rx=\"12\" fill=\"#202c36\" stroke=\"none\"/><rect x=\"170\" y=\"35\" width=\"133\" height=\"101\" rx=\"4\" fill=\"#d8e0dc\" stroke=\"none\"/><text x=\"236\" y=\"91\" font-family=\"Arial,sans-serif\" font-size=\"15\" font-weight=\"600\" fill=\"#203346\" text-anchor=\"middle\">Film Club Tonight</text><text x=\"236\" y=\"151\" font-family=\"Arial,sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#fff\" text-anchor=\"middle\">Phone B</text></svg>",
+    "svg": Textbook.draw.studyFrame('text-size-and-readability'),
     "alt": "Two equally sized phone screens show Film Club Tonight. A uses tiny letters, B uses large letters."
   },
   "hook": [

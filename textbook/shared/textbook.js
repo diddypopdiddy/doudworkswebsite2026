@@ -40,7 +40,7 @@
   const loadedAssets = new Map();
   function asset(path) {
     if (!loadedAssets.has(path)) loadedAssets.set(path, new Promise((resolve, reject) => {
-      const css = path.endsWith('.css'), url = T.url(path)+'?v=20261212-simulator-refresh';
+      const css = path.endsWith('.css'), url = T.url(path)+'?v=20261214-visual-edition';
       if ([...document.querySelectorAll(css ? 'link[rel="stylesheet"]' : 'script[src]')]
           .some(n => (css ? n.href : n.src) === url)) return resolve();
       const node = css ? el('link', { rel:'stylesheet', href:url }) : el('script', { src:url });
@@ -70,6 +70,7 @@
   T.stopPlayers = except => T.players.forEach(p => { if (p !== except && p.stop) p.stop(); });
   T.uid = (p => () => p + Math.random().toString(36).slice(2, 8))('tb-');
   T.svg = (markup, cls, label) => {
+    for (const m of markup.matchAll(/data-plate="([^"]+)"/g)) T.mediaUsed.add(m[1]);
     const wrap = el('div', { html: markup });
     const s = wrap.firstElementChild;
     if (s) { s.classList.add(cls || 'illus'); if (label) { s.setAttribute('role', 'img'); s.setAttribute('aria-label', label); } }
@@ -217,6 +218,26 @@
     if (r.filter) node.querySelectorAll('img,video').forEach(n => { n.style.filter = r.filter; });
     if (rec.status === 'standin') { node.style.position = 'relative'; node.append(T.standinTag()); }
     return node;
+  };
+  // Place a real frame under guides, readouts or live type. SVG is only the layout layer.
+  // Track these assets in the same way as ordinary pictures for print and the offline inventory.
+  T.plate = (id, x=0, y=0, width=320, height=180, extra='') => {
+    const record = MEDIA[id];
+    if (!record || record.type !== 'photo') throw new Error('Missing photo plate ' + id);
+    const url = T.mediaURL(record).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+    return '<image data-plate="'+id+'" href="'+url+'" x="'+x+'" y="'+y+'" width="'+width+'" height="'+height+'" preserveAspectRatio="xMidYMid slice" '+extra+'/>';
+  };
+  // A sequence is read by row. Captions stay out of the image area.
+  T.contact = (rows, columns=rows.length, width=320) => {
+    const gap=4, w=(width-(columns-1)*gap)/columns, h=w*9/16;
+    const labelHeight=rows.some(a=>a[1])?24:0, band=h+labelHeight;
+    const panels=rows.map(([id,caption,mirror],i)=>{
+      const x=(i%columns)*(w+gap),y=Math.floor(i/columns)*(band+gap);
+      const picture=T.plate(id,0,0,w,h,mirror?'transform="translate('+w+' 0) scale(-1 1)"':'');
+      const label=caption ? '<text x="'+(w/2)+'" y="'+(h+16)+'" font-size="'+Math.min(12,(w-6)/(caption.length*.59))+'" text-anchor="middle" fill="#fff">'+caption+'</text>':'';
+      return '<g transform="translate('+x+' '+y+')">'+picture+label+'</g>';
+    });
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+(Math.ceil(rows.length/columns)*(band+gap)-gap)+'" font-family="Arial,sans-serif" font-weight="600"><rect width="100%" height="100%" fill="#182531"/>'+panels.join('')+'</svg>';
   };
   T.monitor = label => el('div', { className: 'monitor' }, label ? el('span', { className: 'pill', text: label }) : null);
 
@@ -972,8 +993,47 @@
     }) };
   }
 
+  // Concrete examples that accompany a specific step. The original exercises
+  // and the order of assessed items are independent of this illustration list.
+  function withVisualExamples(data) {
+    const row=(...pairs)=>({type:'figure-row',wide:true,items:pairs.map(([media,caption])=>({media,caption}))});
+    const still=(media,caption)=>({type:'figure',media,caption});
+    const frames=(pairs,alt,caption,columns)=>({type:'figure',wide:true,svg:T.contact(pairs,columns),alt,caption});
+    const examples={
+      'storage-locations':()=>[0,row(['storage-1','Left to right, a memory card, a USB stick and a portable drive. Which can you take to another computer?'],['storage-2','Two copies, one bag. Which files could you still reach if the bag disappeared?'])],
+      'audience-purpose-and-project-type':()=>[1,row(['lunch-2','What does the student in yellow want her friend to notice?'],['lunch-4','Write a request that could get your own lunch table from the first picture to this one.'])],
+      'concept-treatment-and-script':()=>[1,row(['lunch-1','0–4 s · Start wide. We hear the cafeteria.'],['lunch-3','4–12 s · Cut in close. Time the phone tap to the moment it hits the table.'])],
+      'record-and-verify-a-take':()=>[0,frames([['studio-3','Before'],['studio-4','Action'],['p7-note-insert','Detail']],'An empty seat, a reader at the table and a detail of the falling note.','Planning frames for two setups. Roll before the reader sits. On the detail take, keep recording after the paper lands.')],
+      'depth-of-field':()=>[1,row(['moves-3','Wide opening · A low f-number lets more light through the lens.'],['moves-4','Small opening · A high f-number helps keep more distances in focus. Compare the opening between the blades.'])],
+      'gain-levels-and-headphone-monitoring':()=>[1,still('storage-3','The meter can show a healthy signal even when the mic is picking up a fan. Put on headphones and listen while someone speaks.')],
+      'sound-clarity':()=>[0,still('storage-4','Outside, look for the furry windscreen around the mic. Record a short test and listen for low bursts under the words.')],
+      'storyboard-and-shot-list':()=>[0,frames([['board-1','1   Set the scene'],['board-2','2   Open the book'],['board-3','3   Find the note'],['board-4','4   React']],'Four drawn panels move from a reader at a table to hands, the slip of paper and the look up.','Cover panel 3. What would the viewer have to guess about the look in panel 4?',2)],
+      'plan-sound-and-music':()=>[0,row(['p7-note-insert','Early cue · Bring the music in as the paper drops.'],['p3-note-pov','Late cue · Wait until the audience can read the message. Which detail gets more attention?'])],
+      'alice-guy-blach-and-production-work':()=>[1,row(['swap-3','Classroom rehearsal · The producer gets the doll and space ready.'],['swap-4','Same camera position · The director decides how high the performer should lift the doll. Where would you hide the hand?'])],
+      'schedule-rehearse-and-prepare':()=>[1,row(['still-hall-mid','Hall wide · Pick a door for the reader to pass.'],['still-hall-medium','Hall medium · Repeat the crossing in the same direction before the crew moves rooms.'])],
+      'record-coverage-and-takes':()=>[0,frames([['still-room-wide','Wide'],['still-medium-seated','Medium'],['p7-note-insert','Detail']],'The classroom, reader at the desk and note falling from a book.','These are three setups. A second attempt from the same position adds a take to that setup.')],
+      'tape-workflows-and-nonlinear-editing':()=>[1,{type:'figure',svg:T.draw.editorLayout(false),alt:'Two source clips in the Media Pool. The viewer shows the shot under the orange playhead on V1.',caption:'Follow the orange line up to the viewer. You can move that clip on the timeline and keep both original files.'}],
+      'move-and-reorder-clips':()=>[0,frames([['still-hall-mid','Hall'],['p6-reader-look-up','React'],['p7-note-insert','Open'],['still-medium-sit','Sit']],'Current order is hallway, reaction, book opening and sitting.','These frames follow the problem timeline. Which action should the audience see just before the reaction?',2)],
+      'opacity-picture-fades-and-keyframes':()=>[0,{type:'figure',wide:true,svg:T.draw.svg([0,.5,1].map((v,i)=>'<g transform="translate('+i*108+' 0)"><rect width="104" height="82" fill="#112232"/><rect width="104" height="58.5" fill="black"/>'+T.plate('p7-note-insert',0,0,104,58.5,'opacity="'+v+'"')+'<text x="52" y="74" fill="white" text-anchor="middle" font-size="11">'+100*v+'%</text></g>').join(''),'0 0 320 82'),alt:'Black, half-visible and fully visible views of the same note.',caption:'Read left to right for a fade in over black. Read right to left for a fade out.'}],
+      'layers-and-b-roll-tracks':()=>[0,frames([['p7-note-insert','2 s   Detail'],['p8-interview','4 s   Interview'],['still-hall-mid','6 s   Hall']],'A book, the interview and a hallway are visible at three successive times.','Read each instant from the highest occupied picture track. The interview voice continues underneath.')],
+      'performance-synchronization':()=>[0,frames([['clap-1','Ready'],['clap-2','Before'],['clap-3','Contact'],['clap-4','After']],'The hands approach, meet and separate.','Match the first frame of contact with the short audio spike. The two recorders started at different times.',2)],
+      'feedback-revision-and-final-checks':()=>[0,{type:'audio',media:'p9-mix-mask',label:'A · First mix. Which words are hardest to hear?'},{type:'audio',media:'p9-mix-clear',label:'B · Revised mix. Check those same words again.'}],
+      'rights-privacy-and-representation':()=>[0,still('mural-4','Only the artist agreed to be in the public version. Check behind her. Whose permission is still missing, and how could you reframe?')],
+      'export-and-watch-back':()=>[1,{type:'video-segments',media:'p12-note-final-captioned',label:'Export check · The Note',caption:'Watch this eight-second export through the last frame. Read it muted, then enable sound and compare the words with the voice.'}],
+      'sharing-and-approvals':()=>[0,row(['mural-4','Class review · The crew can see the whole setup. Two bystanders are identifiable.'],['mural-1','Proposed public edit · A different angle keeps the artist alone in frame. Check approval for this version and audience before posting.'])],
+      'backup-and-handoff':()=>[0,still('storage-2','Find the USB stick next to the laptop. What single loss would take both copies? Choose a second location, then test the file from there.')],
+      'reflect-and-archive':()=>[0,row(['jump-before','Before · The note is down at the desk.'],['jump-after','Next frame after the cut · The note has jumped into the air. Which insert could cover the missing action? Save a note explaining the edit.'])]
+    };
+    if(!examples[data.slug]) return data;
+    const [index,...blocks]=examples[data.slug]();
+    const target=data.sections[index];
+    const at=target.blocks.findIndex(b=>['quiz','quick-check','callout'].includes(b.type));
+    target.blocks.splice(at<0?target.blocks.length:at,0,...blocks);
+    return data;
+  }
+
   T.topic = data => {
-    data = withNotePrompts(data);
+    data = withNotePrompts(withVisualExamples(data));
     const found = T.findTopic(data.slug);
     if (!found) throw new Error('Topic not in toc.js: ' + data.slug);
     if (T.mode === 'collect') { T.collected.push(Object.assign({ _topic: found.topic, _part: found.part }, data)); return; }
@@ -1181,7 +1241,7 @@
   };
   /* ------------------------------------------------------------------ Loading topic data for notes and review */
   T.loadScripts = (srcs, done) => {
-    const next = i => { if (i >= srcs.length) { done(); return; } const s = document.createElement('script'); s.src = srcs[i] + (srcs[i].includes('?') ? '&' : '?') + 'v=20261212-simulator-refresh'; s.onload = () => next(i + 1); s.onerror = () => {
+    const next = i => { if (i >= srcs.length) { done(); return; } const s = document.createElement('script'); s.src = srcs[i] + (srcs[i].includes('?') ? '&' : '?') + 'v=20261214-visual-edition'; s.onload = () => next(i + 1); s.onerror = () => {
       const dest=document.getElementById('app');
       if(dest && !dest.querySelector('.load-warning')) dest.prepend(el('p',{className:'load-warning',role:'alert',text:'Some topics could not load. Reopen this page before continuing or printing.'}));
       console.error('Could not load ' + srcs[i]); next(i + 1);
@@ -1256,6 +1316,26 @@
   }
 
   /* ------------------------------------------------------------------ Part project (printable brief, plan sheets and rubric) */
+  // Keep sample solutions optional. The printable brief, planning space and rubric stand alone.
+  function projectExample(n) {
+    const cards={
+      1:[['storage-1','Identify the drive'],['storage-2','Find the shared risk'],'Where could a partner recover the project if this bag were lost?'],
+      2:[['lunch-2','The problem'],['lunch-3','The action'],'Pitch the change in one sentence. Which sound tells us the decision has been made?'],
+      3:[['mural-1','Interview'],['mural-3','Evidence'],'What could the artist say that the second frame would help us understand?'],
+      4:[['p4-fill-none','Key only'],['p4-fill-middle','Fill added'],'Compare the shadow cheek. Which version suits the tone of your answer?'],
+      5:[['storage-3','Monitor'],['storage-4','Protect the mic'],'Listen for background noise before recording. How would you handle a change of location?'],
+      6:[['walk-2','Leave the frame'],['walk-3','Enter the next shot'],'Follow the direction across the cut. Apply the same test to the object changing hands.'],
+      7:[['lunch-1','Establish'],['lunch-2','Notice'],['lunch-3','Decide'],['lunch-4','Reconnect'],'Which shot needs a second take if the phones are already down when you start?'],
+      8:[['p7-note-insert','Discovery'],['p6-reader-look-up','Reaction'],'Try a longer hold on the clue. Does it change what you think the reader knows?'],
+      9:[['clap-2','Before contact'],['clap-3','Sync point'],'Align the clap before balancing the interview and music. Replay the last line too.'],
+      10:[['music-1','First phrase'],['music-4','Gesture'],'What would be lost if the angle changed after the pointing hand left the frame?'],
+      11:[['mural-1','Name placement'],['mural-2','Caption placement'],'Find space for a name and a caption without covering the mouth. Try it at phone size.'],
+      12:[['mural-4','Review copy'],['mural-1','Alternate angle'],'What needs a permission check before an audience outside class sees this interview?']
+    };
+    const card=cards[n]; if(!card)return null;
+    const question=card.pop();
+    return el('details',{className:'project-example no-print'},el('summary',{text:'See the project example'}),T.renderBlock({type:'figure-row',items:card.map(([media,caption])=>({media,caption})),caption:question}));
+  }
   T.projectPage = data => {
     const p = T.findPart(data.part);
     document.title = 'Project · Part ' + p.number + ' · ' + (CFG.title || TOC.title);
@@ -1269,6 +1349,7 @@
     pg.append(el('header', { className: 'test-head' }, el('div', {}, el('div', { className: 'eyebrow', text: 'Part ' + p.number + ' project · ' + p.title }), el('h1', { text: data.title }), el('div', { className: 'muted', style: 'font-size:13px', text: data.time })), el('div', { className: 'who' }, ['Name', 'Team', 'Due'].map(w => el('span', {}, w, el('i'))))));
     pg.append(el('section', { className: 'test-section' }, el('h2', { text: 'The brief' }), el('div', { className: 'text', html: T.rich(data.brief).replace(/<button[^>]*>|<\/button>/g, '') })));
     pg.append(el('section', { className: 'test-section' }, el('h2', { text: data.requirementsTitle || 'Your sequence must' }), el('ul', { className: 'check-list' }, data.requirements.map(r => el('li', {}, el('span', { className: 'box' }), el('span', { html: T.rich(r).replace(/<button[^>]*>|<\/button>/g, '') }))))));
+    pg.append(projectExample(p.number));
     const sheet = data.taskSheet || { title: 'Shot list', columns: data.shotListColumns, rows: data.shotListRows };
     pg.append(el('section', { className: 'test-section page-break' }, el('h2', { text: sheet.title }), el('table', { className: 'plan-table' }, el('thead', {}, el('tr', {}, sheet.columns.map(c => el('th', { text: c })))), el('tbody', {}, Array.from({ length: sheet.rows }, (_, i) => el('tr', {}, sheet.columns.map((c, j) => el('td', { text: j === 0 ? String(i + 1) : '' }))))))));
     if (data.storyboardFrames) {

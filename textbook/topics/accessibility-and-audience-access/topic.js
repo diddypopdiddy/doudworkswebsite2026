@@ -9,7 +9,7 @@
   const quiz = (...items) => ({ type: 'quiz', items });
   const practice = (title, intro, ...blocks) => ({ title, intro, blocks });
 
-  const muted = card('Viewing without sound', 'A: a speaker on screen with no captions. B: the same speaker with the captions I help other students find a book.', [['A · Sound off', 'Speaker on screen', 'No words shown'], ['B · Sound off', '“I help students', 'find a book.”']]);
+  const muted = {svg: D.studyFrame('accessibility-and-audience-access'), alt: 'A shows an interview without words. In B a caption reads “I help other students find a book.” Both are muted.'};
   T.topic({
     slug: 'accessibility-and-audience-access', minutes: 12,
     hook: hook(muted, 'Can you follow what the person says from both versions while muted?', ['Only from B', 'From both equally'], 0, 'B gives you the words when the sound is unavailable. [[Accessibility]] helps more viewers get the same information.'),

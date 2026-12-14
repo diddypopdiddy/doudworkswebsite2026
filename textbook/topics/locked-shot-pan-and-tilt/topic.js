@@ -11,20 +11,16 @@
     return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'Pan right →' : '← Pan left') : (dy > 0 ? 'Tilt down ↓' : 'Tilt up ↑');
   };
   // A tripod head with its pan handle, drawn from the side.
-  const head = () => D.svg('<rect width="320" height="180" fill="#f4f5f3"/>' +
-    '<path d="M160 110 L110 176 M160 110 L210 176 M160 110 L160 176" stroke="#5d6469" stroke-width="6" stroke-linecap="round"/>' +
-    '<rect x="138" y="92" width="44" height="20" rx="4" fill="#2a2f35"/><rect x="128" y="66" width="64" height="26" rx="5" fill="#3a4047"/><rect x="134" y="44" width="58" height="24" rx="4" fill="#171b1f"/><path d="M192 48 L210 40 V72 L192 64z" fill="#171b1f"/>' +
-    '<path d="M128 80 L64 104" stroke="#3157c8" stroke-width="7" stroke-linecap="round"/>' +
-    '<path d="M96 30 q64 -22 128 0" fill="none" stroke="#b86533" stroke-width="2.5"/><path d="M220 24 l8 6 l-9 4z" fill="#b86533"/><text x="160" y="18" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#b86533">pan: turn left and right</text>' +
-    '<path d="M236 46 q16 22 0 44" fill="none" stroke="#1f7a4d" stroke-width="2.5"/><path d="M232 88 l6 8 l4 -9z" fill="#1f7a4d"/><text x="240" y="72" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#1f7a4d">tilt up or down</text>' +
-    '<text x="40" y="122" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="#3157c8">pan handle</text>');
+  const head = () => D.svg(T.plate('kit-2') +
+    '<g fill="none" stroke="#14212d" stroke-width="6"><path id="pan-arc" d="M49 45 Q128 -19 207 45 M48 29 L49 45 L65 43 M191 43 L207 45 L208 29"/><path id="tilt-arc" d="M259 27 Q298 83 259 148 M257 44 L259 27 L275 33 M257 131 L259 148 L275 142"/></g>' +
+    '<g fill="none" stroke="#ffe275" stroke-width="3"><use href="#pan-arc"/><use href="#tilt-arc"/></g>');
 
   T.topic({
     slug: 'locked-shot-pan-and-tilt',
     minutes: 12,
     bigIdea: 'Move the camera only when it helps the story.',
     hook: {
-      svg: head(), alt: 'A camera on a tripod head with arrows for turning left and right, and up and down.',
+      svg: head(), alt: 'A tripod head with arrows for turning left and right, and up and down.',
       question: 'The camera stays on the tripod in the same spot. How many ways can it still change the view?',
       options: ['None. It is stuck.', 'It can turn left and right, and point up and down', 'It can only zoom'],
       answer: 1,
@@ -71,7 +67,7 @@
         intro: 'Every camera move should show viewers something new.',
         blocks: [
           { type: 'text', html: '<p>Good moves start still, move smoothly, and end still. Moving for no reason, or swinging back and forth, makes viewers dizzy. Ask: what does this move show that a cut couldn’t?</p>' },
-          { type: 'camera-study', study: 'hall', label: 'Hallway movement', prompt: 'Play each view. Track the orange locker instead of the person. Which way does the locker travel when you pan right? What enters at the top during the tilt?', answer: 'Locked off, the locker stays put. During a pan right it slides left. During a tilt up, the vents and locker numbers enter from above while the floor drops out.' },
+          { type: 'camera-study', study: 'hall', label: 'Hallway movement', prompt: 'The first two views reframe the same filmed walk. What happens to the doorway when you pan right? The tilt moves up a still photo. What enters at the top?', answer: 'Locked off, the door stays put. Follow the walker to the right and the door slides left. The tilt moves from the shoes toward the head as the floor leaves the frame.' },
           { type: 'quiz', label: 'Pick the move', items: [
             { q: 'Follow a runner across a field.', options: ['Pan', { text: 'Tilt', clue: 'The runner moves sideways, not up or down.' }, { text: 'Locked-off shot', clue: 'The runner would leave the frame.' }], answer: 0, explain: 'Turn with the runner.' },
             { q: 'Show a flagpole from the bottom to the flag.', options: [{ text: 'Pan', clue: 'A pan goes sideways.' }, 'Tilt', { text: 'Locked-off shot', clue: 'You need to move to reveal the top.' }], answer: 1, explain: 'Point up from the base to the flag.' },

@@ -1269,14 +1269,20 @@
     // Coordinates in the uncropped 640 × 360 scene. Keep the chair as the
     // reader's focus mark while waiting for the actor to enter.
     function focusTarget(x, y) {
+      const photo = typeof T.plate === 'function';
       if (sceneId === 'interview-window') {
+        if (photo) return x>435 ? 'window' : ((x>=140 && x<=310 && y>=12) || (x>=92 && x<372 && y>204)) ? 'reader' : 'wall';
         if (x >= 360 && x <= 580 && y >= 28 && y <= 239) return 'window';
         return x >= 170 && x < 360 && y >= 110 ? 'reader' : 'wall';
       }
       if (sceneId === 'ball-toss') {
         const u = clamp((s.sceneTime - 2) / 4, 0, 1);
-        if (Math.hypot(x - 135 - u * 365, y - 208 + 600 * u * (1 - u)) < 32) return 'ball';
+        if (Math.hypot(x - 135 - u * 365, y - (photo ? 137 : 208) + (photo ? 448 : 600) * u * (1 - u)) < 32) return 'ball';
         return (x < 160 || x > 480) && y > 130 ? 'reader' : 'wall';
+      }
+      if (photo && s.setup) {
+        if(x<=120 && y>=259)return 'mug';
+        return (x>=255 && x<391 && y>=8) || (x>169 && x<492 && y>148) ? 'reader' : 'shelves';
       }
       if (x >= 45 && x <= 175 && y >= 232) return 'mug';
       const actor = -40 + clamp((s.sceneTime - 2) / 2.5, 0, 1) * 380;
@@ -1360,7 +1366,27 @@
       (gain * (1 - warm * 0.5)).toFixed(3) +
       '"/></feComponentTransfer></filter>';
     let content = '';
-    if (sceneId === 'note-library') {
+    const photo=typeof T.plate === 'function';
+    const field=(asset,layer,outline)=>{
+      const image=group(layer,T.plate(asset,0,0,640,360));
+      if(!outline)return image;
+      const key=uid+layer+'-mask';
+      return '<defs><clipPath id="'+key+'"><path d="'+outline+'"/></clipPath></defs><g clip-path="url(#'+key+')">'+image+'</g>';
+    };
+    // Leave the timed entrance, book opening and note drop animated during action.
+    if(photo && st.setup && sceneId==='note-library'){
+      content=field('studio-4','shelves')+
+        field('studio-4','reader','M135 360V304L166 258L184 184Q196 152 279 131L278 117Q224 11 310 5Q420 -18 376 124L397 148Q448 146 477 214L544 321L500 360Z')+
+        field('studio-4','mug','M0 360V270L18 267V259Q73 253 125 264L120 360Z');
+    } else if(photo && sceneId==='interview-window'){
+      content=field('studio-1','wall')+
+        field('studio-1','window','M435 0H640V360H435Z')+
+        field('studio-1','reader','M22 360L71 241Q80 210 166 185L162 162Q101 88 174 24Q255 -14 299 64L292 183Q377 206 392 261L430 360Z');
+      if(!st.setup && tm>=5.5 && tm<=7.2){
+        const x=((tm-5.5)/1.7)*960-160;
+        content+='<g transform="translate('+x+' 26)" style="filter:blur(8px)"><path fill="#3a2a24" d="M-64 4Q14 -57 63 1L73 62L58 109L-56 108Z"/><path fill="#b97755" d="M-56 42L61 17L69 54L83 72L67 77L58 107L26 116L30 171L-35 167L-34 103Z"/><path fill="#fff9ed" d="M-157 363L-118 169Q-110 136 -42 122Q14 155 40 122Q114 138 124 184L160 363Z"/></g>';
+      }
+    } else if (sceneId === 'note-library') {
       let shelves = '<rect width="640" height="360" fill="#bcb6a5"/>';
       for (let row = 0; row < 3; row++) {
         shelves += '<rect x="25" y="' + (25 + row * 70) + '" width="590" height="59" fill="#7b6b54"/>';
@@ -1439,6 +1465,9 @@
       if (!st.setup && tm >= 5.5 && tm <= 7.2)
         content += person(((tm - 5.5) / 1.7) * 820 - 90, 205, 1.8, '#fff8e8', false, tm);
     } else {
+      if(photo){
+        content=field('studio-2','wall')+field('studio-2','reader','M20 327L20 70L78 70L88 118L134 140L128 170L77 167L84 317Z M505 137L561 119L556 54L623 54L636 320L562 320L562 174L500 162Z');
+      } else {
       content += group(
         'wall',
         '<rect width="640" height="360" fill="#c6cdc5"/><path d="M0 240H640V360H0Z" fill="#b19677"/><path d="M0 298H640 M320 240V360" stroke="#ebe4d1" stroke-width="3"/><rect x="210" y="30" width="220" height="108" fill="#a9b7aa"/><path d="M240 105l40-50 35 50 42-28 42 28" fill="#86988b"/>',
@@ -1447,9 +1476,11 @@
         'reader',
         person(95, 216, 1.15, '#426683', false, tm) + person(550, 216, 1.15, '#a8664c', false, tm),
       );
+      }
       const t = clamp((tm - 2) / 4, 0, 1),
         x = 135 + t * 365,
-        y = 208 - 600 * t * (1 - t);
+        y = (photo ? 137 : 208) - (photo ? 448 : 600) * t * (1 - t);
+      content+='<defs><radialGradient id="'+uid+'ball-light" cx=".28" cy=".2" r=".85"><stop stop-color="#ffc77b"/><stop offset=".56" stop-color="#c55c1f"/><stop offset="1" stop-color="#542412"/></radialGradient></defs>';
       let trail = '';
       // Sample the arc backwards across a single exposure, stopping at release.
       for (let i = 4; i > 0 && t > 0 && t < 1; i--) {
@@ -1458,7 +1489,7 @@
           '<circle cx="' +
           (135 + 365 * earlier) +
           '" cy="' +
-          (208 - 600 * earlier * (1 - earlier)) +
+          ((photo ? 137 : 208) - (photo ? 448 : 600) * earlier * (1 - earlier)) +
           '" r="13" fill="#b3572d" opacity="' +
           (0.12 - i * 0.018) +
           '"/>';
@@ -1470,7 +1501,7 @@
           x +
           '" cy="' +
           y +
-          '" r="14" fill="#bd612f" stroke="#703d2c" stroke-width="2"/><path d="M' +
+          '" r="14" fill="url(#'+uid+'ball-light)" stroke="#703d2c" stroke-width="2"/><path d="M' +
           (x - 12) +
           ' ' +
           y +
