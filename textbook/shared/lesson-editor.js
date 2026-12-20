@@ -39,13 +39,9 @@
     launch('explore','Explore',inline?'Open this edit':'Open sample cut');
     launch(practice.tutorial,'Tutorial',window.editTutorials.items.find(i=>i.id===practice.tutorial)?.name);
     launch(practice.problem,'Troubleshoot',window.editProblems.items.find(i=>i.id===practice.problem)?.name);
-    if (inline) inline.before(card);
-    else if (type==='parts') page.querySelector('.part-tools').after(card);
-    else if (type==='projects') page.querySelector('.test-section').after(card);
-    else page.querySelector('#check').before(card);
-    const links=page.querySelector('.lesson-jumps');
-    if (links) links.querySelector('a[href="#check"]').before(el('a',{href:'#practice-editor',text:'Practice Editor'}));
-    if (location.hash==='#practice-editor') card.scrollIntoView();
+    if (T.notebook?.placeEditor) T.notebook.placeEditor(page, type, card, inline);
+    else if (inline) inline.before(card);
+    else page.append(card);
   }
   function mount(editor,work,block) {
     const app=document.getElementById('app'), inline=!!block.task;

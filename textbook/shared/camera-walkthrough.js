@@ -98,12 +98,12 @@
   T.cameraWalkthrough = ({root,id,name,views,body,engine,draw,act,update,activate,monitor,detail,rearCrop,openCover,openLCD,reset}) => {
     const steps = lesson(id), s = engine.s, phone = id === 'phone';
     const button = (text, cls, fn) => el('button',{type:'button',className:cls,onclick:fn,text});
-    const counter = el('span'), track = el('progress',{max:steps.length,value:0,'aria-label':'Walkthrough progress'});
+    const counter = el('span'), track = el('progress',{max:steps.length,value:0,'aria-label':'Tutorial progress'});
     const banner = el('div',{className:'cw-progress'},counter,track);
     const title = el('h2'), text = el('p'), message = el('div',{className:'cw-message','aria-live':'polite','aria-atomic':'true'},title,text);
     const detailBox = el('div',{className:'cw-detail-box'});
     const panel = el('div',{className:'cw-panel'});
-    const restart = button('Start over','cw-restart',reset);
+    const restart = button('Restart','cw-restart',reset);
     const aside = el('aside',{className:'cw-guide'},banner,message,detailBox,panel,restart);
     const face = el('div',{className:'cw-face',inert:true,'aria-hidden':'true'});
     const glass = el('div',{className:'cw-glass'},face);
@@ -378,9 +378,9 @@
       view.dataset.step = 'complete';
       clearAction();
       title.textContent = 'You checked your take';
-      counter.textContent = 'Walkthrough complete';
+      counter.textContent = 'Tutorial complete';
       text.textContent = 'Now try it on your own. Record a second take and check both the picture and the sound.';
-      const free = button('Try free practice','cw-action',() => root.dispatchEvent(new Event('camera-free')));
+      const free = button('Back to Explore','cw-action',() => root.dispatchEvent(new Event('camera-free')));
       panel.append(free);
       free.focus({preventScroll:true});
     }

@@ -493,12 +493,13 @@
       return Object.entries(lights).slice(0, 3).map(([mark, settings], i) =>
         ({ ...makeLight('light-' + (i + 1), mark, settings), locked: C.fixedLights.includes(mark) }));
     }
+    let parked, inTutorial = false;
     const start = () => ({
       view: 'set', guides: C.guides,
       dept: { light: C.dept.light, camera: C.dept.camera },
       items: startLights(),
       cam: { spot: 'mid', focal: 14, focus: 7, pan: 0, tilt: 0, height: 'eye', grid: false, ...C.camStart },
-      sound: { on: startsWithSound, initialized: startsWithSound, mics: {}, micOrder: [], camMic: null, master: 0.9, loop: false },
+      sound: { on: !inTutorial && startsWithSound, initialized: !inTutorial && startsWithSound, mics: {}, micOrder: [], camMic: null, master: 0.9, loop: false },
       hand: null, sel: null, setup: typeof C.lightStart === 'string' ? C.lightStart : null, micSetup: null,
       takes: 0, heard: new Set(), clipped: false
     });
@@ -668,7 +669,7 @@
         say(heightLabel(height) + '.');
       } }, height === 'eye' ? 'Eye level' : height[0].toUpperCase() + height.slice(1))));
     const afBtn = el('button', { type: 'button', className: 'st-btn', 'aria-label': 'Autofocus', onclick: autoFocus }, 'AF');
-    const gridBtn = el('button', { type: 'button', className: 'st-btn', onclick: () => { S.cam.grid = !S.cam.grid; renderMonitor(); } }, 'Thirds grid');
+    const gridBtn = el('button', { type: 'button', 'data-st-grid':'', className: 'st-btn', onclick: () => { S.cam.grid = !S.cam.grid; renderMonitor(); } }, 'Thirds grid');
     const centreBtn = el('button', { type: 'button', className: 'st-btn', onclick: () => { S.cam.pan = 0; S.cam.tilt = 0; renderCameraChange(); } }, 'Center');
 
     zoom.addEventListener('input', () => { S.cam.focal = +zoom.value; renderCameraChange(); });
@@ -1067,6 +1068,26 @@
       else if (sound.open.length > 1) fixes.push('Solo each mic to compare the room sound.');
       else if (['phone','room','camera'].includes(sound.open[0])) fixes.push('Compare the voice with a lav at the collar.');
       advice.textContent = fixes.slice(0,2).join(' ') || 'Roll a test. Listen for every word and watch the top edge for the boom.';
+    }
+    function switchPractice(tutorial) {
+      endHand();
+      finishEffects();
+      stop(true);
+      const next = parked;
+      parked = { state:S, reference, report:report.textContent, hidden:report.hidden,
+        time:tc.textContent, peak:peakReadout.textContent };
+      inTutorial = tutorial;
+      if (!next) { reset(); return; }
+      Object.keys(audios).forEach(dropAudio);
+      S = next.state;
+      reference = next.reference;
+      report.textContent = next.report;
+      report.hidden = next.hidden;
+      tc.textContent = next.time;
+      peakReadout.textContent = next.peak;
+      stage.replaceChildren(scene().canvas);
+      showReference();
+      renderAll();
     }
     function reset() {
       endHand();
@@ -1756,7 +1777,7 @@
     }
     function learn(topic) {
       if (C.embed) return null;
-      return el('a', { className: 'st-learn', href: topicURL(topic[1]), target: '_blank', rel: 'noopener', text: topic[0] + ' ' + topic[2] + ' ↗' });
+      return el('a', { className: 'st-learn', href: topicURL(topic[1]), target: window.top===window?'_self':'_top', text: topic[0] + ' ' + topic[2] + ' ↗' });
     }
     function toggleCamMic() {
       if (!S.sound.on) return;
@@ -2029,6 +2050,7 @@
       if (wasPlaying && started && !failed && time > 0) {
         const full = time >= duration - 0.04;
         S.takes++;
+        if (full && S.heard.has('lav')) opts.onPracticeTake?.();
         S.lastTake = { ...take, full, interview: take.interview && (take.listened['lav-collar'] || 0) >= duration - 0.15 };
         const peak = take.peak > 0 ? dbText(take.peak) + 'FS' : '';
         const result = !peak ? 'Silent' : 'Estimated peak ' + peak +
@@ -2190,7 +2212,7 @@
     renderAll();
     new ResizeObserver(() => { if (!S.hand) drawGuides(); }).observe(stage);
     if (startsWithSound && !C.embed) say(SOUND_START);
-    return { reset, state: () => S, options: C };
+    return { reset, state: () => S, options: C, switchPractice, stopAudio: () => stop(true) };
   }
 
   window.ProductionStudio = { mount };

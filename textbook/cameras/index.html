@@ -3,28 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Camera simulators · Video Production</title>
-<link rel="stylesheet" href="../shared/textbook.css?v=20261214-visual-edition">
-<link rel="stylesheet" href="../shared/camera-sim.css?v=20261214-visual-edition">
-<link rel="stylesheet" href="../shared/free-practice.css?v=20261214-visual-edition">
-<link rel="stylesheet" href="../shared/camera-lab.css?v=20261214-visual-edition">
+<title>Camera Simulator · Video Production</title>
+<link rel="stylesheet" href="../shared/textbook.css?v=20261220-playbook">
+<link rel="stylesheet" href="../shared/camera-sim.css?v=20261220-playbook">
+<link rel="stylesheet" href="../shared/free-practice.css?v=20261220-playbook">
+<link rel="stylesheet" href="../shared/camera-lab.css?v=20261220-playbook">
+<link rel="stylesheet" href="../shared/notebook.css?v=20261220-playbook">
+<link rel="stylesheet" href="../app/navigation.css?v=20261220-playbook">
+<script defer src="../hosted-bootstrap.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../app/routes.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../app/navigation.js?v=20261220-playbook"></script>
 <link rel="stylesheet" href="/css/analytics-standalone.css">
 </head>
 <body class="practice-page practice-camera">
 <main id="app">
-<header class="practice-bar"><a href="../index.html">← Textbook</a><h1>Camera simulators</h1><span class="practice-note">Simulated recording</span>
+<header class="practice-bar"><a href="../index.html">← Textbook</a><h1>Camera Simulator</h1><span class="practice-note">Simulated recording</span>
 <div class="cam-modes" role="group" aria-label="Practice mode">
-<button type="button" data-cam-practice="free" aria-pressed="true">Free practice</button>
-<button type="button" data-cam-practice="guided" aria-pressed="false">Guided walkthrough</button>
+<button type="button" data-cam-practice="free" aria-pressed="true">Explore</button>
+<button type="button" data-cam-practice="guided" aria-pressed="false">Tutorial</button>
 </div></header>
 </main>
-<script defer src="../hosted-bootstrap.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../config.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../toc.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../shared/glossary.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../shared/media.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../shared/camera-bodies.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../shared/textbook.js?v=20261214-visual-edition"></script>
+<script type="text/textbook-script" src="../config.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../toc.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../shared/glossary.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../shared/media.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../shared/camera-bodies.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../shared/textbook.js?v=20261220-playbook"></script>
 <script type="text/textbook-script">
   const cameraIds = ['g97', 'fz300', 'elph180', 'hcx1600', 'phone'];
   function linkedCamera() {
@@ -33,13 +37,13 @@
   }
   Textbook.preloadCamera(linkedCamera());
 </script>
-<script type="text/textbook-script" src="../shared/camera-engine.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../shared/camera-walkthrough.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../shared/camera-sim.js?v=20261214-visual-edition"></script>
+<script type="text/textbook-script" src="../shared/camera-engine.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../shared/camera-walkthrough.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../shared/camera-sim.js?v=20261220-playbook"></script>
 <script type="text/textbook-script">
   const page = document.getElementById('app');
   const practice = Textbook.blocks['camera-sim']({
-    freePractice: true, title: 'Camera simulators',
+    freePractice: true, title: 'Camera Simulator',
     body: cameraIds, initialBody: linkedCamera(), level: 3, scene: 'note-library',
     scenes: [['note-library', 'Library entrance'], ['interview-window', 'Window interview'], ['ball-toss', 'Ball toss']],
     kit: ['battery', 'card', 'cloth', 'mic-wireless', 'mic-shotgun', 'headphones', 'slate', 'white-card'],
@@ -59,14 +63,14 @@
     practice.setGuided(guided);
     if (write) {
       const url = new URL(location.href);
-      if (guided) url.searchParams.set('mode', 'guided');
+      if (guided) url.searchParams.set('mode', 'tutorial');
       else url.searchParams.delete('mode');
       history.replaceState(null, '', url.href);
     }
   }
   modeButtons.forEach(n => n.addEventListener('click', () => selectMode(n.dataset.camPractice)));
   practice.addEventListener('camera-free', () => selectMode('free'));
-  if (new URLSearchParams(location.search).get('mode') === 'guided') selectMode('guided', false);
+  if (['guided','tutorial'].includes(new URLSearchParams(location.search).get('mode'))) selectMode('guided', false);
   practice.addEventListener('click', event => {
     const choice = event.target.closest('button[data-cam-body]');
     if (choice && location.hash !== '#' + choice.dataset.camBody) {

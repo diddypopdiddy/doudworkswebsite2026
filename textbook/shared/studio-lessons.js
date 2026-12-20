@@ -475,11 +475,18 @@
     url.searchParams.set('embed', '1');
     url.searchParams.set('lesson', block.lesson);
     const frame = T.el('iframe', { className: 'st-lesson-frame', id: T.uid() + '-live',
-      title: 'Production Studio', loading: 'lazy', src: url.href, height: '620' });
+      title: 'Production Studio', height: '620',
+      // An offscreen practice step should not reserve a GPU context or start a separate room.
+      ...(T.notebook && document.body.dataset.topic ? { 'data-studio-src': url.href } : { loading: 'lazy', src: url.href }) });
     const frameOrigin = url.protocol === 'file:' ? 'null' : url.origin;
     window.addEventListener('message', event => {
-      if (event.source !== frame.contentWindow || event.origin !== frameOrigin ||
-          event.data?.type !== 'live-studio:size') return;
+      if (event.source !== frame.contentWindow || event.origin !== frameOrigin) return;
+      if (event.data?.type === 'live-studio:ready') {
+        // A student may have requested the photo view during the first load.
+        if (event.data.url === frame.src) frame.dispatchEvent(new Event('studio-ready'));
+        return;
+      }
+      if (event.data?.type !== 'live-studio:size') return;
       const height = event.data.height;
       if (Number.isFinite(height) && height > 0 && +frame.height !== Math.ceil(height)) frame.height = Math.ceil(height);
     });

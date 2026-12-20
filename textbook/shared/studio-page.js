@@ -16,10 +16,12 @@
   const dept = lesson ? Object.keys(lesson.departments || {}).filter(k => lesson.departments[k]).join(',') :
     (params.get('dept') || '').split(',').filter(k => ['light','camera','sound'].includes(k)).join(',');
   const basic = params.get('view') === 'basic';
+  let practice;
+  const onPracticeTake = () => practice?.finishAudio();
   window.live = null;
   if (!basic && window.LiveStudio) {
     try {
-      window.live = LiveStudio.mount(host, { embed, lesson, dept, startSound: location.hash === '#sound' });
+      window.live = LiveStudio.mount(host, { embed, lesson, dept, onPracticeTake, startSound: location.hash === '#sound' });
     } catch (err) {
       console.warn('The 3D view could not start.', err);
     }
@@ -32,7 +34,7 @@
       if (!embed) document.body.className = 'st-page';
       window.studio = ProductionStudio.mount(host, lesson ?
         { lockDepartments: true, ...lesson, embed: true, root: '../' } :
-        { root: '../', sound: location.hash === '#sound' || dept.split(',').includes('sound') });
+        { root: '../', onPracticeTake, sound: location.hash === '#sound' || dept.split(',').includes('sound') });
     }
     const note = document.createElement('p');
     note.className = 'lv-basic-note';
@@ -69,8 +71,23 @@
       host.prepend(views);
     }
   }
+  // Lessons and department-specific embeds already have their own controls and goals.
+  if (!embed && !lesson && !dept) {
+    practice = window.StudioPractice?.(host, window.live || window.studio, !!window.live);
+  }
   if (embed) {
     const targetOrigin = location.protocol === 'file:' ? '*' : location.origin;
+    // A step change leaves this room mounted, but audio must stay with its lesson.
+    window.addEventListener('message', event => {
+      if (event.source !== window.parent || event.origin !== location.origin ||
+          event.data?.type !== 'textbook-pause') return;
+      (window.live || window.studio)?.stopAudio?.();
+      host.querySelectorAll('audio,video').forEach(media => media.pause());
+    });
+    // The first size report can arrive before the models are usable.
+    Promise.resolve(window.live?.ready).then(() => {
+      window.parent.postMessage({ type:'live-studio:ready', url:location.href }, targetOrigin);
+    });
     let lastHeight;
     new ResizeObserver(([entry]) => {
       const height = Math.ceil(entry.contentRect.height);

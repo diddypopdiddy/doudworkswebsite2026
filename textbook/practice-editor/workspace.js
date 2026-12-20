@@ -424,7 +424,7 @@
       coach.replaceChildren(icon('check'),el('div',{className:'pe-message',role:'status'},
         el('strong',{},kind==='tutorial'?'Tutorial complete':'You fixed it!'),el('span',{},item.success)),
         button('Retry',()=>enter(kind,item),'reset'),button('More',()=>chooser(kind),'next'),
-        button('Explore',leave,'explore',{className:'pe-solid'}));
+        button('Back to Explore',leave,'explore',{className:'pe-solid'}));
     }
     setup(explore);setMode('explore',explore,!lesson);
     window.addEventListener('pagehide',()=>stop(active));

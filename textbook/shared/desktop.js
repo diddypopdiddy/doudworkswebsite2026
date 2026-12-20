@@ -318,7 +318,11 @@
       const r = el.getBoundingClientRect(), hr = host.getBoundingClientRect(), head = host.querySelector('.w11-colhead');
       const top = hr.top + (head ? head.offsetHeight : 0);
       if (r.top < top) host.scrollTop -= top - r.top; else if (r.bottom > hr.bottom) host.scrollTop += r.bottom - hr.bottom;
-      if (r.left < hr.left) host.scrollLeft -= hr.left - r.left; else if (r.right > hr.right) host.scrollLeft += r.right - hr.right;
+      // Details rows include offscreen metadata. Keep the Name column in view
+      // instead of scrolling to the last column when selecting or renaming.
+      if (el.querySelector('.w11-cell.c-name')) host.scrollLeft = 0;
+      else if (r.left < hr.left) host.scrollLeft -= hr.left - r.left;
+      else if (r.right > hr.right) host.scrollLeft += r.right - hr.right;
     }
     down(e) {
       const sim = this.sim;
@@ -539,7 +543,8 @@
       label.hidden = true; label.after(ta);
       el.classList.add('renaming');
       const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
-      ta.focus();
+      this.scrollTo(key);
+      ta.focus({ preventScroll: true });
       ta.setSelectionRange(0, full && !n.folder && extOf(n.name) ? baseOf(n.name).length : ta.value.length);
       fit();
       let busy = false, ended = false;
@@ -550,7 +555,7 @@
         busy = true;
         if (commit) {
           const res = await sim.renameNode(n, ta.value, { fullName: full });
-          if (res === 'retry') { busy = false; ta.focus(); ta.select(); return; }
+          if (res === 'retry') { busy = false; this.scrollTo(key); ta.focus({ preventScroll: true }); ta.select(); return; }
         }
         ended = true;
         this.renaming = null;
@@ -587,7 +592,7 @@
       this.block = block.freePractice ? { ...block, tasks: [], open: [] } : block;
       this.windows = [];
       this.wrap = h('section', { class: 'w11-wrap' });
-      this.wrap._sim = this; // for the automated checks in specs/checks
+      this.wrap._sim = this; // Standalone practice controller and simulator checks
       this.screen = h('div', { class: 'w11', tabindex: '0', role: 'application', 'aria-label': 'Practice Windows 11 desktop. Files here are pretend copies; nothing on your real computer changes.' });
       this.deskEl = h('div', { class: 'w11-desktop w11-surface', 'data-drop': 'surface', tabindex: '-1', role: 'listbox', 'aria-label': 'Desktop', 'aria-multiselectable': 'true' });
       this.layer = h('div', { class: 'w11-layer' });
@@ -610,7 +615,7 @@
     buildChrome() {
       const full = h('button', { type: 'button', class: 'w11-headbtn', text: 'Full screen' });
       full.onclick = () => this.toggleFull();
-      const reset = h('button', { type: 'button', class: 'w11-headbtn', text: 'Start over' });
+      const reset = h('button', { type: 'button', class: 'w11-headbtn', text: this.block.tutorial ? 'Restart' : 'Start over' });
       reset.onclick = () => this.restart();
       this.fullBtn = full;
       this.makeGuide();
@@ -618,7 +623,7 @@
       this.head = h('div', { class: 'w11-head' },
         this.block.freePractice ? h('div', { class: 'practice-bar' },
           h('a', { href: T.url('index.html'), text: '← Textbook' }),
-          h('h1', { text: 'Windows desktop' }), h('span', { class: 'practice-note', text: 'Simulated files' })) :
+          h('h1', { text: 'Windows Desktop' }), h('span', { class: 'practice-note', text: 'Simulated files' })) :
         h('div', { class: 'w11-headtitle' }, h('strong', { text: this.block.title || 'Practice desktop' }), h('span', { text: 'Works like Windows 11. Files here are practice copies.' })),
         h('div', { class: 'w11-headbtns' }, this.guide && this.guide.switchEl, this.drivesEl, full, reset));
       this.tasksEl = h('div', { class: 'w11-tasks' });
@@ -721,12 +726,17 @@
     }
     toggleFull() {
       const doc = document;
-      if (doc.fullscreenElement === this.wrap) { doc.exitFullscreen(); return; }
-      const req = this.wrap.requestFullscreen || this.wrap.webkitRequestFullscreen;
-      if (req) Promise.resolve(req.call(this.wrap)).then(() => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['MetaLeft', 'MetaRight', 'KeyW', 'KeyN', 'KeyT']).catch(() => {}); this.screen.focus(); }).catch(() => {});
+      const target = this.block.fullscreenTarget || this.wrap;
+      if (doc.fullscreenElement === target) { doc.exitFullscreen(); return; }
+      const req = target.requestFullscreen || target.webkitRequestFullscreen;
+      if (req) Promise.resolve(req.call(target)).then(() => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['MetaLeft', 'MetaRight', 'KeyW', 'KeyN', 'KeyT']).catch(() => {}); this.screen.focus(); }).catch(() => {});
     }
     async restart() {
-      const r = await this.dialog({ title: 'Start over?', message: this.block.freePractice ? 'This restores the original practice files and clears your changes.' : 'This puts every file back where it started and clears your finished tasks.', buttons: [{ label: 'Start over', value: 'yes', primary: true }, { label: 'Cancel', value: 'no' }] });
+      const label = this.block.tutorial ? 'Restart' : 'Start over';
+      const message = this.block.tutorial ? 'This restarts the tutorial. Your Explore files stay separate.' :
+        this.block.freePractice ? 'This restores the original practice files and clears your changes.' :
+          'This puts every file back where it started and clears your finished tasks.';
+      const r = await this.dialog({ title: label + '?', message, buttons: [{ label, value: 'yes', primary: true }, { label: 'Cancel', value: 'no' }] });
       if (r.value !== 'yes') return;
       const splash = h('div', { class: 'w11-splash' }, h('div', { class: 'w11-spinner' }), h('span', { text: 'Restarting' }));
       this.screen.append(splash);
@@ -767,7 +777,7 @@
       s.addEventListener('dragstart', e => e.preventDefault());
       if (window.ResizeObserver) new ResizeObserver(() => this.onResize()).observe(s);
       document.addEventListener('fullscreenchange', () => {
-        const on = document.fullscreenElement === this.wrap;
+        const on = document.fullscreenElement === (this.block.fullscreenTarget || this.wrap);
         this.wrap.classList.toggle('is-full', on);
         this.fullBtn.textContent = on ? 'Exit full screen' : 'Full screen';
         if (!on && navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
@@ -829,6 +839,7 @@
       };
     }
     updateTasks() {
+      this.block.onPracticeChange?.(this);
       const tasks = this.block.tasks || [];
       this.tasksEl.hidden = !tasks.length;
       if (!tasks.length) return;
@@ -2278,7 +2289,7 @@
   /* ------------------------------------------------------------------ File Explorer */
   class Explorer extends Win {
     constructor(sim, loc) {
-      super(sim, { app: 'explorer', cls: 'w11-explorer', w: 960, h: 600, minW: 500, minH: 320 });
+      super(sim, { app: 'explorer', cls: 'w11-explorer', w: 960, h: 600, minW: sim.block.tutorial ? 280 : 500, minH: 320 });
       this.tabs = []; this.showNav = true; this.pane = null; this.expanded = new Set(); this.colW = {};
       this.tabsEl = h('div', { class: 'w11-tabs', role: 'tablist' });
       this.tcontent.append(this.tabsEl);

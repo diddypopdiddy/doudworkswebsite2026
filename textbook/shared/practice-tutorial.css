@@ -1,0 +1,99 @@
+/* Use the same compact two-way choice on light and dark workspaces. */
+.pt-modes { display:inline-flex; padding:3px; gap:2px; background:#e9ede7; border:1px solid #cad2c9; border-radius:11px; }
+.pt-modes button, .pt-coach .pt-back {
+  font:650 14px/1.25 Inter,system-ui,sans-serif; color:#163d39; background:none;
+  border:0; border-radius:8px; min-height:36px; padding:7px 15px; cursor:pointer;
+}
+.pt-modes button:hover { background:#0001; }
+.pt-modes button[aria-pressed=true], .pt-coach .pt-back { color:white; background:#12554e; }
+.pt-coach {
+  --line-color:#127769; position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:12px;
+  padding:10px 14px 13px; color:#133e3a; background:#e6f4ef;
+  font:14px/1.4 Inter,system-ui,sans-serif;
+}
+.pt-coach::after { content:''; position:absolute; left:0; bottom:0; height:3px; width:var(--done); background:var(--line-color); }
+.pt-message { flex:1; display:grid; align-items:center; column-gap:18px; grid-template-columns:auto 1fr; }
+.pt-number { grid-row:span 2; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; color:#126156; }
+.pt-title { font-size:16px; font-weight:690; }
+.pt-note { color:#345650; }
+.pt-coach .pt-back { flex-shrink:0; }
+.pt-modes button:focus-visible, .pt-coach button:focus-visible { outline:3px solid #537dde; outline-offset:2px; }
+body [data-pt-target], body [data-pt-drop] {
+  outline:3px solid #ffd34d !important; outline-offset:-2px !important;
+  box-shadow:0 0 0 2px #533b0c, inset 0 0 0 2px #533b0c !important;
+  scroll-margin-block:12px;
+}
+body [data-pt-drop] { outline-color:#52f4ce !important; box-shadow:0 0 0 2px #095d55 !important; }
+body input[data-pt-target] { outline-offset:3px !important; box-shadow:none !important; }
+.practice-windows .w11-head .practice-bar { flex:1; }
+.practice-windows .pt-modes { margin-left:auto; }
+.practice-windows .pt-coach { border-radius:8px; margin:0 0 6px; }
+.practice-windows .w11-wrap:has(.pt-coach):not(.is-full) .w11 { height:calc(100dvh - 145px); }
+.practice-windows #app:fullscreen { padding:0; background:var(--paper); }
+.practice-windows .w11-wrap[hidden] { display:none !important; }
+:is(.lv-app,.st-app) .pt-modes { background:#0a0c0e; border-color:#394048; }
+:is(.lv-app,.st-app) .pt-modes button { color:#ccd4da; }
+:is(.lv-app,.st-app) .pt-modes button:hover { background:#272f36; }
+:is(.lv-app,.st-app) .pt-modes button[aria-pressed=true], :is(.lv-app,.st-app) .pt-back { color:#0f2931; background:#92e5d6; }
+:is(.lv-app,.st-app) .pt-coach { --line-color:#83dbc9; background:#153132; color:#f5fffe; }
+:is(.lv-app,.st-app) .pt-number { color:#95e6d4; }
+:is(.lv-app,.st-app) .pt-note { color:#c3deda; }
+.lv-app:has(.pt-coach:not([hidden])) { overflow:clip; }
+.lv-app:has(.pt-coach:not([hidden])) .lv-note { display:none; }
+/* During a task, remove tips and controls that ask for a different action. */
+.lv-app:has(.pt-coach:not([hidden])) :is(.lv-cast,.lv-view,.lv-set-hint),
+.st-app:has(.pt-coach:not([hidden])) :is(.st-advice,.st-check small) { display:none; }
+.lv-app:has(.pt-coach:not([hidden])) .lv-bar .lv-spacer { margin-left:auto; }
+.lv-app:has(.pt-coach:not([hidden])) .lv-pane:first-child .lv-pane-head { min-height:40px; }
+:is(.st-app,.lv-app) button[inert] { cursor:default; }
+@media (max-width:560px) {
+  .practice-windows .w11-wrap:has(.pt-coach) .w11-tb-tray-btn { display:none; }
+  .practice-windows .w11-wrap:has(.pt-coach) .w11-taskbar { justify-content:flex-start; padding-left:10px; }
+}
+@media (max-width:860px) {
+  .practice-windows .practice-note { display:none; }
+  .pt-modes button, .pt-coach .pt-back { min-height:34px; padding:6px 11px; font-size:13px; }
+  .pt-coach { padding:8px 10px 10px; flex-wrap:wrap; gap:5px; }
+  .pt-message { display:block; flex-basis:100%; }
+  .pt-number { margin-right:10px; }
+  .pt-title { font-size:15px; }
+  .pt-note { display:block; font-size:13px; }
+}
+@media (max-width:660px) {
+  .practice-windows .w11-head .practice-bar { display:contents; }
+  .practice-windows .w11-head { justify-content:flex-start; row-gap:5px; padding-top:8px; }
+  .practice-windows .w11-head h1 { flex:1 0 58%; }
+  .practice-windows .pt-modes { margin-left:0; margin-right:auto; }
+  .practice-windows .w11-headbtn { font-size:13px; padding:5px 9px; }
+  .practice-windows .w11-wrap:has(.pt-coach):not(.is-full) .w11 { height:calc(100dvh - 187px); }
+}
+
+/* Keep folder names and the drop destination together on narrow screens. */
+.practice-windows [data-pt-target]:has(.w11-hit) { touch-action:none; }
+@media (max-width:810px) {
+  .practice-windows .w11-wrap:has(.pt-coach) .w11 { min-width:0; }
+  .practice-windows .w11-wrap:has(.pt-coach) .w11-tb-search { display:none; }
+}
+@container (max-width:700px) {
+  .practice-windows .w11-wrap:has(.pt-coach) :is(.w11-nav,.w11-navsplit,.w11-search,.w11-cright) { display:none; }
+  .practice-windows .w11-wrap:has(.pt-coach) .w11-cbtn[aria-label=New] .w11-ctext-l { display:inline; }
+  .practice-windows .w11-wrap:has(.pt-coach) :is(.w11-colhead,.v-details > .w11-item) { grid-template-columns:minmax(0,1fr); width:100%; }
+  .practice-windows .w11-wrap:has(.pt-coach) :is(.w11-colbtn,.w11-cell):not(.c-name) { display:none; }
+  .practice-windows .w11-wrap:has(.pt-coach) .v-details > .w11-item { height:42px; }
+}
+.st-app:has(.pt-coach:not([hidden])) {
+  overflow:clip;
+  grid-template-areas:"prog prog" "bar bar" "tutorial tutorial" "plan side" "mixer mixer";
+}
+.st-app .pt-coach { grid-area:tutorial; }
+@container st (max-width:860px) {
+  .st-app:not(.st-compact):has(.pt-coach:not([hidden])) {
+    grid-template-areas:"prog" "bar" "tutorial" "plan" "side" "mixer";
+  }
+}
+@media (max-width:540px) and (min-height:690px) {
+  .lv-page:not(.lv-embedded) .lv-app .lv-pane:last-child { top:var(--pt-height,0); }
+  .lv-app:has(.pt-coach:not([hidden])) .lv-pane:first-child .lv-pane-head { display:none; }
+  .lv-app:has(.pt-coach:not([hidden])) .lv-pane:first-child .lv-set { width:min(100%,285px); align-self:center; }
+  .lv-page .lv-app:has(.pt-coach[data-step="9"]:not([hidden])) .lv-pane:last-child { position:static; }
+}

@@ -786,6 +786,7 @@
       onStart: () => { takeReady = !!interview && lessonState().ready; },
       onClip: () => { clipSeen = true; checkGoals(); },
       onTake: take => {
+        if (!lesson && take.full && take.heard.includes('lav')) opts.onPracticeTake?.();
         if (!lesson) return;
         checkGoals({ ...take, interview: takeReady && take.throughout.includes('lav') && lessonState().ready });
       }
@@ -1092,7 +1093,7 @@
           el('b', { className: 'lv-goal-text', text: done ? 'All steps complete.' : goals[goalIndex].text }),
           el('span', { className: 'lv-spacer' }),
           el('span', { className: 'lv-goal-dots', 'aria-hidden': 'true' }, goals.map((g, i) => el('i', { className: i < goalIndex ? 'is-done' : i === goalIndex ? 'is-now' : '' }))),
-          done ? el('a', { href: 'index.html', target: '_blank', rel: 'noopener', text: 'Explore the full studio' }) : null,
+          done ? el('a', { href: 'index.html', target: window.top===window?'_self':'_top', text: 'Explore the full studio' }) : null,
           el('button', { type: 'button', className: 'lv-quiet', onclick: () => { goalIndex = 0; lastWhy = ''; reset(); renderGoals(); } }, 'Start over')),
         ...(lastWhy ? [el('p', { className: 'lv-goal-why' }, retry ? null : el('span', { 'aria-hidden': 'true', text: '✓ ' }), lastWhy)] : []));
     }
@@ -1529,12 +1530,32 @@
         return light.on && light.level === level && !light.pan && !light.tilt && light.mount === 'floor' && light.x === x && light.z === z && light.height === height && light.soft === soft;
       });
     }
+    // Share the renderer and models, but give each mode a separate room,
+    // saved comparison, mixer and view. Never carry playback across a switch.
+    let parked, inTutorial = false;
+    function switchPractice(tutorial) {
+      const next = parked;
+      parked = { setup:capture(), saved, note:comparison.textContent,
+        view:{ ...view }, viewBeforeAbove, plan:!planInset.hidden };
+      inTutorial = tutorial;
+      if (!next) { reset(); return; }
+      saved = next.saved;
+      swap.disabled = !saved;
+      comparison.textContent = next.note;
+      Object.assign(view, next.view);
+      viewBeforeAbove = next.viewBeforeAbove;
+      aboveButton.setAttribute('aria-pressed', String(!!viewBeforeAbove));
+      planInset.hidden = !next.plan;
+      planButton.setAttribute('aria-pressed', String(next.plan));
+      applyView();
+      restoreSetup(next.setup);
+    }
     function reset() {
       [...lights].forEach(removeLight);
       mixer.reset();
       placedMics.clear();
       Object.assign(placement, MIC_HOME);
-      soundOn = startSound;
+      soundOn = !inTutorial && startSound;
       clipSeen = takeReady = false;
       if (soundOn) {
         const preset = lesson?.sound?.start;
@@ -1908,7 +1929,7 @@
     const ready = loadModels();
     return { state: () => ({ lights, cam, selected, soundOn, microphones: [...placedMics], placement: {...placement},
         mix: mixer.snapshot(), gridOn, subject: activeSubject, boomVisible: boomVisible() }),
-      scene, refresh, addLight, select, applyDirection, setup, luxAtFace, renderer, ready, views: { setCamera, monitorCamera, apertureView } };
+      switchPractice, stopAudio: () => mixer.stop(), scene, refresh, addLight, select, applyDirection, setup, luxAtFace, renderer, ready, views: { setCamera, monitorCamera, apertureView } };
   }
 
   window.LiveStudio = { mount };

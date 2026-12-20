@@ -3,21 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Windows desktop · Video Production</title>
-<link rel="stylesheet" href="../shared/textbook.css?v=20261214-visual-edition">
-<link rel="stylesheet" href="../shared/desktop.css?v=20261214-visual-edition">
-<link rel="stylesheet" href="../shared/free-practice.css?v=20261214-visual-edition">
+<title>Windows Desktop · Video Production</title>
+<link rel="stylesheet" href="../shared/textbook.css?v=20261220-playbook">
+<link rel="stylesheet" href="../shared/desktop.css?v=20261220-playbook">
+<link rel="stylesheet" href="../shared/free-practice.css?v=20261220-playbook">
+<link rel="stylesheet" href="../shared/practice-tutorial.css?v=20261220-playbook">
+<link rel="stylesheet" href="../shared/notebook.css?v=20261220-playbook">
+<link rel="stylesheet" href="../app/navigation.css?v=20261220-playbook">
+<script defer src="../hosted-bootstrap.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../app/routes.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../app/navigation.js?v=20261220-playbook"></script>
 </head>
 <body class="practice-page practice-windows">
 <main id="app"></main>
-<script defer src="../hosted-bootstrap.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../config.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../shared/media.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../shared/textbook.js?v=20261214-visual-edition"></script>
-<script type="text/textbook-script" src="../shared/desktop.js?v=20261214-visual-edition"></script>
+<script type="text/textbook-script" src="../config.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../shared/media.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../shared/textbook.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../shared/desktop.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../shared/practice-tutorial.js?v=20261220-playbook"></script>
+<script type="text/textbook-script" src="../shared/desktop-practice.js?v=20261220-playbook"></script>
 <script type="text/textbook-script">
-  const desktop = Textbook.desktopSim({
-    freePractice: true, title: 'Windows desktop',
+  Textbook.desktopPractice(document.getElementById('app'), {
+    freePractice: true, title: 'Windows Desktop',
     desktop: [{ name: 'Sample clips', children: [
       { name: 'Hallway.mp4', media: 'p8-note-hall' },
       { name: 'Clock.mp4', media: 'coverage-cutaway' }
@@ -33,7 +40,6 @@
       { name: 'School drive', kind: 'network', letter: 'H', children: [] }
     ]
   });
-  document.getElementById('app').append(desktop);
 </script>
 </body>
 </html>

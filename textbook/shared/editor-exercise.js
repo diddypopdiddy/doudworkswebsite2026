@@ -493,6 +493,8 @@
     wrapper.append(small, work);
     let loading = false, ready = !lesson;
     function syncEditor() {
+      // Never build the timeline at zero width on an unopened lesson step.
+      if (wrapper.closest?.('.nb-screen:not(.nb-current)')) return;
       const needsDesktop = touchOnly.matches;
       small.hidden = !needsDesktop;
       work.hidden = needsDesktop;
@@ -629,6 +631,11 @@
       guide.update();
     }
     // The mount needs the page's real dimensions for its initial zoom.
+    wrapper.addEventListener('textbook-open', syncEditor);
+    wrapper.addEventListener('textbook-pause', () => {
+      editor?.source?.stop();
+      editor?.stop();
+    });
     requestAnimationFrame(syncEditor);
     touchOnly.addEventListener('change', syncEditor);
     return { el: wrapper, wide: true, interactive: true, printNote: 'Open this lesson in the digital textbook to use the Practice Editor.' };

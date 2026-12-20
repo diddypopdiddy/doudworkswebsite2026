@@ -96,6 +96,7 @@
       page.append(s);
     });
     page.append(el('p', { className: 'muted', style: 'margin-top:16px;font-size:12px', text: 'Items: ' + n + ' · Levels — 1 Foundational: ' + (tally[1] || 0) + ', 2 Knowledge: ' + (tally[2] || 0) + ', 3 Application: ' + (tally[3] || 0) + ', 4 Extended thinking: ' + (tally[4] || 0) }));
+    if (!key) T.notebook?.test(root, page, part, version);
     function tag(it) {
       if (!key) return null;
       const f = T.findTopic(it.topic);

@@ -310,8 +310,8 @@
     const kitAction = el('div', { className: 'cam-kit-action' });
     const taskHeading = el('h3', { text: 'Your task' });
     const aside = el(
-      'aside',
-      { className: 'cam-aside' },
+      'div',
+      { className: 'cam-aside', role: 'group', 'aria-label': original.freePractice ? 'Camera kit' : 'Task and camera kit' },
       original.freePractice ? null : [taskHeading, taskCount, taskList, doneNote],
       el('h3', { text: 'Kit bag' }),
       kitList,
@@ -2371,7 +2371,7 @@
       });
       taskCount.textContent = done.length
         ? count + ' of ' + done.length + ' complete'
-        : 'Free practice. Try the controls, record a take, then play it back.';
+        : 'Explore. Try the controls, record a take, then play it back.';
       doneNote.hidden = !done.length || count !== done.length;
       doneNote.textContent = b.doneText || 'Practice complete.';
       if (hintShown) showHint();

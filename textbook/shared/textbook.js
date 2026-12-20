@@ -40,7 +40,7 @@
   const loadedAssets = new Map();
   function asset(path) {
     if (!loadedAssets.has(path)) loadedAssets.set(path, new Promise((resolve, reject) => {
-      const css = path.endsWith('.css'), url = T.url(path)+'?v=20261214-visual-edition';
+      const css = path.endsWith('.css'), url = T.url(path)+'?v=20261220-playbook';
       if ([...document.querySelectorAll(css ? 'link[rel="stylesheet"]' : 'script[src]')]
           .some(n => (css ? n.href : n.src) === url)) return resolve();
       const node = css ? el('link', { rel:'stylesheet', href:url }) : el('script', { src:url });
@@ -128,8 +128,17 @@
     pop = el('div', { className: 'term-pop', role: 'dialog', 'aria-label': g.term },
       el('strong', { text: g.term }), el('span', { text: g.def }),
       found && !here ? (found.topic.built ? el('a', { href: T.topicURL(found.topic), text: 'Learn it in ' + found.topic.id + ' →' }) : el('div', { className: 'muted', style: 'font-size:13px;margin-top:6px', text: 'Taught in ' + found.topic.id + ' ' + found.topic.title + ' (coming later)' })) : null);
-    document.body.append(pop);
+    const dialog = btn.closest('dialog');
+    (dialog || document.body).append(pop);
     const r = btn.getBoundingClientRect();
+    if (dialog) {
+      const box=dialog.getBoundingClientRect();
+      pop.style.left=Math.max(6,Math.min(r.left-box.left,dialog.clientWidth-pop.offsetWidth-10))+'px';
+      pop.style.top=dialog.scrollTop+(r.bottom+pop.offsetHeight<box.bottom?r.bottom-box.top+4:Math.max(4,r.top-box.top-pop.offsetHeight-4))+'px';
+      dialog.addEventListener('close',()=>{if(popFor===btn)closePop();},{once:true});
+      popFor=btn;
+      return;
+    }
     const left = Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - 316);
     pop.style.left = Math.max(8, left) + 'px';
     pop.style.top = (window.scrollY + r.bottom + 8) + 'px';
@@ -373,7 +382,7 @@
     "reflect-and-archive": "Could someone identify the approved cut without asking you?"
   };
   const repairs = [
-    ['8.06', 'I have no footage to practice with', 'Use The Note practice files. Extract the ZIP first, then import clips from Source into a new practice project. Match the sit across shots 04 and 05. Keep these classroom files in the approved workspace.', 'no footage practice files zip sample footage download no clips need pack','files'],
+    ['8.06', 'I have no footage to practice with', 'Open the six-shot cut of The Note in the Practice Editor. Trim a shot, move a clip and play the result.', 'no footage practice files zip sample footage download no clips need pack','files'],
     ['8.17', 'My clips say “Media Offline”', 'Open the folder that holds your original clips. If it moved, reconnect the missing clips to that folder using Relink. Check one frame near the start and one near the end before you keep cutting.', 'offline red disconnected missing files relink cant find video red screen resolve'],
     ['8.11', 'There’s a flash of black between clips', 'Zoom in at the flash. Check the lowest visible video track for a gap. Close it, then play across the join and check that the sound still lines up.', 'black screen gap space empty blank middle deleted'],
     ['9.02', 'I can’t hear the voice over the music', 'Play the sentence with music muted. If the words are clear, bring the music back lower under the voice. Have someone repeat the last few words without reading captions.', 'voice quiet music loud too low buried narration ducking background song volume cant hear talking'],
@@ -496,10 +505,10 @@
     t: topicsById.get(id), title: plain(title), words: plain(tags), tags: plain(action), problem: title, action, special
   })).filter(e => e.t);
   const practiceTools = [
-    ['Windows desktop', 'desktop/index.html', '1.03', /^(?:windows(?: desktop)?|desktop|files?|file explorer)(?: sim(?:ulator)?| practice)?$/, 'Explore File Explorer, folders and drives. All files are practice copies.'],
-    ['Practice Editor', 'practice-editor/index.html', '8.06', /^(?:nle(?: editor)?|practice editor|editor|(?:davinci )?resolve(?: edit(?: page|or)?)?|editing timeline|timeline simulator|edit(?:ing|or)? sim(?:ulator)?|video editor)(?: practice)?$/, 'Explore the Edit page, follow a tutorial or troubleshoot a broken edit.'],
-    ['Camera simulators', 'cameras/index.html', '3.02', /^cameras? (?:controls|practice|sim(?:ulator)?s?|lab)$/, 'Choose a camera, frame a subject, record a short take and check playback.'],
-    ['Production Studio', 'production-studio/index.html', '5.03', /^(?:production room|production studio|studio|studio practice|sound simulator|microphone simulator|mixer|mixing board|(?:3d|live|live 3d|lighting)(?: room| studio| simulator| sim| lab)?)$/, 'Frame a shot, aim a light or turn on Sound to mix microphones. Save a setup, change one thing and swap to compare.']
+    ['Windows Desktop', 'desktop/index.html', '1.03', /^(?:windows(?: desktop)?|desktop|files?|file explorer)(?: sim(?:ulator)?| practice)?$/, 'Use Explore to try File Explorer, or choose Tutorial to organize folders. All files are practice copies.'],
+    ['Practice Editor', 'practice-editor/index.html', '8.06', /^(?:nle(?: editor)?|practice editor|editor|(?:davinci )?resolve(?: edit(?: page|or)?)?|editing timeline|timeline simulator|edit(?:ing|or)? sim(?:ulator)?|video editor)(?: practice)?$/, 'Choose Explore, Tutorial or Troubleshoot to practice editing.'],
+    ['Camera Simulator', 'cameras/index.html', '3.02', /^cameras? (?:controls|practice|sim(?:ulator)?s?|lab)$/, 'Choose a camera. Use Explore to try its controls or Tutorial to record and check a take.'],
+    ['Production Studio', 'production-studio/index.html', '5.03', /^(?:production room|production studio|studio|studio practice|sound simulator|microphone simulator|mixer|mixing board|(?:3d|live|live 3d|lighting)(?: room| studio| simulator| sim| lab)?)$/, 'Use Explore to try the equipment or Tutorial to frame a shot and compare lighting setups.']
   ];
   function findHelp(raw) {
     const q = plain(raw);
@@ -555,33 +564,30 @@
     const status=el('span',{className:'sr-only',role:'status'});
     const hits=el('div',{className:'find-results'});
     const reset=el('button',{className:'find-reset',type:'button',hidden:true,text:'Clear',onclick:()=>{input.value=''; draw();input.focus();}});
-    const prompts=el('div',{className:'find-samples'}, ['Media offline','Voice too quiet','Choppy cut','B-roll'].map(word=>
-      el('button',{type:'button',text:word,onclick:()=>{input.value=word; draw(); input.focus();}})));
-    const wrap=el('div',{className:'finder'},el('div',{className:'find-box'},iconSearch(),input,reset),status,prompts,hits);
+    const wrap=el('div',{className:'finder'},el('div',{className:'find-box'},iconSearch(),input,reset),status,hits);
     function draw(showAll=false) {
       const q=input.value.trim();
       reset.hidden = !q;
       hits.replaceChildren();
-      prompts.hidden = !!q;
       if (!q && !inDialog) { status.textContent='';return; }
       const results=q ? findHelp(q) : symptoms.slice(0,6);
       status.textContent=q ? results.length+' results' : 'Common questions';
       if (!results.length) {
         hits.append(el('p',{className:'find-empty',text:'Try a shorter phrase like “sound” or a topic number like 3.03.'}),
-          el('a',{href:T.url('glossary/index.html'),text:'Browse the glossary',target:inDialog?'_blank':null,rel:'noopener'}));
+          el('a',{href:T.url('glossary/index.html'),text:'Browse the glossary',target:null}));
         return;
       }
       const lessonLink=(t,text,hash='')=>el('a',{href:T.topicURL(t)+hash,text,
-        target:inDialog?'_blank':null,rel:'noopener'});
+        target:null});
       const rows=el('ul',{className:'find-list'});
       results.slice(0,showAll?results.length:6).forEach(({t,action,problem,special,toolPath},i)=>{
         const title=t.id+'  '+t.title;
         const row=el('li');
         if(action) {
           const details=el('details',{open:!!q&&i===0},el('summary',{},el('span',{text:problem})),
-            el('p',{text:action}),toolPath ? el('a',{href:T.url(toolPath),text:'Open '+problem+' →',target:inDialog?'_blank':null,rel:'noopener'}) :
+            el('p',{text:action}),toolPath ? el('a',{href:T.url(toolPath),text:'Open '+problem+' →',target:null}) :
             special==='files' ? practiceLink() : special==='project' ?
-              el('a',{href:T.partURL(T.findTopic(t.slug).part).replace('index.html','project.html#project-editor'),text:'Open The Note project →',target:inDialog?'_blank':null,rel:'noopener'}) :
+              el('a',{href:T.partURL(T.findTopic(t.slug).part).replace('index.html','project.html#project-editor'),text:'Open The Note project →',target:null}) :
               lessonLink(t,'See '+title+' →','#example'));
           row.append(details);
         } else {
@@ -605,9 +611,10 @@
       }
     });
     if(inDialog) draw();
-    return {wrap,input};
+    return {wrap,input,hits,reset};
   }
 
+  T.finder = finder;
   function helpButton() {
     const btn=el('button',{className:'find-launch',type:'button','aria-haspopup':'dialog'},iconSearch(),'Quick help');
     btn.addEventListener('click',()=>{
@@ -626,7 +633,8 @@
   T.helpButton = helpButton;
 
   function practiceLink() {
-    return el('a',{className:'practice-files', href:T.url('practice-editor/index.html#sample'),text:'Open practice footage in the editor'});
+    return el('a',{className:'practice-files', href:T.url('practice-editor/index.html#sample'),
+      text:'Open the sample cut in the Practice Editor'});
   }
   function projectGuide() {
     const select=el('select',{id:'route-choice','aria-label':'Choose a project'},routes.map(([name],i)=>el('option',{value:String(i),text:name})));
@@ -649,7 +657,7 @@
       try { history.replaceState(null,'',url); } catch {} draw();
     });
     draw();
-    return el('section',{className:'route-panel',id:'projects'},
+    return el('section',{className:'route-panel',id:'quick-path-panel'},
       el('label',{for:'route-choice',text:'What are you making?'}),select,intro,list);
   }
   function routeStep(topic) {
@@ -659,7 +667,7 @@
     const [name,,steps]=route, i=steps.findIndex(([id])=>id===topic.id);
     if(i<0)return null;
     const next=steps[i+1], target=next&&topicsById.get(next[0]);
-    const home=T.url('index.html?project='+key+'#projects');
+    const home=T.url('index.html?project='+key+'#quick-skills');
     const nextURL=target ? T.topicURL(target)+'?project='+key : home;
     return {
       crumb:el('a',{className:'guide-back',href:home,text:name+' · Step '+(i+1)+' of '+steps.length}),
@@ -667,60 +675,15 @@
     };
   }
 
-  function topbar(part) {
-    const toggle = el('button', { type: 'button', className: 'button small sidebar-toggle', 'aria-expanded': 'false' }, 'Topics');
-    const bar = el('header', { className: 'topbar' },
-      toggle,
-      el('a', { className: 'book', href: T.url('index.html'), text: CFG.title || TOC.title }),
-      part ? el('span', { className: 'sep', text: '/' }) : null,
-      part ? el('a', { className: 'crumb', href: T.partURL(part), text: 'Part ' + part.number + ' · ' + part.title }) : null,
-      el('span', { className: 'spacer' }),
-      part || /glossary/.test(location.pathname) ? helpButton() : null,
-      el('a', { className: 'crumb', href: T.url('glossary/index.html'), text: 'Glossary' }));
-    return { bar, toggle };
-  }
-  function sidebar(part, currentSlug) {
-    const list = el('ol');
-    part.topics.forEach(t => list.append(el('li', {}, t.built
-      ? el('a', { href: T.topicURL(t), 'aria-current': t.slug === currentSlug ? 'page' : null }, el('span', { className: 'num', text: t.id }), el('span', { text: t.title }))
-      : el('span', {}, el('span', { className: 'num', text: t.id }), el('span', { text: t.title })))));
-    return el('nav', { className: 'sidebar', 'aria-label': 'Topics in Part ' + part.number },
-      el('h2', {}, el('a', { href: T.partURL(part), text: 'Part ' + part.number + ' · ' + part.title })), list,
-      el('div', { className: 'test-link' },
-        el('a', { className: 'side-extra', href: T.partURL(part).replace('index.html', 'review.html'), text: 'Review before the test' }),
-        el('a', { className: 'side-extra', href: T.partURL(part).replace('index.html', 'project.html'), text: 'Part ' + part.number + ' project' }),
-        el('a', { className: 'side-extra', href: T.url('notes/index.html?part=' + part.slug), text: 'All guided notes (print)' }),
-        el('a', { className: 'button small', style: 'margin-top:8px', href: T.testURL(part) }, 'Part ' + part.number + ' test (print)')));
-  }
-  T.shell = (part, currentSlug) => {
+  // All student entry points load notebook.js. Keep the content model usable
+  // by offline data checks, notes collection and the private print tools.
+  function shell() {
     const root = document.getElementById('app') || document.body;
-    const { bar, toggle } = topbar(part);
-    root.append(el('a',{className:'skip-main',href:'#main',text:'Skip to content'}));
-    const page = el('main', { className: 'page', id: 'main' });
-    if (part) {
-      const side = sidebar(part, currentSlug);
-      side.id='part-nav'; toggle.setAttribute('aria-controls',side.id);
-      side.addEventListener('focusout',e=>{
-        if(side.classList.contains('open') && e.relatedTarget && !side.contains(e.relatedTarget) && e.relatedTarget!==toggle){
-          side.classList.remove('open');toggle.setAttribute('aria-expanded','false');
-        }
-      });
-      root.addEventListener('click',e=>{
-        if(side.classList.contains('open')&&!side.contains(e.target)&&!toggle.contains(e.target)){
-          side.classList.remove('open');toggle.setAttribute('aria-expanded','false');
-        }
-      });
-      toggle.addEventListener('click', () => { const open = side.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(open)); });
-      document.addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open')) { side.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.focus(); } });
-      root.append(bar, el('div', { className: 'layout' }, side, page));
-      const current=side.querySelector('a[aria-current="page"]');
-      if(current) side.scrollTop=Math.max(0,current.offsetTop-side.clientHeight/2);
-    } else {
-      toggle.remove();
-      root.append(bar, page);
-    }
+    const page = el('main', { className: 'page', id: 'main', tabindex:'-1' });
+    root.append(el('a',{className:'skip-main no-print',href:'#main',text:'Skip to content'}), page);
     return page;
-  };
+  }
+  T.shell = shell;
 
   /* ------------------------------------------------------------------ Blocks (T5) */
   T.blocks.text = b => ({ el: T.html(b.html, 'div') , cls: 'text' });
@@ -766,7 +729,7 @@
   function renderSection(s, i) {
     // The number only shows in the 'card' section style, the default (data.sectionStyle: 'plain' turns it off).
     const head = el('div', { className: 'section-head' }, el('span', { className: 'sec-num', 'aria-hidden': 'true', text: String(i + 1) }),
-      el('div', {}, el('h2', { html: T.rich(s.title) }), s.intro ? el('p', { className: 'intro', html: T.rich(s.intro) }) : null));
+      el('div', {}, el(T.notebook ? 'h1' : 'h2', { html: T.rich(s.title) }), s.intro ? el('p', { className: 'intro', html: T.rich(s.intro) }) : null));
     const sec = el('section', { className: 'section', id: s.id }, head);
     const body = el('div', { className: 'section-body' });
     let row = null, firstWide = null;
@@ -800,8 +763,11 @@
   /* ------------------------------------------------------------------ Questions (T7) */
   function optionText(o) { return typeof o === 'string' ? o : o.text; }
   function optionClue(o) { return typeof o === 'string' ? '' : (o.clue || ''); }
-  function stemMedia(q) {
-    if (q.svg) return T.svg(q.svg, 'illus', q.alt);
+  function stemMedia(q, quiz = false) {
+    if (q.svg) {
+      const art = T.svg(q.svg, 'illus', q.alt);
+      return quiz && T.notebook?.readableDiagram ? T.notebook.readableDiagram(art) : art;
+    }
     if (q.media) return T.media(q.media);
     if (q.pair) { const row = el('div', { className: 'pair' }); q.pair.forEach(m => row.append(el('figure', { className: 'fig' }, m.svg ? T.svg(m.svg, 'illus', m.alt) : T.media(m.media || m), m.caption ? el('figcaption', { text: m.caption }) : null))); return row; }
     return null;
@@ -846,7 +812,7 @@
   }
   function quickCheck(b) {
     const ask = el('div', { className: 'qc-ask' }, el('div', { className: 'label', text: 'Quick check' }));
-    const m = stemMedia(b);
+    const m = stemMedia(b,true);
     askOne(b, ask, () => {});
     // Media beside the question when the box is wide enough (container query in textbook.css).
     return el('div', { className: 'quick-check' }, el('div', { className: 'qc-grid' + (m ? '' : ' no-media') }, m ? el('div', { className: 'qc-media' }, m) : null, ask));
@@ -857,12 +823,12 @@
     const revisit = new Map();
     const keepInView = node => {
       const box=node.getBoundingClientRect();
-      if(box.top<68 || box.bottom>innerHeight-12) node.scrollIntoView({block:'start'});
+      if(box.top<88 || box.bottom>innerHeight-12) node.scrollIntoView({block:'start'});
     };
     function render(focus) {
       host.replaceChildren();
       const q = items[index];
-      const media = stemMedia(q);
+      const media = stemMedia(q,true);
       const right = el('div', {}, el('p', { className: 'label', text: 'Question ' + (index + 1) + ' of ' + items.length }));
       const next = T.button(index === items.length - 1 ? 'See your result' : 'Next →', () => { if (index === items.length - 1) showScore(); else { index++; render(true); } }, 'primary next');
       next.hidden = true;
@@ -1040,8 +1006,9 @@
     if (T.mode === 'notes') { T.notesPage(data, found); return; }
     const { part, topic, next } = found;
     document.body.dataset.topic = topic.slug;
+    try { localStorage.setItem('textbook:last', topic.slug); } catch {}
     document.title = topic.id + ' ' + topic.title + ' · ' + (CFG.title || TOC.title);
-    const page = T.shell(part, topic.slug);
+    const page = T.shell();
     page.classList.add('wide-page');
 
     page.append(el('header', { className: 'topic-header' },
@@ -1050,7 +1017,7 @@
       el('p', { className: 'big-idea', html: T.rich(data.bigIdea || topic.bigIdea) }),
       el('div', { className: 'meta' }, el('span', { text: 'About ' + data.minutes + ' minutes' }), topic.optional ? el('span', { className: 'label', text: 'Optional primer' }) : null, T.modes(topic.modes),
         el('a', { className: 'notes-link', href: T.url('notes/index.html?t=' + topic.slug), text: 'Guided notes (print)' }))));
-    if (data.hook) page.append(hookCard(data.hook));
+
 
     // Words to know (V2)
     const dl = el('dl');
@@ -1066,27 +1033,16 @@
     page.classList.add('sections-' + (data.sectionStyle || 'card'));
     const sections=(data.sections || []).map(renderSection);
     page.append(...sections);
-    const linkTo=(id,text)=>el('a',{href:'#'+id,text});
-    const example=sections[0];
-    const practice=sections.find(s=>s.classList.contains('practice')) ||
-      Array.from(sections).reverse().find(s=>s.querySelector('.quick-check, .answers, input, .controls, .editor-exercise'));
-    // Keep any authored anchors intact, including external links into a topic.
-    if(example) example.id=example.id||'example';
-    if(practice && practice!==example) practice.id=practice.id||'practice';
     const step=routeStep(topic);
-    const jumps=el('nav',{className:'lesson-jumps no-print','aria-label':'Jump within this lesson'},
-      step?.crumb, example ? linkTo(example.id,'Example') : null,
-      practice && practice!==example ? linkTo(practice.id,'Practice') : null,
-      linkTo('check','Check yourself'),linkTo('apply','Use it'));
-    page.querySelector('.topic-header').append(jumps);
+    if (sections.length) sections[0].id ||= 'example';
     const check=el('section',{className:'check',id:'check','aria-labelledby':'check-yourself'},
-      el('h2',{id:'check-yourself',text:'Check yourself'}),
+      el(T.notebook?'h1':'h2',{id:'check-yourself',text:'Check yourself'}),
       el('p',{className:'intro',text:'Try '+data.check.length+' questions. Your first try counts for practice. No score is saved.'}));
     const quizHost=el('div');
     check.append(quizHost);page.append(check);
-    T.quiz(quizHost,data.check,{nextHref:'#apply',nextLabel:'Apply it to your work ↓'});
+    T.quiz(quizHost,data.check,{nextHref:'#apply',nextLabel:'Use it in your work →'});
     const task=el('section',{id:'apply',className:'real-camera',tabindex:'-1'},
-      el('h2',{text:'Use it in your work'}),
+      el(T.notebook?'h1':'h2',{text:'Use it in your work'}),
       el('p',{html:T.rich(data.realCamera||data.objectives.at(-1))}),
       el('p',{className:'proof'},el('strong',{text:'Show or explain'}),proofQuestions[topic.slug] || 'What did you change, and what happened?'));
     page.append(el('div',{className:'lesson-end'},task,
@@ -1099,48 +1055,11 @@
       !same ? el('a',{className:'button'+(step?'':' primary'),href:partPath+'project.html',text:'Part '+part.number+' project →'}) : null,
       step?.next || (same ? el('a',{className:'button',href:T.topicURL(next.topic),text:'Next · '+next.topic.id+' '+next.topic.title+' →'}) : null)));
     if (DEBUG) page.append(debugPanel());
-    try { localStorage.setItem('textbook:last', topic.slug); } catch {}
     T.page = {part,topic,data};
+    T.notebook?.lesson({page, part, topic, data, sections, check, step});
     editorPractice(page, part, 'topics', topic);
   };
 
-  /* ------------------------------------------------------------------ Think first (hook, T1 item 2) */
-  // A short puzzle before the vocabulary: show something, ask one question, reveal after any answer.
-  function hookCard(h) {
-    let media = null;
-    if (h.sequence) media = T.sequence(h.sequence, { label: h.playLabel || '▶ Play' }).el;
-    else if (h.svg || h.media || h.pair) media = stemMedia(h);
-    const sounds = (h.audioExamples || []).map(example => {
-      const record = T.mediaRecord(example.media);
-      T.mediaUsed.add(example.media);
-      if (!record || record.status === 'placeholder') return T.placeholderBox(record || { file: example.media }, true);
-      const audio = el('audio', { controls: true, preload: 'metadata', src: T.mediaURL(record), 'aria-label': example.label });
-      const player = { stop: () => audio.pause() };
-      T.players.add(player);
-      audio.addEventListener('play', () => T.stopPlayers(player));
-      return el('figure',{className:'hook-audio'},audio,el('figcaption',{text:example.label}),
-        record.transcript ? el('details',{className:'hook-transcript'},el('summary',{text:'Transcript'}),el('p',{text:record.transcript})):null);
-    });
-    const reveal = el('div', { className: 'hook-reveal', hidden: true, 'aria-live': 'polite' });
-    const answers = el('div', { className: 'answers' });
-    const btns = (h.options || []).map((o, i) => {
-      const b = T.button(o, () => {
-        btns.forEach(x => { x.disabled = true; });
-        b.classList.add(h.answer == null || h.answer === i ? 'selected' : 'bad');
-        const verdict = h.answer == null ? '' : (h.answer === i ? '<strong>Good eye.</strong> ' : '<strong>Not quite, and that’s fine.</strong> ');
-        reveal.innerHTML = T.rich(verdict + h.reveal);
-        reveal.append(el('a', { className: 'button small', href: '#words-to-know', text: 'Start the lesson ↓' }));
-        reveal.hidden = false;
-        reveal.querySelector('a.button')?.focus({preventScroll:true});
-        if(reveal.getBoundingClientRect().bottom > innerHeight-10)reveal.scrollIntoView({block:'nearest'});
-      });
-      answers.append(b);
-      return b;
-    });
-    return el('section', { className: 'hook', 'aria-labelledby': 'think-first' },
-      el('div', { className: 'hook-media' }, media, sounds),
-      el('div', { className: 'hook-ask' }, el('p', { className: 'label', id: 'think-first', text: 'Think first' }), el('p', { className: 'q', html: T.rich(h.question) }), answers, reveal));
-  }
   T.stemMedia = q => stemMedia(q);
 
   /* ------------------------------------------------------------------ Printable guided notes (notes mode) */
@@ -1177,23 +1096,25 @@
   /* ------------------------------------------------------------------ Course home, part home, glossary (B4, V4) */
   T.home = () => {
     document.title = (CFG.title || TOC.title) + ' · Student textbook';
-    const page = T.shell(null);
+    const page = T.shell();
     page.classList.add('handbook');
-    let recent;
-    try { recent=T.findTopic(localStorage.getItem('textbook:last'))?.topic; } catch {}
     const search=finder(false);
     const start=el('section',{className:'help-home','aria-labelledby':'home-heading'},
       el('h1',{id:'home-heading',text:'What are you stuck on?'}),search.wrap);
-    const links=el('div',{className:'find-shortcuts'},
-      el('a',{href:'#contents',text:'Browse all topics'}),
-      ...practiceTools.map(([text,path])=>el('a',{href:T.url(path),text})));
-    if(recent?.built) start.append(el('a',{className:'resume',href:T.topicURL(recent)},el('span',{text:'Last opened'}),recent.id+'  '+recent.title+' →'));
-    start.append(links);
-    const kit=el('section',{className:'practice-kit'},
-      el('div',{className:'kit-frames','aria-hidden':'true'}, ['still-room-sit','still-medium-sit','still-book-close'].map(id=>
-        el('img',{src:T.mediaURL(MEDIA[id]),alt:'',width:160,height:90}))),
-      el('div',{},el('h2',{text:'Need footage?'}),el('p',{text:'Edit The Note in Resolve. Extract the ZIP to get the footage, sound and captions. Start a new project.'}),practiceLink()));
-    start.append(kit);
+    const icons = {
+      desktop: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M7 21h10"/>',
+      'practice-editor': '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 12h20M7 8h5M15 16h4M5 16h6M14 2v20"/>',
+      cameras: '<path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/>',
+      'production-studio': '<path d="m5 3 10 2-2 9-10-2zM15 7l7-1-2 10-6-4M8 13v4m-5 4 5-4 5 4"/>'
+    };
+    start.append(el('nav',{className:'find-shortcuts','aria-label':'Simulators'},
+      practiceTools.map(([text,path])=>el('a',{href:T.url(path)},
+        el('span',{'aria-hidden':'true',html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[path.split('/')[0]]+'</svg>'}),text))));
+    if (T.notebook) {
+      page.append(start,projectGuide());
+      T.notebook.home(page,search);
+      return;
+    }
     const contents=el('section',{className:'catalog',id:'contents','aria-label':'Textbook contents'});
     contents.append(el('h2',{text:'All topics'}));
     const list=el('div',{className:'parts'});
@@ -1221,7 +1142,7 @@
   T.partHome = (slug, info) => {
     const p = T.findPart(slug);
     document.title = 'Part ' + p.number + ' · ' + p.title + ' · ' + (CFG.title || TOC.title);
-    const page = T.shell(p, null);
+    const page = T.shell();
     page.classList.add('wide-page');
     page.append(el('header', { className: 'topic-header' }, el('span', { className: 'eyebrow', text: 'Part ' + p.number }), el('h1', { text: p.title }), el('p', { className: 'part-intro', html: T.rich((info && info.intro) || '') })));
     const first = p.topics.find(t => t.built);
@@ -1238,10 +1159,11 @@
     const terms = GLOSSARY.filter(g => p.topics.some(t => t.slug === g.introducedIn));
     editorPractice(page, p, 'parts');
     if (terms.length) page.append(el('section', { className: 'part-words' }, el('h2', { text: 'Words in this part' }), el('dl', { className: 'word-grid' }, terms.map(g => el('div', {}, el('dt', { text: g.term }), el('dd', { text: g.def }))))));
+    T.notebook?.overview(page,p);
   };
   /* ------------------------------------------------------------------ Loading topic data for notes and review */
   T.loadScripts = (srcs, done) => {
-    const next = i => { if (i >= srcs.length) { done(); return; } const s = document.createElement('script'); s.src = srcs[i] + (srcs[i].includes('?') ? '&' : '?') + 'v=20261214-visual-edition'; s.onload = () => next(i + 1); s.onerror = () => {
+    const next = i => { if (i >= srcs.length) { done(); return; } const s = document.createElement('script'); s.src = srcs[i] + (srcs[i].includes('?') ? '&' : '?') + 'v=20261220-playbook'; s.onload = () => next(i + 1); s.onerror = () => {
       const dest=document.getElementById('app');
       if(dest && !dest.querySelector('.load-warning')) dest.prepend(el('p',{className:'load-warning',role:'alert',text:'Some topics could not load. Reopen this page before continuing or printing.'}));
       console.error('Could not load ' + srcs[i]); next(i + 1);
@@ -1257,7 +1179,8 @@
     else if (q.get('t')) { const f = T.findTopic(q.get('t')); if (f) topics = [f.topic]; }
     const back = topics.length ? (T._notesPart ? T.partURL(T.findTopic(topics[0].slug).part) : T.topicURL(topics[0])) : T.url('index.html');
     app.append(el('div', { className: 'test-tools no-print' }, el('a', { className: 'button small', href: back, text: '← Back' }), T.button('Print', () => window.print(), 'primary small'), el('span', { className: 'muted', style: 'font-size:14px', text: 'One page per topic. Prints on US Letter.' })), el('main', { id: 'notes', className: 'notes-wrap' }));
-    if (!topics.length) { app.append(el('p', { text: 'No topic chosen.' })); return; }
+    T.notebook?.notes(app,topics,T._notesPart);
+    if (!topics.length) return;
     T.mode = 'notes';
     T.loadScripts(topics.map(t => T.url('topics/' + t.slug + '/topic.js')), () => {});
   };
@@ -1267,7 +1190,7 @@
   T.reviewPage = slug => {
     const p = T.findPart(slug);
     document.title = 'Review · Part ' + p.number + ' · ' + (CFG.title || TOC.title);
-    const page = T.shell(p, null);
+    const page = T.shell();
     page.classList.add('wide-page');
     page.append(el('header', { className: 'topic-header' }, el('a', { className: 'eyebrow', href: T.partURL(p), text: 'Part ' + p.number + ' · ' + p.title }), el('h1', { text: 'Review before the test' }), el('p', { className: 'part-intro', text: 'Flip through the words, then try mixed questions from every topic. Nothing is saved or graded.' })));
     const cardsHost = el('section', { className: 'section' }, el('h2', { text: 'Flashcards' }));
@@ -1275,6 +1198,7 @@
     page.append(el('div', { className: 'review-grid' }, cardsHost, quizHost), el('nav', { className: 'next-nav' }, el('a', { className: 'button', href: T.partURL(p), text: '← Part ' + p.number }), el('a', { className: 'button primary', href: T.testURL(p), text: 'Part ' + p.number + ' test →' })));
     const terms = GLOSSARY.filter(g => p.topics.some(t => t.slug === g.introducedIn));
     cardsHost.append(flashcards(terms));
+    T.notebook?.review(page,p);
     T.collectPart(p, list => {
       const first = [], remaining = [];
       function shuffle(items) {
@@ -1334,7 +1258,7 @@
     };
     const card=cards[n]; if(!card)return null;
     const question=card.pop();
-    return el('details',{className:'project-example no-print'},el('summary',{text:'See the project example'}),T.renderBlock({type:'figure-row',items:card.map(([media,caption])=>({media,caption})),caption:question}));
+    return el('details',{className:'project-example no-print'},el('summary',{text:'See the project example'}),T.renderBlock({type:'figure-row',items:card.map(([media,caption])=>({media,caption})),caption:question}).node);
   }
   T.projectPage = data => {
     const p = T.findPart(data.part);
@@ -1343,7 +1267,7 @@
     app.append(el('div', { className: 'test-tools no-print' }, el('a', { className: 'button small', href: T.partURL(p), text: '← Part ' + p.number }), T.button('Print', () => window.print(), 'primary small'), data.editor ? el('a', { className: 'button small', href: '#project-editor', text: 'Open the exercise' }) : null, el('span', { className: 'muted', style: 'font-size:14px', text: 'Brief, planning sheets and rubric. Prints on US Letter.' })));
     app.querySelector('.test-tools').append(helpButton());
     if(p.number===8) app.querySelector('.test-tools').append(el('details',{className:'project-download'},
-      el('summary',{text:'Using Resolve instead?'}),el('p',{text:'The browser exercise below already has the clips. For a separate Resolve edit, extract the practice folder and import the takes from Source. A timeline JSON file reopens only in the browser exercise.'}),practiceLink()));
+      el('summary',{text:'Need practice footage?'}),el('p',{text:'The exercise below already includes the clips. You can also open a six-shot sample in a separate tab. Reopen your timeline JSON in the same exercise where you saved it.'}),practiceLink()));
     const pg = el('main', { className: 'test-page project' });
     app.append(pg);
     pg.append(el('header', { className: 'test-head' }, el('div', {}, el('div', { className: 'eyebrow', text: 'Part ' + p.number + ' project · ' + p.title }), el('h1', { text: data.title }), el('div', { className: 'muted', style: 'font-size:13px', text: data.time })), el('div', { className: 'who' }, ['Name', 'Team', 'Due'].map(w => el('span', {}, w, el('i'))))));
@@ -1362,12 +1286,20 @@
       const exercise = T.renderBlock(Object.assign({ type: 'editor-exercise' }, data.editor));
       app.append(el('section', { id: 'project-editor', className: 'project-editor no-print' }, el('h2', { text: 'Edit your sequence' }), exercise.node));
     }
-    editorPractice(app, p, 'projects');
+    // The file-handoff simulator and production worksheets are appended by
+    // their project scripts at DOMContentLoaded. Include them before layout.
+    function layout() {
+      T.notebook?.project(app,pg,p,data);
+      editorPractice(app,p,'projects');
+    }
+    if ((data.desktop || data.worksheets) && document.readyState === 'loading')
+      document.addEventListener('DOMContentLoaded',layout,{ once:true });
+    else layout();
   };
 
   T.glossaryPage = () => {
     document.title = 'Glossary · ' + (CFG.title || TOC.title);
-    const page = T.shell(null);
+    const page = T.shell();
     page.append(el('header', { className: 'topic-header' }, el('span', { className: 'eyebrow', text: 'Glossary' }), el('h1', { text: 'Words to know' }), el('p', { className: 'part-intro', text: 'Every vocabulary word in the book, A to Z.' })));
     const input = el('input', { type: 'search', className: 'glossary-filter', placeholder: 'Filter words…', 'aria-label': 'Filter words' });
     const list = el('div', { className: 'glossary' });
@@ -1382,5 +1314,6 @@
     input.addEventListener('input', draw);
     page.append(input, list);
     draw();
+    T.notebook?.glossary(page,input,list);
   };
 })();

@@ -101,7 +101,7 @@
       });
       if (focusCam) { const g = mapHost.querySelector('[data-cam="' + focusCam + '"]'); if (g) g.focus(); }
       shotsRow.replaceChildren(...slots.map((n, i) => el('figure', { className: 'fig' },
-        n === null ? el('div', { className: 'placeholder small', style: 'aspect-ratio:16/9' }, el('strong', { text: 'Shot ' + (i + 1) }), el('span', { text: 'Click a camera on the map.' }))
+        n === null ? el('div', { className: 'map-slot', style: 'aspect-ratio:16/9' }, i ? 'Choose a second camera.' : 'Choose a camera on the map.')
           : T.media(b.photos[n - 1]),
         el('figcaption', { text: n === null ? 'Shot ' + (i + 1) : 'Shot ' + (i + 1) + ' · Camera ' + n + ' · Side ' + SHOTS[n].side + ' · ' + SHOTS[n].name }))));
       if (slots[0] !== null && slots[1] !== null) {
