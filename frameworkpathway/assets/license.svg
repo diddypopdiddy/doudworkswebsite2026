@@ -6,7 +6,7 @@
 <text x="164" y="132" font-size="61" fill="#DDEA79" letter-spacing="2">AI PRODUCTION LICENSE</text>
 <text x="166" y="164" font-size="24" fill="#FBF1E4" letter-spacing="2.5">INDEPENDENT USE WITHIN SCOPE</text>
 <rect x="44" y="192" width="768" height="258" rx="16" fill="#FBF1E4"/>
-<rect x="68" y="212" width="170" height="214" rx="10" fill="#1C2748"/><text x="153" y="310" text-anchor="middle" font-size="30" fill="#DDEA79" letter-spacing="2">SAMPLE</text><text x="153" y="349" text-anchor="middle" font-size="21" fill="#FBF1E4" letter-spacing="1">PILOT ONLY</text>
+<rect x="68" y="212" width="170" height="214" rx="10" fill="#1C2748"/><text x="153" y="310" text-anchor="middle" font-size="30" fill="#DDEA79" letter-spacing="2">SAMPLE</text><text x="153" y="349" text-anchor="middle" font-size="21" fill="#FBF1E4" letter-spacing="1">V2.0</text>
 <path d="M270 290H780M270 388H500M540 388H780" stroke="#2D2320" stroke-width="2.5"/>
 <text x="270" y="250" font-size="20" fill="#6B5D55" letter-spacing="3">LEARNER CODE</text><text x="270" y="350" font-size="20" fill="#6B5D55" letter-spacing="3">DATE EARNED</text><text x="540" y="350" font-size="20" fill="#6B5D55" letter-spacing="3">CLASS / ROUTE</text>
 <rect y="474" width="856" height="66" fill="#DDEA79"/><text x="44" y="517" font-size="27" fill="#1C2748" letter-spacing="2.5">EACH ASSIGNMENT SETS ITS OWN LIMITS</text>
